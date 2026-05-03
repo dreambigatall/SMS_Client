@@ -10,7 +10,7 @@ import {
 import { Button, Card, Col, Layout, Row, Space, Typography } from "antd";
 import Link from "next/link";
 
-const { Header, Content, Footer } = Layout;
+const { Header, Content } = Layout;
 
 export default function HomePage() {
   return (
@@ -19,7 +19,10 @@ export default function HomePage() {
         <Link href="/" className="text-lg font-semibold text-teal-800">
           {BRAND_NAME}
         </Link>
-        <Space>
+        <Space size="middle" wrap>
+          <Link href="/platform-admin" className="text-sm text-neutral-500 hover:text-teal-700">
+            Platform admin
+          </Link>
           <Link href="/login">
             <Button type="text">Sign in</Button>
           </Link>
@@ -87,13 +90,6 @@ export default function HomePage() {
           </div>
         </section>
       </Content>
-
-      <Footer className="text-center text-neutral-500">
-        {BRAND_NAME} · Platform admin:{" "}
-        <Link href="/platform-admin" className="text-teal-700">
-          manage schools
-        </Link>
-      </Footer>
     </Layout>
   );
 }
