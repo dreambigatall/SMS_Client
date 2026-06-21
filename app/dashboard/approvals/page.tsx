@@ -3,7 +3,10 @@
 import { DashboardPageHeader } from "@/components/dashboard/page-header";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { usePatchUser } from "@/store/serverstate/server/users/mutation";
-import { userKeys, usersPendingQueryOptions } from "@/store/serverstate/server/users/queries";
+import {
+  userKeys,
+  usersPendingQueryOptions,
+} from "@/store/serverstate/server/users/queries";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckCircleOutlined, UserOutlined } from "@ant-design/icons";
 import {
@@ -12,11 +15,12 @@ import {
   Button,
   Card,
   Empty,
+  Pagination,
   Space,
   Spin,
   Typography,
 } from "antd";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 
 type PendingUser = {
   id: string;
@@ -30,9 +34,11 @@ export default function DashboardApprovalsPage() {
   const { message } = App.useApp();
   const qc = useQueryClient();
   const patchUser = usePatchUser();
+  const [page, setPage] = useState(1);
+  const pageSize = 10;
 
   const pendingQuery = useQuery({
-    ...usersPendingQueryOptions({ page: 1, limit: 50 }),
+    ...usersPendingQueryOptions({ page, limit: pageSize }),
   });
 
   const rows = useMemo(
@@ -77,7 +83,10 @@ export default function DashboardApprovalsPage() {
                     {(u.firstName?.[0] ?? "?") + (u.lastName?.[0] ?? "")}
                   </Avatar>
                   <div>
-                    <Typography.Text strong className="text-base text-neutral-900">
+                    <Typography.Text
+                      strong
+                      className="text-base text-neutral-900"
+                    >
                       {u.firstName} {u.lastName}
                     </Typography.Text>
                     <br />
@@ -111,6 +120,18 @@ export default function DashboardApprovalsPage() {
               </div>
             </Card>
           ))}
+          <div className="flex justify-end">
+            <Pagination
+              current={page}
+              pageSize={pageSize}
+              total={pendingQuery.data?.meta?.total ?? 0}
+              showSizeChanger={false}
+              showTotal={(total, range) =>
+                `${range[0]}-${range[1]} of ${total} pending users`
+              }
+              onChange={setPage}
+            />
+          </div>
         </Space>
       )}
     </div>

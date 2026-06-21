@@ -1,0 +1,451 @@
+/* Gradebook workspace */
+.gradebook-page {
+  --gb-surface: #f7f9fb;
+  --gb-surface-bright: #fbf8fa;
+  --gb-surface-container-low: #f6f3f5;
+  --gb-surface-container-lowest: #ffffff;
+  --gb-on-surface: #1b1b1d;
+  --gb-on-surface-variant: #45474c;
+  --gb-outline-variant: #c5c6cd;
+  --gb-primary: #091426;
+  --gb-on-primary: #ffffff;
+  --gb-secondary-container: #d2e1fa;
+  --gb-on-secondary-container: #556379;
+  --gb-tertiary-fixed: #dae2fc;
+  --gb-on-tertiary-fixed: #131b2e;
+  --gb-primary-fixed: #d8e2fc;
+  --gb-on-primary-fixed: #111c2e;
+  --gb-error: #ba1a1a;
+  --gb-error-container: #ffdad6;
+  --gb-background: #fbf8fa;
+}
+
+.gradebook-page {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  max-width: 75rem;
+  margin: 0 auto;
+  width: 100%;
+}
+
+.gradebook-page__header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.gradebook-page__title {
+  margin: 0 0 4px;
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 32px;
+  color: var(--gb-primary);
+}
+
+.gradebook-page__subtitle {
+  margin: 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--gb-on-surface-variant);
+}
+
+.gradebook-page__header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.gradebook-page__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 16px;
+  font-size: 14px;
+  line-height: 20px;
+  border-radius: 4px;
+  border: 1px solid var(--gb-outline-variant);
+  background: var(--gb-surface);
+  color: var(--gb-primary);
+  cursor: pointer;
+  transition: background 0.15s, opacity 0.15s;
+}
+
+.gradebook-page__btn:hover:not(:disabled) {
+  background: var(--gb-surface-container-low);
+}
+
+.gradebook-page__btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.gradebook-page__btn--primary {
+  background: var(--gb-primary);
+  color: var(--gb-on-primary);
+  border-color: var(--gb-primary);
+  font-weight: 600;
+}
+
+.gradebook-page__btn--primary:hover:not(:disabled) {
+  opacity: 0.92;
+  background: var(--gb-primary);
+}
+
+.gradebook-page__btn--ghost {
+  background: var(--gb-surface);
+}
+
+.gradebook-page__btn--danger {
+  color: var(--gb-error);
+  border-color: var(--gb-error-container);
+  background: var(--gb-surface);
+}
+
+.gradebook-page__btn--danger:hover:not(:disabled) {
+  background: var(--gb-error-container);
+}
+
+.gradebook-page__btn--sm {
+  height: 34px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+
+.gradebook-page__filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 16px;
+  padding: 16px;
+  background: var(--gb-surface);
+  border: 1px solid var(--gb-outline-variant);
+  border-radius: 8px;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 5%);
+}
+
+.gradebook-page__filter-fields {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 16px;
+  min-width: 280px;
+}
+
+.gradebook-page__filter-field {
+  flex: 1;
+  min-width: 180px;
+}
+
+.gradebook-page__label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--gb-on-surface-variant);
+}
+
+.gradebook-page__select.ant-select .ant-select-selector {
+  border-radius: 4px !important;
+  border-color: var(--gb-outline-variant) !important;
+  background: var(--gb-surface) !important;
+  min-height: 38px !important;
+}
+
+.gradebook-page__select.ant-select .ant-select-selection-item {
+  font-size: 13px;
+  line-height: 36px !important;
+  color: var(--gb-primary) !important;
+}
+
+.gradebook-page__summary {
+  display: grid;
+  grid-template-columns: repeat(1, 1fr);
+  gap: 16px;
+}
+
+@media (min-width: 640px) {
+  .gradebook-page__summary {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (min-width: 1024px) {
+  .gradebook-page__summary {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+.gradebook-page__stat {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 16px;
+  background: var(--gb-surface);
+  border: 1px solid var(--gb-outline-variant);
+  border-radius: 8px;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 5%);
+}
+
+.gradebook-page__stat-label {
+  margin-bottom: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--gb-on-surface-variant);
+}
+
+.gradebook-page__stat-value {
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 28px;
+  color: var(--gb-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.gradebook-page__stat-suffix {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--gb-on-surface-variant);
+}
+
+.gradebook-page__panel {
+  background: var(--gb-surface);
+  border: 1px solid var(--gb-outline-variant);
+  border-radius: 8px;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 5%);
+  overflow: hidden;
+}
+
+.gradebook-page__detail {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 24px;
+  border-bottom: 1px solid var(--gb-outline-variant);
+  background: var(--gb-surface-bright);
+}
+
+.gradebook-page__detail-title {
+  margin: 0 0 8px;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 28px;
+  color: var(--gb-primary);
+}
+
+.gradebook-page__badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.gradebook-page__badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.gradebook-page__badge--type {
+  background: var(--gb-secondary-container);
+  color: var(--gb-on-secondary-container);
+}
+
+.gradebook-page__badge--date {
+  background: #eceef0;
+  color: var(--gb-on-surface-variant);
+  text-transform: none;
+  font-weight: 600;
+}
+
+.gradebook-page__badge--max {
+  background: var(--gb-tertiary-fixed);
+  color: var(--gb-on-tertiary-fixed);
+  text-transform: none;
+  font-weight: 600;
+}
+
+.gradebook-page__badge--view-only {
+  background: #fff7ed;
+  color: #c2410c;
+  text-transform: none;
+}
+
+.gradebook-page__detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.gradebook-page__alert {
+  margin: 16px 24px 0;
+  padding: 12px 16px;
+  border-radius: 4px;
+  font-size: 13px;
+  line-height: 18px;
+  background: #eff6ff;
+  color: #1e40af;
+  border: 1px solid #bfdbfe;
+}
+
+.gradebook-page__alert--error {
+  background: #fef2f2;
+  color: #991b1b;
+  border-color: #fecaca;
+}
+
+.gradebook-page__table-wrap {
+  overflow-x: auto;
+}
+
+.gradebook-page__table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.gradebook-page__table thead tr {
+  background: var(--gb-surface-container-low);
+  border-bottom: 1px solid var(--gb-outline-variant);
+}
+
+.gradebook-page__table th {
+  padding: 12px 24px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--gb-on-surface-variant);
+  white-space: nowrap;
+}
+
+.gradebook-page__table th.gradebook-page__th-right {
+  text-align: right;
+}
+
+.gradebook-page__table tbody tr {
+  border-bottom: 1px solid var(--gb-outline-variant);
+  transition: background 0.12s;
+}
+
+.gradebook-page__table tbody tr:hover {
+  background: var(--gb-surface-container-lowest);
+}
+
+.gradebook-page__table td {
+  padding: 16px 24px;
+  vertical-align: middle;
+}
+
+.gradebook-page__table td.gradebook-page__td-right {
+  text-align: right;
+}
+
+.gradebook-page__student {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.gradebook-page__avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 9999px;
+  background: var(--gb-primary-fixed);
+  color: var(--gb-on-primary-fixed);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  flex-shrink: 0;
+}
+
+.gradebook-page__student-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--gb-primary);
+}
+
+.gradebook-page__student-id {
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  color: var(--gb-on-surface-variant);
+}
+
+.gradebook-page__score-input.ant-input-number {
+  width: 128px;
+  border-radius: 4px;
+  border-color: var(--gb-outline-variant);
+}
+
+.gradebook-page__score-input.ant-input-number .ant-input-number-input {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+  color: var(--gb-primary);
+}
+
+.gradebook-page__result-value {
+  display: flex;
+  flex-direction: column;
+  font-variant-numeric: tabular-nums;
+}
+
+.gradebook-page__result-score {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--gb-primary);
+}
+
+.gradebook-page__result-max {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--gb-on-surface-variant);
+}
+
+.gradebook-page__status-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 10px;
+  border-radius: 9999px;
+  font-size: 12px;
+  font-weight: 500;
+  border: 1px solid transparent;
+}
+
+.gradebook-page__status-badge--graded {
+  background: #dcfce7;
+  color: #166534;
+  border-color: #bbf7d0;
+}
+
+.gradebook-page__status-badge--missing {
+  background: #f3f4f6;
+  color: #374151;
+  border-color: #e5e7eb;
+}
+
+.gradebook-page__empty,
+.gradebook-page__loading {
+  padding: 48px 24px;
+  text-align: center;
+  color: var(--gb-on-surface-variant);
+  font-size: 14px;
+}

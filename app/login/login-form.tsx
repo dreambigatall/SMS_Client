@@ -1,20 +1,77 @@
 "use client";
 
 import { useLogin } from "@/store/serverstate/server/auth/mutation";
-import { getApiErrorMessage } from "@/lib/api-error";
+import { getApiErrorCode, getApiErrorMessage } from "@/lib/api-error";
 import { KeyOutlined } from "@ant-design/icons";
-import { App, Button, Card, Form, Input, Typography } from "antd";
+import { App, Alert, Button, Card, Form, Input, Typography } from "antd";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+
+const PENDING_APPROVAL_CODES = new Set([
+  "USER_PENDING_APPROVAL",
+  "SCHOOL_PENDING_PLATFORM_APPROVAL",
+]);
+
+const BLOCKED_CODES = new Set(["USER_NOT_ACTIVE", "SCHOOL_NOT_ACTIVE"]);
+
+function LoginStatusAlert({ code }: { code: string | null }) {
+  if (!code) return null;
+
+  if (PENDING_APPROVAL_CODES.has(code)) {
+    return (
+      <Alert
+        type="info"
+        showIcon
+        className="mb-4"
+        message="Awaiting approval"
+        description={
+          code === "SCHOOL_PENDING_PLATFORM_APPROVAL"
+            ? "Your school registration is waiting for platform activation. You will receive access once an administrator approves it."
+            : "Your account is waiting for approval from your school administrator."
+        }
+      />
+    );
+  }
+
+  if (BLOCKED_CODES.has(code)) {
+    return (
+      <Alert
+        type="error"
+        showIcon
+        className="mb-4"
+        message="Account unavailable"
+        description="This account or school has been suspended. Contact your administrator for help."
+      />
+    );
+  }
+
+  return null;
+}
 
 export function LoginForm() {
   const { message } = App.useApp();
   const router = useRouter();
   const searchParams = useSearchParams();
   const nextPath = searchParams.get("next") ?? "/dashboard";
+  const reason = searchParams.get("reason");
+  const urlCode = searchParams.get("code");
   const login = useLogin();
   const [loading, setLoading] = useState(false);
+  const [loginErrorCode, setLoginErrorCode] = useState<string | null>(null);
+
+  const statusCode = useMemo(
+    () => loginErrorCode ?? urlCode,
+    [loginErrorCode, urlCode],
+  );
+
+  useEffect(() => {
+    if (reason !== "session-invalidated") return;
+
+    message.warning(
+      "Your session was refreshed because your role, permissions, or account status changed. Please sign in again.",
+    );
+  }, [message, reason]);
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-neutral-50 px-4">
@@ -31,17 +88,31 @@ export function LoginForm() {
           </Typography.Text>
         </div>
 
+        <LoginStatusAlert code={statusCode} />
+
         <Form
           layout="vertical"
           requiredMark={false}
           onFinish={async (values: { email: string; password: string }) => {
             setLoading(true);
+            setLoginErrorCode(null);
             try {
-              await login.mutateAsync(values);
+              const data = await login.mutateAsync(values);
               message.success("Welcome back.");
-              router.replace(nextPath.startsWith("/") ? nextPath : "/dashboard");
+              if (data.onboarding?.showWizard) {
+                router.replace("/onboarding");
+              } else {
+                router.replace(
+                  nextPath.startsWith("/") ? nextPath : "/dashboard",
+                );
+              }
             } catch (e) {
-              message.error(getApiErrorMessage(e, "Login failed."));
+              const code = getApiErrorCode(e);
+              if (code && (PENDING_APPROVAL_CODES.has(code) || BLOCKED_CODES.has(code))) {
+                setLoginErrorCode(code);
+              } else {
+                message.error(getApiErrorMessage(e, "Login failed."));
+              }
             } finally {
               setLoading(false);
             }

@@ -6,11 +6,17 @@ import { getApiErrorMessage } from "@/lib/api-error";
 import {
   useCreateStudent,
   useDeleteStudent,
+  useGenerateAdmissionNumber,
 } from "@/store/serverstate/server/students/mutation";
 import {
   studentKeys,
   studentsListQueryOptions,
 } from "@/store/serverstate/server/students/queries";
+import {
+  academicStreamsQueryOptions,
+  academicYearsQueryOptions,
+  classLevelsQueryOptions,
+} from "@/store/serverstate/server/academics/queries";
 import { getSessionUser } from "@/store/uistate/user-session";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { IdcardOutlined, PlusOutlined } from "@ant-design/icons";
@@ -38,6 +44,12 @@ type StudentRow = {
   admissionNumber?: string;
   gender?: string;
   dateOfBirth?: string;
+  entryAcademicYearId?: string | null;
+  entryClassLevelId?: string | null;
+  entryStreamId?: string | null;
+  entryAcademicYear?: { id: string; name?: string } | null;
+  entryClassLevel?: { id: string; name?: string } | null;
+  entryStream?: { id: string; name?: string } | null;
 };
 
 export default function DashboardStudentsPage() {
@@ -46,22 +58,58 @@ export default function DashboardStudentsPage() {
   const [open, setOpen] = useState(false);
   const [form] = Form.useForm();
   const [canCreate, setCanCreate] = useState(false);
+  const selectedClassLevelId = Form.useWatch<string | undefined>(
+    "entryClassLevelId",
+    form,
+  );
 
   useEffect(() => {
     const u = getSessionUser();
     startTransition(() => {
-      setCanCreate(Boolean(u?.permissions?.includes(PERMISSIONS.CREATE_STUDENT)));
+      setCanCreate(
+        Boolean(u?.permissions?.includes(PERMISSIONS.CREATE_STUDENT)),
+      );
     });
   }, []);
 
   const studentsQuery = useQuery(studentsListQueryOptions());
+  const yearsQuery = useQuery(academicYearsQueryOptions());
+  const levelsQuery = useQuery(classLevelsQueryOptions());
+  const streamsQuery = useQuery({
+    ...academicStreamsQueryOptions(selectedClassLevelId),
+    enabled: Boolean(selectedClassLevelId),
+  });
   const createStudent = useCreateStudent();
   const deleteStudent = useDeleteStudent();
+  const generateAdmissionNumber = useGenerateAdmissionNumber();
 
   const rows = useMemo(
-    () =>
-      (Array.isArray(studentsQuery.data) ? studentsQuery.data : []) as StudentRow[],
+    () => (studentsQuery.data?.data ?? []) as StudentRow[],
     [studentsQuery.data],
+  );
+  const yearOptions = useMemo(
+    () =>
+      (yearsQuery.data ?? []).map((year) => ({
+        value: year.id,
+        label: year.isCurrent ? `${year.name} (Current)` : year.name,
+      })),
+    [yearsQuery.data],
+  );
+  const levelOptions = useMemo(
+    () =>
+      (levelsQuery.data ?? []).map((level) => ({
+        value: level.id,
+        label: level.name,
+      })),
+    [levelsQuery.data],
+  );
+  const streamOptions = useMemo(
+    () =>
+      (streamsQuery.data ?? []).map((stream) => ({
+        value: stream.id,
+        label: stream.name,
+      })),
+    [streamsQuery.data],
   );
 
   return (
@@ -93,7 +141,10 @@ export default function DashboardStudentsPage() {
           rowKey="id"
           loading={studentsQuery.isPending}
           dataSource={rows}
-          pagination={{ pageSize: 12 }}
+          pagination={{
+            pageSize: studentsQuery.data?.meta.limit ?? 20,
+            total: studentsQuery.data?.meta.total ?? rows.length,
+          }}
           size="middle"
           scroll={{ x: "max-content" }}
           locale={{
@@ -132,6 +183,19 @@ export default function DashboardStudentsPage() {
               title: "Gender",
               dataIndex: "gender",
               render: (g: string | undefined) => g ?? "—",
+            },
+            {
+              title: "Registered grade",
+              key: "entryClassLevel",
+              render: (_, row) =>
+                row.entryClassLevel?.name ??
+                row.entryClassLevelId ??
+                "Not set",
+            },
+            {
+              title: "Registered stream",
+              key: "entryStream",
+              render: (_, row) => row.entryStream?.name ?? "-",
             },
             {
               title: "Birth date",
@@ -187,6 +251,9 @@ export default function DashboardStudentsPage() {
             gender: string;
             dateOfBirth: dayjs.Dayjs;
             enrollmentDate: dayjs.Dayjs;
+            entryAcademicYearId?: string;
+            entryClassLevelId?: string;
+            entryStreamId?: string;
           }) => {
             try {
               await createStudent.mutateAsync({
@@ -196,6 +263,9 @@ export default function DashboardStudentsPage() {
                 gender: values.gender,
                 dateOfBirth: values.dateOfBirth.format("YYYY-MM-DD"),
                 enrollmentDate: values.enrollmentDate.format("YYYY-MM-DD"),
+                entryAcademicYearId: values.entryAcademicYearId,
+                entryClassLevelId: values.entryClassLevelId,
+                entryStreamId: values.entryStreamId,
               });
               message.success("Student added.");
               setOpen(false);
@@ -226,8 +296,38 @@ export default function DashboardStudentsPage() {
             name="admissionNumber"
             label="Admission number"
             rules={[{ required: true }]}
+            extra="Type an existing admission number, or generate the next official one from school settings."
           >
-            <Input placeholder="STU-2026-001" />
+            <Input
+              placeholder="ADM-2026-0001"
+              addonAfter={
+                <Button
+                  type="link"
+                  size="small"
+                  loading={generateAdmissionNumber.isPending}
+                  onClick={async () => {
+                    try {
+                      const result =
+                        await generateAdmissionNumber.mutateAsync();
+                      form.setFieldValue(
+                        "admissionNumber",
+                        result.admissionNumber,
+                      );
+                      message.success("Admission number generated.");
+                    } catch (e) {
+                      message.error(
+                        getApiErrorMessage(
+                          e,
+                          "Could not generate admission number.",
+                        ),
+                      );
+                    }
+                  }}
+                >
+                  Generate
+                </Button>
+              }
+            />
           </Form.Item>
           <Form.Item name="gender" label="Gender" rules={[{ required: true }]}>
             <Select
@@ -252,6 +352,42 @@ export default function DashboardStudentsPage() {
             initialValue={dayjs()}
           >
             <DatePicker className="w-full" />
+          </Form.Item>
+          <Form.Item
+            name="entryAcademicYearId"
+            label="Academic year"
+            rules={[{ required: true }]}
+          >
+            <Select
+              options={yearOptions}
+              loading={yearsQuery.isFetching}
+              placeholder="Select academic year"
+            />
+          </Form.Item>
+          <Form.Item
+            name="entryClassLevelId"
+            label="Grade / class level"
+            rules={[{ required: true }]}
+          >
+            <Select
+              options={levelOptions}
+              loading={levelsQuery.isFetching}
+              placeholder="Select grade"
+              onChange={() => form.setFieldValue("entryStreamId", undefined)}
+            />
+          </Form.Item>
+          <Form.Item name="entryStreamId" label="Stream">
+            <Select
+              allowClear
+              options={streamOptions}
+              loading={streamsQuery.isFetching}
+              disabled={!selectedClassLevelId}
+              placeholder={
+                selectedClassLevelId
+                  ? "Select stream if needed"
+                  : "Select grade first"
+              }
+            />
           </Form.Item>
           <Form.Item>
             <Button
