@@ -1,0 +1,197 @@
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { api } from "../lib/api-client";
+import { onlineExamKeys } from "./queries";
+import type {
+  AnswerValue,
+  AttemptDetail,
+  CreateOnlineExamDto,
+  OnlineExamDetail,
+  OnlineExamQuestion,
+  OnlineExamStatus,
+  StudentAttemptResult,
+  StudentAttemptView,
+  UpdateOnlineExamDto,
+} from "./types";
+
+export function useCreateOnlineExam() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: CreateOnlineExamDto) => {
+      const { data } = await api.post<OnlineExamDetail>("/online-exams", body);
+      return data;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: onlineExamKeys.all }),
+  });
+}
+
+function useExamDetailMutation<TVars>(
+  request: (vars: TVars) => Promise<OnlineExamDetail>,
+) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: request,
+    onSuccess: (data) => {
+      qc.setQueryData(onlineExamKeys.detail(data.id), data);
+      void qc.invalidateQueries({ queryKey: [...onlineExamKeys.all, "list"] });
+    },
+  });
+}
+
+export function useUpdateOnlineExam() {
+  return useExamDetailMutation(
+    async ({ examId, body }: { examId: string; body: UpdateOnlineExamDto }) => {
+      const { data } = await api.patch<OnlineExamDetail>(
+        `/online-exams/${examId}`,
+        body,
+      );
+      return data;
+    },
+  );
+}
+
+export function useReplaceOnlineExamQuestions() {
+  return useExamDetailMutation(
+    async ({
+      examId,
+      questions,
+    }: {
+      examId: string;
+      questions: OnlineExamQuestion[];
+    }) => {
+      const { data } = await api.put<OnlineExamDetail>(
+        `/online-exams/${examId}/questions`,
+        {
+          questions: questions.map((q) => ({
+            type: q.type,
+            prompt: q.prompt,
+            options: q.type === "TRUE_FALSE" ? undefined : q.options,
+            correctOptionIds:
+              q.type === "SHORT_ANSWER" ? undefined : q.correctOptionIds,
+            acceptedAnswers:
+              q.type === "SHORT_ANSWER" ? q.acceptedAnswers : undefined,
+            points: q.points,
+            explanation: q.explanation || undefined,
+          })),
+        },
+      );
+      return data;
+    },
+  );
+}
+
+export function useUpdateOnlineExamStatus() {
+  return useExamDetailMutation(
+    async ({ examId, status }: { examId: string; status: OnlineExamStatus }) => {
+      const { data } = await api.patch<OnlineExamDetail>(
+        `/online-exams/${examId}/status`,
+        { status },
+      );
+      return data;
+    },
+  );
+}
+
+export function useDeleteOnlineExam() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (examId: string) => {
+      await api.delete(`/online-exams/${examId}`);
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: onlineExamKeys.all }),
+  });
+}
+
+export function useGradeAttempt() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      examId,
+      attemptId,
+      grades,
+    }: {
+      examId: string;
+      attemptId: string;
+      grades: Array<{
+        questionId: string;
+        awardedPoints: number;
+        feedback?: string;
+      }>;
+    }) => {
+      const { data } = await api.patch<AttemptDetail>(
+        `/online-exams/${examId}/attempts/${attemptId}/grades`,
+        { grades },
+      );
+      return data;
+    },
+    onSuccess: (data, { examId, attemptId }) => {
+      qc.setQueryData(onlineExamKeys.attempt(examId, attemptId), data);
+      void qc.invalidateQueries({ queryKey: onlineExamKeys.attempts(examId) });
+    },
+  });
+}
+
+// ---- student
+
+export function useStartAttempt() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (examId: string) => {
+      const { data } = await api.post<StudentAttemptView>(
+        `/student/online-exams/${examId}/attempts`,
+      );
+      return data;
+    },
+    onSuccess: (data) => {
+      qc.setQueryData(onlineExamKeys.studentAttempt(data.attempt.id), data);
+      void qc.invalidateQueries({ queryKey: onlineExamKeys.studentList() });
+    },
+  });
+}
+
+export async function saveAttemptAnswer(
+  attemptId: string,
+  questionId: string,
+  answer: AnswerValue,
+) {
+  const { data } = await api.put<{ questionId: string; savedAt: string }>(
+    `/student/exam-attempts/${attemptId}/answers/${questionId}`,
+    { answer },
+  );
+  return data;
+}
+
+export async function reportAttemptEvent(
+  attemptId: string,
+  type:
+    | "FOCUS_LOST"
+    | "FOCUS_RETURNED"
+    | "FULLSCREEN_EXIT"
+    | "COPY_PASTE_BLOCKED"
+    | "RECONNECTED",
+  details?: Record<string, unknown>,
+) {
+  try {
+    await api.post(`/student/exam-attempts/${attemptId}/events`, {
+      type,
+      details,
+    });
+  } catch {
+    // Telemetry must never interrupt the exam.
+  }
+}
+
+export function useSubmitAttempt() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (attemptId: string) => {
+      const { data } = await api.post<StudentAttemptResult>(
+        `/student/exam-attempts/${attemptId}/submit`,
+      );
+      return data;
+    },
+    onSuccess: (data, attemptId) => {
+      qc.setQueryData(onlineExamKeys.studentResult(attemptId), data);
+      void qc.invalidateQueries({ queryKey: onlineExamKeys.student });
+    },
+  });
+}

@@ -122,3 +122,93 @@ export function useGenerateAdmissionNumber() {
     },
   });
 }
+
+export type StudentAccountResult = {
+  account: import("./queries").StudentAccount;
+  temporaryPassword: string | null;
+};
+
+export type BulkStudentAccountsResult = {
+  created: Array<
+    import("./queries").StudentAccount & { temporaryPassword: string }
+  >;
+  skipped: Array<{ studentId: string; reason: string }>;
+  summary: { created: number; skipped: number };
+};
+
+export function useCreateStudentAccount() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      studentId,
+      body,
+    }: {
+      studentId: string;
+      body: { email?: string; password?: string };
+    }) => {
+      const { data } = await api.post<StudentAccountResult>(
+        `/students/${studentId}/account`,
+        body,
+      );
+      return data;
+    },
+    onSuccess: (_data, { studentId }) => {
+      qc.invalidateQueries({ queryKey: ["student-accounts", studentId] });
+    },
+  });
+}
+
+export function useResetStudentPassword() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (studentId: string) => {
+      const { data } = await api.post<StudentAccountResult>(
+        `/students/${studentId}/account/reset-password`,
+      );
+      return data;
+    },
+    onSuccess: (_data, studentId) => {
+      qc.invalidateQueries({ queryKey: ["student-accounts", studentId] });
+    },
+  });
+}
+
+export function useUpdateStudentAccountStatus() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      studentId,
+      status,
+    }: {
+      studentId: string;
+      status: "ACTIVE" | "SUSPENDED" | "REVOKED";
+    }) => {
+      const { data } = await api.patch(
+        `/students/${studentId}/account/status`,
+        { status },
+      );
+      return data;
+    },
+    onSuccess: (_data, { studentId }) => {
+      qc.invalidateQueries({ queryKey: ["student-accounts", studentId] });
+    },
+  });
+}
+
+export function useBulkCreateStudentAccounts() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (
+      body: { studentIds: string[] } | { sectionId: string },
+    ) => {
+      const { data } = await api.post<BulkStudentAccountsResult>(
+        "/students/accounts/bulk",
+        body,
+      );
+      return data;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["student-accounts"] });
+    },
+  });
+}

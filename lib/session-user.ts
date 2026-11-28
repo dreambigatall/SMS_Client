@@ -12,7 +12,11 @@ export type SessionUser = {
   lastName?: string;
   permissions?: string[];
   roles?: { id?: string; name?: string }[];
-  profileType?: string;
+  profileType?: "STAFF" | "PARENT" | "STUDENT" | string | null;
   children?: LinkedChild[];
+  /** Set for admin-issued temporary passwords; user must pick a new one. */
+  mustChangePassword?: boolean;
+  schoolCode?: string;
+  student?: LinkedChild | null;
   [key: string]: unknown;
 };

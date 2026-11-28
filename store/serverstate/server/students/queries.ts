@@ -98,3 +98,40 @@ export const admissionNumberSettingsQueryOptions = () =>
       return data;
     },
   });
+
+export type StudentAccountStatus = "ACTIVE" | "SUSPENDED" | "REVOKED" | string;
+
+export type StudentAccount = {
+  userId: string;
+  studentId: string;
+  admissionNumber: string;
+  email: string | null;
+  status: StudentAccountStatus;
+  mustChangePassword: boolean;
+  createdAt: string;
+};
+
+export const studentAccountKeys = {
+  all: ["student-accounts"] as const,
+  detail: (studentId: string) =>
+    [...studentAccountKeys.all, studentId] as const,
+};
+
+/** Resolves to null when the student has no login account yet (404). */
+export const studentAccountQueryOptions = (studentId: string) =>
+  queryOptions({
+    queryKey: studentAccountKeys.detail(studentId),
+    queryFn: async (): Promise<StudentAccount | null> => {
+      try {
+        const { data } = await api.get<StudentAccount>(
+          `/students/${studentId}/account`,
+        );
+        return data;
+      } catch (e) {
+        const status = (e as { response?: { status?: number } }).response
+          ?.status;
+        if (status === 404) return null;
+        throw e;
+      }
+    },
+  });

@@ -28,10 +28,16 @@ export const PERMISSIONS = {
   VIEW_PARENT_PORTAL: "view_parent_portal",
   VIEW_CHILD_ATTENDANCE: "view_child_attendance",
   VIEW_CHILD_REPORT_CARDS: "view_child_report_cards",
+  MANAGE_STUDENT_ACCOUNTS: "manage_student_accounts",
+  VIEW_STUDENT_PORTAL: "view_student_portal",
+  MANAGE_ONLINE_EXAMS: "manage_online_exams",
+  AUTHOR_ONLINE_EXAMS: "author_online_exams",
+  TAKE_ONLINE_EXAMS: "take_online_exams",
 } as const;
 
 export const BRAND_NAME = "SchoolHub";
 
 export const TOKEN_STORAGE_KEY = "school-mgmt:accessToken";
+export const REFRESH_TOKEN_STORAGE_KEY = "school-mgmt:refreshToken";
 export const USER_STORAGE_KEY = "school-mgmt:user";
 export const ONBOARDING_STORAGE_KEY = "school-mgmt:onboarding";

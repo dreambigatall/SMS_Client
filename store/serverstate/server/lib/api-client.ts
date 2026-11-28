@@ -1,5 +1,10 @@
 import axios, { AxiosError, type AxiosResponse } from "axios";
-import { getAccessToken, setAccessToken } from "@/store/uistate/auth-session";
+import {
+  getAccessToken,
+  getRefreshToken,
+  setAccessToken,
+  setRefreshToken,
+} from "@/store/uistate/auth-session";
 import { clearFullAuth } from "@/store/uistate/auth-logout";
 import { setOnboarding } from "@/store/uistate/onboarding-session";
 import { setSessionUser } from "@/store/uistate/user-session";
@@ -27,6 +32,7 @@ type ApiErrorPayload = {
 
 type RefreshResponse = {
   accessToken: string;
+  refreshToken: string;
   user: SessionUser;
   onboarding?: OnboardingState;
 };
@@ -36,6 +42,20 @@ type RetriableRequestConfig = NonNullable<AxiosError["config"]> & {
 };
 
 const HARD_LOGOUT_CODES = new Set(["USER_NOT_ACTIVE", "SCHOOL_NOT_ACTIVE"]);
+
+/**
+ * 401 codes that a refresh can fix: the access token expired (passport returns
+ * a plain UNAUTHORIZED) or was invalidated by a role/permission change.
+ */
+const REFRESHABLE_CODES = new Set(["SESSION_INVALIDATED", "UNAUTHORIZED"]);
+
+/** Auth endpoints that must never trigger a refresh-and-retry loop. */
+const NO_REFRESH_PATHS = [
+  "/auth/refresh",
+  "/auth/login",
+  "/auth/student-login",
+  "/auth/logout",
+];
 
 let authInvalidationRedirectStarted = false;
 let refreshPromise: Promise<RefreshResponse> | null = null;
@@ -73,11 +93,19 @@ function unwrapApiEnvelopeResponse<T = unknown>(
 
 async function refreshSession(): Promise<RefreshResponse> {
   if (!refreshPromise) {
+    const currentRefreshToken = getRefreshToken();
+    if (!currentRefreshToken) {
+      return Promise.reject(new Error("No refresh token"));
+    }
+    // Single-flight: refresh tokens rotate, so concurrent refreshes would race.
     refreshPromise = api
-      .post<RefreshResponse>("/auth/refresh")
+      .post<RefreshResponse>("/auth/refresh", {
+        refreshToken: currentRefreshToken,
+      })
       .then((response) => response.data)
       .then((data) => {
         setAccessToken(data.accessToken);
+        setRefreshToken(data.refreshToken);
         setSessionUser(data.user);
         if (data.onboarding) setOnboarding(data.onboarding);
         return data;
@@ -120,9 +148,13 @@ export const api = axios.create({
   },
 });
 
+function isNoRefreshPath(url: string | undefined): boolean {
+  return NO_REFRESH_PATHS.some((path) => url?.endsWith(path));
+}
+
 api.interceptors.request.use((config) => {
   const token = getAccessToken();
-  if (token) {
+  if (token && !isNoRefreshPath(config.url)) {
     config.headers.Authorization = `Bearer ${token}`;
   }
   return config;
@@ -142,10 +174,12 @@ api.interceptors.response.use(
 
       if (
         status === 401 &&
-        code === "SESSION_INVALIDATED" &&
+        code &&
+        REFRESHABLE_CODES.has(code) &&
+        getRefreshToken() &&
         originalRequest &&
         !originalRequest._sessionRefreshRetried &&
-        !originalRequest.url?.endsWith("/auth/refresh")
+        !isNoRefreshPath(originalRequest.url)
       ) {
         try {
           originalRequest._sessionRefreshRetried = true;

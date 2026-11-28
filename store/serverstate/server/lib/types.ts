@@ -54,4 +54,4 @@ export function getListData<T>(payload: ListResponse<T> | unknown): T[] {
 
 export type SchoolStatus = "PENDING" | "ACTIVE" | "INACTIVE" | string;
 export type UserStatus = "PENDING" | "ACTIVE" | "INACTIVE" | string;
-export type ProfileType = "STAFF" | "PARENT";
+export type ProfileType = "STAFF" | "PARENT" | "STUDENT";

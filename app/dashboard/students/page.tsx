@@ -18,8 +18,14 @@ import {
   classLevelsQueryOptions,
 } from "@/store/serverstate/server/academics/queries";
 import { getSessionUser } from "@/store/uistate/user-session";
+import {
+  BulkStudentAccountsModal,
+  CredentialsModal,
+  StudentAccountModal,
+  type CredentialSlip,
+} from "@/components/dashboard/students/student-account-modals";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { IdcardOutlined, PlusOutlined } from "@ant-design/icons";
+import { IdcardOutlined, KeyOutlined, PlusOutlined } from "@ant-design/icons";
 import {
   App,
   Button,
@@ -31,6 +37,7 @@ import {
   Modal,
   Popconfirm,
   Select,
+  Space,
   Table,
   Typography,
 } from "antd";
@@ -58,6 +65,13 @@ export default function DashboardStudentsPage() {
   const [open, setOpen] = useState(false);
   const [form] = Form.useForm();
   const [canCreate, setCanCreate] = useState(false);
+  const [canManageAccounts, setCanManageAccounts] = useState(false);
+  const [schoolCode, setSchoolCode] = useState<string>();
+  const [accountStudent, setAccountStudent] = useState<StudentRow | null>(
+    null,
+  );
+  const [bulkOpen, setBulkOpen] = useState(false);
+  const [slips, setSlips] = useState<CredentialSlip[]>([]);
   const selectedClassLevelId = Form.useWatch<string | undefined>(
     "entryClassLevelId",
     form,
@@ -69,6 +83,10 @@ export default function DashboardStudentsPage() {
       setCanCreate(
         Boolean(u?.permissions?.includes(PERMISSIONS.CREATE_STUDENT)),
       );
+      setCanManageAccounts(
+        Boolean(u?.permissions?.includes(PERMISSIONS.MANAGE_STUDENT_ACCOUNTS)),
+      );
+      setSchoolCode(u?.schoolCode);
     });
   }, []);
 
@@ -119,15 +137,28 @@ export default function DashboardStudentsPage() {
         title="Students"
         description="Directory for your school — admission numbers, enrollment, and guardian-ready records."
         extra={
-          canCreate ? (
-            <Button
-              type="primary"
-              size="large"
-              icon={<PlusOutlined />}
-              onClick={() => setOpen(true)}
-            >
-              Enroll student
-            </Button>
+          canCreate || canManageAccounts ? (
+            <Space>
+              {canManageAccounts ? (
+                <Button
+                  size="large"
+                  icon={<KeyOutlined />}
+                  onClick={() => setBulkOpen(true)}
+                >
+                  Create logins for a section
+                </Button>
+              ) : null}
+              {canCreate ? (
+                <Button
+                  type="primary"
+                  size="large"
+                  icon={<PlusOutlined />}
+                  onClick={() => setOpen(true)}
+                >
+                  Enroll student
+                </Button>
+              ) : null}
+            </Space>
           ) : null
         }
       />
@@ -207,9 +238,19 @@ export default function DashboardStudentsPage() {
             {
               title: "",
               key: "actions",
-              width: 120,
+              width: canManageAccounts ? 180 : 120,
               fixed: "right" as const,
               render: (_, row) => (
+                <Space size={0}>
+                {canManageAccounts ? (
+                  <Button
+                    type="link"
+                    size="small"
+                    onClick={() => setAccountStudent(row)}
+                  >
+                    Login
+                  </Button>
+                ) : null}
                 <Popconfirm
                   title="Remove this student?"
                   okButtonProps={{ loading: deleteStudent.isPending }}
@@ -227,6 +268,7 @@ export default function DashboardStudentsPage() {
                     Delete
                   </Button>
                 </Popconfirm>
+                </Space>
               ),
             },
           ]}
@@ -402,6 +444,28 @@ export default function DashboardStudentsPage() {
           </Form.Item>
         </Form>
       </Modal>
+      <StudentAccountModal
+        student={accountStudent}
+        onClose={() => setAccountStudent(null)}
+        onCredentials={setSlips}
+      />
+      <BulkStudentAccountsModal
+        open={bulkOpen}
+        onClose={() => setBulkOpen(false)}
+        onCredentials={setSlips}
+        nameForStudent={(id) => {
+          const row = rows.find((r) => r.id === id);
+          return row
+            ? `${row.firstName ?? ""} ${row.lastName ?? ""}`.trim()
+            : undefined;
+        }}
+      />
+      <CredentialsModal
+        open={slips.length > 0}
+        schoolCode={schoolCode}
+        slips={slips}
+        onClose={() => setSlips([])}
+      />
     </div>
   );
 }

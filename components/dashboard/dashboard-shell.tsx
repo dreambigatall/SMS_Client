@@ -5,6 +5,7 @@ import {
   BookOutlined,
   DashboardOutlined,
   DownOutlined,
+  FormOutlined,
   IdcardOutlined,
   SafetyCertificateOutlined,
   SettingOutlined,
@@ -14,7 +15,10 @@ import {
 } from "@ant-design/icons";
 import { BRAND_NAME, PERMISSIONS } from "@/lib/constants";
 import type { SessionUser } from "@/lib/session-user";
-import { getCurrentUser } from "@/store/serverstate/server/auth/mutation";
+import {
+  getCurrentUser,
+  logout,
+} from "@/store/serverstate/server/auth/mutation";
 import { clearFullAuth } from "@/store/uistate/auth-logout";
 import { getAccessToken } from "@/store/uistate/auth-session";
 import { getOnboarding } from "@/store/uistate/onboarding-session";
@@ -39,6 +43,16 @@ const { Text } = Typography;
 
 const SIDEBAR_WIDTH = 260;
 const SIDEBAR_COLLAPSED = 72;
+const PASSWORD_PAGE = "/dashboard/account/password";
+
+/** Where each account type lands after sign-in / on bare /dashboard. */
+function mustChangePasswordRedirect(
+  u: SessionUser | null,
+  pathname: string | null,
+): string | null {
+  if (!u?.mustChangePassword || pathname === PASSWORD_PAGE) return null;
+  return `${PASSWORD_PAGE}?required=1`;
+}
 
 function GraduationCapIcon() {
   return (
@@ -123,6 +137,8 @@ export function DashboardShell({ children }: { children: ReactNode }) {
       hasPermission(user, PERMISSIONS.VIEW_EXAM_SCORES) ||
       hasPermission(user, PERMISSIONS.MANAGE_RESULT_RULES) ||
       hasPermission(user, PERMISSIONS.VIEW_RESULT_RULES) ||
+      hasPermission(user, PERMISSIONS.MANAGE_ONLINE_EXAMS) ||
+      hasPermission(user, PERMISSIONS.AUTHOR_ONLINE_EXAMS) ||
       hasRole(user, "Teacher")
     );
   }, [user]);
@@ -134,6 +150,11 @@ export function DashboardShell({ children }: { children: ReactNode }) {
       hasPermission(user, PERMISSIONS.VIEW_PARENT_PORTAL)
     );
   }, [user]);
+
+  const isStudentUser = user?.profileType === "STUDENT";
+  const canAuthorOnlineExams =
+    hasPermission(user, PERMISSIONS.MANAGE_ONLINE_EXAMS) ||
+    hasPermission(user, PERMISSIONS.AUTHOR_ONLINE_EXAMS);
 
   const isParentOnlyUser = useMemo(() => {
     if (!user || !canOpenParentPortal) return false;
@@ -163,9 +184,15 @@ export function DashboardShell({ children }: { children: ReactNode }) {
       if (cancelled) return;
       setUser(u);
       setAuthState("in");
+      const forced = mustChangePasswordRedirect(u, pathname);
+      if (forced) {
+        router.replace(forced);
+        return;
+      }
       const onboarding = getOnboarding();
-      const isParentAccount = u?.profileType === "PARENT";
-      if (onboarding?.showWizard && !isParentAccount) {
+      const isSchoolStaff =
+        u?.profileType !== "PARENT" && u?.profileType !== "STUDENT";
+      if (onboarding?.showWizard && isSchoolStaff) {
         router.replace("/onboarding");
       }
     });
@@ -178,7 +205,16 @@ export function DashboardShell({ children }: { children: ReactNode }) {
         setAuthState("in");
         const onboarding = getOnboarding();
         const refreshedUser = getSessionUser();
-        if (onboarding?.showWizard && refreshedUser?.profileType !== "PARENT") {
+        const forced = mustChangePasswordRedirect(refreshedUser, pathname);
+        if (forced) {
+          router.replace(forced);
+          return;
+        }
+        if (
+          onboarding?.showWizard &&
+          refreshedUser?.profileType !== "PARENT" &&
+          refreshedUser?.profileType !== "STUDENT"
+        ) {
           router.replace("/onboarding");
         }
       } catch {
@@ -204,15 +240,17 @@ export function DashboardShell({ children }: { children: ReactNode }) {
   }, [pathname, router]);
 
   useEffect(() => {
-    if (!isParentOnlyUser || authState !== "in") return;
-    if (pathname === "/dashboard") {
-      router.replace("/dashboard/parent");
-    }
-  }, [authState, isParentOnlyUser, pathname, router]);
+    if (authState !== "in" || pathname !== "/dashboard") return;
+    if (isStudentUser) router.replace("/dashboard/student");
+    else if (isParentOnlyUser) router.replace("/dashboard/parent");
+  }, [authState, isParentOnlyUser, isStudentUser, pathname, router]);
 
   const flatRouteKeys = useMemo(() => {
-    const keys: string[] = ["/dashboard"];
+    const keys: string[] = ["/dashboard", PASSWORD_PAGE];
     if (!user) return keys;
+    if (isStudentUser) {
+      keys.push("/dashboard/student", "/dashboard/student/exams");
+    }
     if (canOpenParentPortal) {
       keys.push(
         "/dashboard/parent",
@@ -242,6 +280,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
         "/dashboard/academics/attendance",
         "/dashboard/academics/gradebook",
         "/dashboard/academics/exams",
+        "/dashboard/academics/online-exams",
         "/dashboard/academics/result-rules",
         "/dashboard/academics/report-cards",
         "/dashboard/academics/teacher-view",
@@ -249,7 +288,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
     }
     keys.push("/dashboard/settings");
     return keys;
-  }, [canOpenAcademics, canOpenParentPortal, user]);
+  }, [canOpenAcademics, canOpenParentPortal, isStudentUser, user]);
 
   const selectedKey = useMemo(() => {
     if (!pathname) return "/dashboard";
@@ -278,6 +317,20 @@ export function DashboardShell({ children }: { children: ReactNode }) {
   const mainMenuItems: MenuProps["items"] = useMemo(() => {
     const u = user;
     if (!u) return [];
+    if (isStudentUser) {
+      return [
+        {
+          key: "/dashboard/student",
+          icon: <DashboardOutlined />,
+          label: "My dashboard",
+        },
+        {
+          key: "/dashboard/student/exams",
+          icon: <FormOutlined />,
+          label: "My exams",
+        },
+      ];
+    }
     const items: NonNullable<MenuProps["items"]> = [
       {
         key: isParentOnlyUser ? "/dashboard/parent" : "/dashboard",
@@ -375,6 +428,14 @@ export function DashboardShell({ children }: { children: ReactNode }) {
           { key: "/dashboard/academics/attendance", label: "Attendance" },
           { key: "/dashboard/academics/gradebook", label: "Gradebook" },
           { key: "/dashboard/academics/exams", label: "Exams" },
+          ...(canAuthorOnlineExams
+            ? [
+                {
+                  key: "/dashboard/academics/online-exams",
+                  label: "Online exams",
+                },
+              ]
+            : []),
           { key: "/dashboard/academics/result-rules", label: "Result rules" },
           { key: "/dashboard/academics/report-cards", label: "Report cards" },
           { key: "/dashboard/academics/teacher-view", label: "Teacher view" },
@@ -382,7 +443,14 @@ export function DashboardShell({ children }: { children: ReactNode }) {
       });
     }
     return items;
-  }, [canOpenAcademics, canOpenParentPortal, isParentOnlyUser, user]);
+  }, [
+    canAuthorOnlineExams,
+    canOpenAcademics,
+    canOpenParentPortal,
+    isParentOnlyUser,
+    isStudentUser,
+    user,
+  ]);
 
   const settingsMenuItems: MenuProps["items"] = [
     {
@@ -589,6 +657,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                   items: [
                     { key: "profile", label: "My profile" },
                     { key: "settings", label: "Settings" },
+                    { key: "password", label: "Password & sessions" },
                     { type: "divider" },
                     { key: "logout", label: "Log out", danger: true },
                   ],
@@ -598,9 +667,12 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                       router.push("/dashboard/settings");
                       return;
                     }
+                    if (key === "password") {
+                      router.push(PASSWORD_PAGE);
+                      return;
+                    }
                     if (key === "logout") {
-                      clearFullAuth();
-                      router.replace("/login");
+                      void logout().finally(() => router.replace("/login"));
                     }
                   },
                 }}
