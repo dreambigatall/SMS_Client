@@ -57,10 +57,13 @@ function ChangePasswordContent() {
                 newPassword: values.newPassword,
               });
               message.success("Password changed. Other devices were signed out.");
+              const next = searchParams.get("next");
               router.replace(
-                data.user?.profileType === "STUDENT"
-                  ? "/dashboard/student"
-                  : "/dashboard",
+                next && next.startsWith("/") && !next.startsWith("//")
+                  ? next
+                  : data.user?.profileType === "STUDENT"
+                    ? "/dashboard/student"
+                    : "/dashboard",
               );
             } catch (e) {
               message.error(getApiErrorMessage(e, "Could not change password."));

@@ -22,7 +22,14 @@ function chosenText(q: ResultQuestion) {
   return ids.map((id) => q.options.find((o) => o.id === id)?.text ?? id).join(", ");
 }
 
-export function ExamResultView({ attemptId }: { attemptId: string }) {
+export function ExamResultView({
+  attemptId,
+  exit,
+}: {
+  attemptId: string;
+  /** Where the main button goes; inside SEB this is the quit page. */
+  exit?: { href: string; label: string };
+}) {
   const resultQuery = useQuery(studentAttemptResultQueryOptions(attemptId));
   const result = resultQuery.data;
 
@@ -30,8 +37,8 @@ export function ExamResultView({ attemptId }: { attemptId: string }) {
   if (!result) return <Result status="warning" title="Result not available" />;
 
   const back = (
-    <Link href="/dashboard/student/exams">
-      <Button type="primary">Back to my exams</Button>
+    <Link href={exit?.href ?? "/dashboard/student/exams"}>
+      <Button type="primary">{exit?.label ?? "Back to my exams"}</Button>
     </Link>
   );
 
