@@ -31,6 +31,7 @@ import {
   Space,
   Tabs,
   Tag,
+  Tooltip,
   Typography,
 } from "antd";
 import dayjs from "dayjs";
@@ -47,6 +48,8 @@ import { formatWindow } from "./online-exams-workspace";
 import { QuestionBuilder, questionProblems } from "./question-builder";
 import { SebSettingsPanel } from "./seb-settings-panel";
 import { ExamRosterPanel } from "./exam-roster-panel";
+import { ImportFromBankModal } from "../question-bank/import-from-bank-modal";
+import { useSaveExamToBank } from "@/store/serverstate/server/question-bank/api";
 
 function toFormValues(exam: OnlineExamDetail): OnlineExamFormValues {
   return {
@@ -151,6 +154,8 @@ export function OnlineExamEditor({ examId }: { examId: string }) {
   const exam = examQuery.data;
   const updateExam = useUpdateOnlineExam();
   const replaceQuestions = useReplaceOnlineExamQuestions();
+  const saveToBank = useSaveExamToBank();
+  const [importOpen, setImportOpen] = useState(false);
   const [form] = Form.useForm<OnlineExamFormValues>();
   // Unsaved edits; null means "show what the server has".
   const [draftQuestions, setDraftQuestions] = useState<
@@ -239,6 +244,54 @@ export function OnlineExamEditor({ examId }: { examId: string }) {
                     }
                   />
                 ) : null}
+                <Space wrap>
+                  {isDraft ? (
+                    <Tooltip
+                      title={
+                        questionsDirty
+                          ? "Save your changes first"
+                          : "Pick questions from this subject's bank"
+                      }
+                    >
+                      <Button
+                        disabled={questionsDirty}
+                        onClick={() => setImportOpen(true)}
+                      >
+                        Add from question bank
+                      </Button>
+                    </Tooltip>
+                  ) : null}
+                  <Popconfirm
+                    title="Save these questions to the question bank?"
+                    description="Other teachers of this subject can then reuse them. Questions already in the bank are skipped."
+                    disabled={!exam.questions.length || questionsDirty}
+                    onConfirm={async () => {
+                      try {
+                        const res = await saveToBank.mutateAsync({
+                          examId: exam.id,
+                        });
+                        message.success(
+                          `Saved ${res.saved} question(s) to the bank${
+                            res.duplicates
+                              ? `, ${res.duplicates} already there`
+                              : ""
+                          }.`,
+                        );
+                      } catch (e) {
+                        message.error(
+                          getApiErrorMessage(e, "Could not save to the bank."),
+                        );
+                      }
+                    }}
+                  >
+                    <Button
+                      loading={saveToBank.isPending}
+                      disabled={!exam.questions.length || questionsDirty}
+                    >
+                      Save questions to bank
+                    </Button>
+                  </Popconfirm>
+                </Space>
                 <QuestionBuilder
                   questions={questions}
                   readOnly={!isDraft}
@@ -380,6 +433,15 @@ export function OnlineExamEditor({ examId }: { examId: string }) {
           },
         ]}
       />
+      {importOpen ? (
+        <ImportFromBankModal
+          open
+          examId={exam.id}
+          subjectId={exam.subject.id}
+          subjectName={exam.subject.name}
+          onClose={() => setImportOpen(false)}
+        />
+      ) : null}
     </div>
   );
 }

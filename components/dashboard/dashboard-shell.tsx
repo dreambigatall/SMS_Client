@@ -281,6 +281,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
         "/dashboard/academics/gradebook",
         "/dashboard/academics/exams",
         "/dashboard/academics/online-exams",
+        "/dashboard/academics/question-bank",
         "/dashboard/academics/result-rules",
         "/dashboard/academics/report-cards",
         "/dashboard/academics/teacher-view",
@@ -433,6 +434,10 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                 {
                   key: "/dashboard/academics/online-exams",
                   label: "Online exams",
+                },
+                {
+                  key: "/dashboard/academics/question-bank",
+                  label: "Question bank",
                 },
               ]
             : []),
