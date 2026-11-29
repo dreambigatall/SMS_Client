@@ -1,7 +1,11 @@
 "use client";
 
 import { getApiErrorMessage } from "@/lib/api-error";
-import { useGradeAttempt } from "@/store/serverstate/server/online-exams/mutation";
+import {
+  useExtendAttempt,
+  useGradeAttempt,
+} from "@/store/serverstate/server/online-exams/mutation";
+import { PushScoresModal } from "./push-scores-modal";
 import {
   onlineExamAttemptDetailQueryOptions,
   onlineExamAttemptsQueryOptions,
@@ -26,6 +30,7 @@ import {
   Empty,
   Input,
   InputNumber,
+  Popover,
   Skeleton,
   Space,
   Statistic,
@@ -297,12 +302,87 @@ function AttemptDrawer({
   );
 }
 
+function ExtendTimeButton({
+  examId,
+  attemptId,
+}: {
+  examId: string;
+  attemptId: string;
+}) {
+  const { message } = App.useApp();
+  const extend = useExtendAttempt();
+  const [open, setOpen] = useState(false);
+  const [minutes, setMinutes] = useState(10);
+  const [reason, setReason] = useState("");
+
+  return (
+    <Popover
+      open={open}
+      onOpenChange={setOpen}
+      trigger="click"
+      title="Give this student more time"
+      content={
+        <Space direction="vertical" style={{ width: 220 }}>
+          <InputNumber
+            min={1}
+            max={240}
+            value={minutes}
+            onChange={(v) => setMinutes(Number(v ?? 1))}
+            addonAfter="minutes"
+            className="!w-full"
+          />
+          <Input
+            placeholder="Reason (e.g. power cut)"
+            maxLength={255}
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+          />
+          <Button
+            type="primary"
+            size="small"
+            loading={extend.isPending}
+            onClick={async () => {
+              try {
+                const res = await extend.mutateAsync({
+                  examId,
+                  attemptId,
+                  minutes,
+                  reason: reason || undefined,
+                });
+                message.success(
+                  `New deadline ${dayjs(res.deadlineAt).format("HH:mm:ss")}`,
+                );
+                setOpen(false);
+              } catch (e) {
+                message.error(getApiErrorMessage(e, "Could not extend time."));
+              }
+            }}
+          >
+            Extend
+          </Button>
+        </Space>
+      }
+    >
+      <Button size="small" onClick={(e) => e.stopPropagation()}>
+        Extend time
+      </Button>
+    </Popover>
+  );
+}
+
 export function ExamResultsPanel({ examId }: { examId: string }) {
   const attemptsQuery = useQuery({
     ...onlineExamAttemptsQueryOptions(examId),
     refetchInterval: 30_000,
   });
   const [openAttemptId, setOpenAttemptId] = useState<string | null>(null);
+  const [pushOpen, setPushOpen] = useState(false);
+  const exam = attemptsQuery.data?.exam;
+  const examClosed =
+    !!exam &&
+    (exam.status === "CLOSED" ||
+      exam.status === "ARCHIVED" ||
+      dayjs(exam.closesAt).isBefore(dayjs()));
   const attempts = useMemo(
     () => attemptsQuery.data?.attempts ?? [],
     [attemptsQuery.data],
@@ -326,6 +406,24 @@ export function ExamResultsPanel({ examId }: { examId: string }) {
 
   return (
     <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Typography.Text type="secondary">
+          {examClosed
+            ? "The exam is closed. Send the scores so they count in results and report cards."
+            : "Scores can be sent to the gradebook once the exam closes."}
+        </Typography.Text>
+        <Tooltip
+          title={examClosed ? undefined : "Close the exam (or wait for it to close) first"}
+        >
+          <Button
+            type="primary"
+            disabled={!examClosed}
+            onClick={() => setPushOpen(true)}
+          >
+            Send scores to gradebook
+          </Button>
+        </Tooltip>
+      </div>
       <Space size="large" wrap>
         <Statistic title="In progress" value={stats.inProgress} />
         <Statistic title="Submitted" value={stats.submitted} />
@@ -398,6 +496,16 @@ export function ExamResultsPanel({ examId }: { examId: string }) {
             render: (v: string | null) => (v ? dayjs(v).format("HH:mm") : "—"),
           },
           {
+            title: "",
+            key: "actions",
+            render: (_, a) =>
+              a.status === "IN_PROGRESS" ? (
+                <span onClick={(e) => e.stopPropagation()}>
+                  <ExtendTimeButton examId={examId} attemptId={a.id} />
+                </span>
+              ) : null,
+          },
+          {
             title: "Flags",
             dataIndex: "flaggedEvents",
             render: (n?: number) =>
@@ -418,6 +526,13 @@ export function ExamResultsPanel({ examId }: { examId: string }) {
         attemptId={openAttemptId}
         onClose={() => setOpenAttemptId(null)}
       />
+      {exam ? (
+        <PushScoresModal
+          exam={exam}
+          open={pushOpen}
+          onClose={() => setPushOpen(false)}
+        />
+      ) : null}
     </div>
   );
 }

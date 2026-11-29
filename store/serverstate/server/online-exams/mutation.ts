@@ -13,6 +13,9 @@ import type {
   UpdateOnlineExamDto,
   SebLaunch,
   SebSettings,
+  AttemptPolicy,
+  PushScoresResult,
+  ScoreTargetType,
 } from "./types";
 
 export function useCreateOnlineExam() {
@@ -267,5 +270,102 @@ export async function requestSebLaunch(examId: string) {
   const { data } = await api.post<SebLaunch>(
     `/student/online-exams/${examId}/seb-launch`,
   );
+  return data;
+}
+
+// ---- gradebook integration and extra time
+
+export function usePushScores() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      examId,
+      body,
+    }: {
+      examId: string;
+      body: {
+        target: ScoreTargetType;
+        examPeriodId?: string;
+        attemptPolicy?: AttemptPolicy;
+        missingAs?: "SKIP" | "ZERO";
+      };
+    }) => {
+      const { data } = await api.post<PushScoresResult>(
+        `/online-exams/${examId}/push-scores`,
+        body,
+      );
+      return data;
+    },
+    onSuccess: (_data, { examId }) => {
+      void qc.invalidateQueries({ queryKey: onlineExamKeys.scoreLinks(examId) });
+      // Gradebook / exam score screens read these.
+      void qc.invalidateQueries({ queryKey: ["academics"] });
+    },
+  });
+}
+
+export function useSetAccommodation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      examId,
+      studentId,
+      extraMinutes,
+      note,
+    }: {
+      examId: string;
+      studentId: string;
+      extraMinutes: number;
+      note?: string;
+    }) => {
+      const { data } = await api.put(`/online-exams/${examId}/accommodations`, {
+        studentId,
+        extraMinutes,
+        note,
+      });
+      return data;
+    },
+    onSuccess: (_data, { examId }) =>
+      qc.invalidateQueries({ queryKey: onlineExamKeys.roster(examId) }),
+  });
+}
+
+export function useExtendAttempt() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      examId,
+      attemptId,
+      minutes,
+      reason,
+    }: {
+      examId: string;
+      attemptId: string;
+      minutes: number;
+      reason?: string;
+    }) => {
+      const { data } = await api.post<{ deadlineAt: string }>(
+        `/online-exams/${examId}/attempts/${attemptId}/extend`,
+        { minutes, reason },
+      );
+      return data;
+    },
+    onSuccess: (_data, { examId, attemptId }) => {
+      void qc.invalidateQueries({ queryKey: onlineExamKeys.attempts(examId) });
+      void qc.invalidateQueries({
+        queryKey: onlineExamKeys.attempt(examId, attemptId),
+      });
+    },
+  });
+}
+
+/** Lightweight poll used by the exam runner to pick up time extensions. */
+export async function fetchAttemptStatus(attemptId: string) {
+  const { data } = await api.get<{
+    attemptId: string;
+    status: string;
+    deadlineAt: string;
+    serverTime: string;
+  }>(`/student/exam-attempts/${attemptId}/status`);
   return data;
 }

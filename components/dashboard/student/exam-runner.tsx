@@ -2,6 +2,7 @@
 
 import { getApiErrorCode, getApiErrorMessage } from "@/lib/api-error";
 import {
+  fetchAttemptStatus,
   reportAttemptEvent,
   saveAttemptAnswer,
   useSubmitAttempt,
@@ -32,7 +33,7 @@ import {
   Tag,
   Typography,
 } from "antd";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 type SaveState = "saving" | "saved" | "error";
 
@@ -88,10 +89,11 @@ export function ExamRunner({
   const [clockOffset] = useState(
     () => new Date(view.attempt.serverTime).getTime() - Date.now(),
   );
-  const deadline = useMemo(
-    () => new Date(view.attempt.deadlineAt).getTime(),
-    [view.attempt.deadlineAt],
+  // A teacher can extend the deadline mid-exam; the poll below picks it up.
+  const [deadline, setDeadline] = useState(() =>
+    new Date(view.attempt.deadlineAt).getTime(),
   );
+  const deadlineRef = useRef(deadline);
   const [remaining, setRemaining] = useState(
     () => deadline - (Date.now() + clockOffset),
   );
@@ -165,6 +167,34 @@ export function ExamRunner({
       debounceMs,
     );
   };
+
+  // Every 30 s: pick up time extensions and notice if the exam was closed.
+  useEffect(() => {
+    const poll = setInterval(async () => {
+      if (finishing.current) return;
+      try {
+        const status = await fetchAttemptStatus(attemptId);
+        if (status.status !== "IN_PROGRESS") {
+          finishing.current = true;
+          message.info("Your exam has been submitted.");
+          onFinished();
+          return;
+        }
+        const next = new Date(status.deadlineAt).getTime();
+        const current = deadlineRef.current;
+        if (next > current + 1000) {
+          message.success(
+            `Your teacher gave you ${Math.round((next - current) / 60_000)} more minute(s).`,
+          );
+        }
+        deadlineRef.current = next;
+        setDeadline(next);
+      } catch {
+        // Offline: the local countdown keeps running; the server decides.
+      }
+    }, 30_000);
+    return () => clearInterval(poll);
+  }, [attemptId, message, onFinished]);
 
   // Countdown and auto-submit.
   useEffect(() => {

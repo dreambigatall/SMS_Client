@@ -10,6 +10,8 @@ import type {
   StudentAttemptView,
   StudentExamListItem,
   SebSettings,
+  RosterRow,
+  ScoreLink,
 } from "./types";
 
 export const onlineExamKeys = {
@@ -22,6 +24,10 @@ export const onlineExamKeys = {
   attempt: (examId: string, attemptId: string) =>
     [...onlineExamKeys.all, "attempt", examId, attemptId] as const,
   seb: (examId: string) => [...onlineExamKeys.all, "seb", examId] as const,
+  roster: (examId: string) =>
+    [...onlineExamKeys.all, "roster", examId] as const,
+  scoreLinks: (examId: string) =>
+    [...onlineExamKeys.all, "score-links", examId] as const,
   student: ["student-online-exams"] as const,
   studentList: () => [...onlineExamKeys.student, "list"] as const,
   studentAttempt: (attemptId: string) =>
@@ -125,6 +131,28 @@ export const onlineExamSebQueryOptions = (examId: string) =>
     queryFn: async () => {
       const { data } = await api.get<SebSettings>(
         `/online-exams/${examId}/seb`,
+      );
+      return data;
+    },
+  });
+
+export const onlineExamRosterQueryOptions = (examId: string) =>
+  queryOptions({
+    queryKey: onlineExamKeys.roster(examId),
+    queryFn: async () => {
+      const { data } = await api.get<RosterRow[]>(
+        `/online-exams/${examId}/roster`,
+      );
+      return data;
+    },
+  });
+
+export const onlineExamScoreLinksQueryOptions = (examId: string) =>
+  queryOptions({
+    queryKey: onlineExamKeys.scoreLinks(examId),
+    queryFn: async () => {
+      const { data } = await api.get<ScoreLink[]>(
+        `/online-exams/${examId}/score-links`,
       );
       return data;
     },
