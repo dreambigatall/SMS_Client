@@ -46,6 +46,7 @@ import {
 import { formatWindow } from "./online-exams-workspace";
 import { QuestionBuilder, questionProblems } from "./question-builder";
 import { SebSettingsPanel } from "./seb-settings-panel";
+import { ExamRosterPanel } from "./exam-roster-panel";
 
 function toFormValues(exam: OnlineExamDetail): OnlineExamFormValues {
   return {
@@ -360,6 +361,11 @@ export function OnlineExamEditor({ examId }: { examId: string }) {
                 </Descriptions>
               </Card>
             ),
+          },
+          {
+            key: "students",
+            label: "Students & extra time",
+            children: <ExamRosterPanel exam={exam} />,
           },
           {
             key: "seb",

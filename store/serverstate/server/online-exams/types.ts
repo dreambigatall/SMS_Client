@@ -259,3 +259,63 @@ export type SebLaunch = {
   downloadUrl: string;
   expiresAt: string;
 };
+
+// ---- Phase 4: gradebook integration and extra time
+
+export type ScoreTargetType = "ASSESSMENT" | "EXAM_PERIOD";
+export type AttemptPolicy = "BEST" | "LATEST";
+
+export type RosterRow = {
+  student: {
+    id: string;
+    firstName?: string;
+    lastName?: string;
+    admissionNumber?: string;
+  };
+  sectionId: string;
+  extraMinutes: number;
+  accommodationNote: string | null;
+  attemptsUsed: number;
+  inProgress: boolean;
+  bestScore: number | null;
+  needsManualGrading: boolean;
+};
+
+export type ScoreLink = {
+  id: string;
+  sectionId: string;
+  targetType: ScoreTargetType;
+  assessmentId: string | null;
+  examPeriodId: string | null;
+  attemptPolicy: AttemptPolicy;
+  pushedCount: number;
+  skippedCount: number;
+  pushedAt: string;
+};
+
+export type PushScoresResult = {
+  target: ScoreTargetType;
+  attemptPolicy: AttemptPolicy;
+  pushed: number;
+  sections: Array<{
+    sectionId: string;
+    pushed: number;
+    assessmentId?: string;
+    error?: string;
+  }>;
+  skipped: Array<{
+    studentId: string;
+    reason:
+      | "NO_ATTEMPT"
+      | "NEEDS_MANUAL_GRADING"
+      | "SECTION_NOT_IN_PERIOD"
+      | "SECTION_FAILED";
+  }>;
+};
+
+export const SKIP_REASON_LABELS: Record<string, string> = {
+  NO_ATTEMPT: "did not take the exam",
+  NEEDS_MANUAL_GRADING: "still needs marking",
+  SECTION_NOT_IN_PERIOD: "class not in that exam period",
+  SECTION_FAILED: "could not be saved",
+};
