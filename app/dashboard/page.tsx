@@ -35,7 +35,7 @@ export default function DashboardOverviewPage() {
   );
 
   const studentsQuery = useQuery({
-    ...studentsListQueryOptions(),
+    ...studentsListQueryOptions({ page: 1, limit: 1 }),
     enabled: canViewStudents,
   });
 
@@ -45,9 +45,7 @@ export default function DashboardOverviewPage() {
     select: (res) => res.meta.total,
   });
 
-  const studentCount = Array.isArray(studentsQuery.data)
-    ? studentsQuery.data.length
-    : "—";
+  const studentCount = studentsQuery.data?.meta.total ?? "—";
   const pendingCount = canApprove ? (pendingTotalQuery.data ?? "—") : "—";
 
   const statCardClass =
@@ -146,7 +144,10 @@ export default function DashboardOverviewPage() {
             }
             className="h-full border-teal-900/10 bg-white/90 shadow-md shadow-teal-900/5"
           >
-            <Typography.Paragraph type="secondary" className="!mb-0 leading-relaxed">
+            <Typography.Paragraph
+              type="secondary"
+              className="!mb-0 leading-relaxed"
+            >
               Activity feed can be wired when your API exposes an audit log.
             </Typography.Paragraph>
           </Card>
@@ -170,7 +171,10 @@ export default function DashboardOverviewPage() {
             </Typography.Text>
             <div className="flex flex-wrap gap-2">
               {(user?.permissions ?? []).map((p) => (
-                <Tag key={p} className="m-0 border-teal-200 bg-teal-50 text-teal-900">
+                <Tag
+                  key={p}
+                  className="m-0 border-teal-200 bg-teal-50 text-teal-900"
+                >
                   {p.replace(/_/g, " ")}
                 </Tag>
               ))}

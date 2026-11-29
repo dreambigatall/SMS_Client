@@ -1,0 +1,94 @@
+/* Ant Design Table — directory list pages (academics, users, staffing) */
+.directory-table {
+  --dt-surface-container-low: #f0edef;
+  --dt-surface-container-lowest: #ffffff;
+  --dt-on-surface: #1b1b1d;
+  --dt-on-surface-variant: #45474c;
+  --dt-outline-variant: #c5c6cd;
+  --dt-primary: #000000;
+}
+
+.directory-table.ant-table-wrapper {
+  width: 100%;
+}
+
+.directory-table .ant-table {
+  background: transparent;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.directory-table .ant-table-container {
+  border: none !important;
+}
+
+.directory-table .ant-table-content > table {
+  border-collapse: collapse;
+}
+
+.directory-table .ant-table-thead > tr > th {
+  background: var(--dt-surface-container-low) !important;
+  border-bottom: 1px solid var(--dt-outline-variant) !important;
+  padding: 12px 16px !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--dt-on-surface-variant) !important;
+}
+
+.directory-table .ant-table-thead > tr > th::before {
+  display: none !important;
+}
+
+.directory-table .ant-table-tbody > tr > td {
+  padding: 12px 16px !important;
+  border-bottom: 1px solid
+    color-mix(in srgb, var(--dt-outline-variant) 50%, transparent) !important;
+  color: var(--dt-on-surface-variant);
+  vertical-align: middle;
+}
+
+.directory-table .ant-table-tbody > tr:hover > td {
+  background: var(--dt-surface-container-lowest) !important;
+}
+
+.directory-table .ant-table-tbody > tr:last-child > td {
+  border-bottom: none !important;
+}
+
+.directory-table .ant-table-placeholder .ant-table-cell {
+  border-bottom: none !important;
+}
+
+.directory-table .ant-empty-description {
+  color: var(--dt-on-surface-variant);
+  font-size: 14px;
+}
+
+.directory-table .ant-table-pagination {
+  display: none;
+}
+
+.directory-table--users .ant-table-tbody > tr:hover .users-page__row-actions {
+  opacity: 1;
+}
+
+.directory-table .ant-table-cell-fix-right {
+  background: inherit;
+}
+
+.directory-table .ant-table-body,
+.directory-table .ant-table-content,
+.directory-table .ant-table-header {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.directory-table .ant-table-body::-webkit-scrollbar,
+.directory-table .ant-table-content::-webkit-scrollbar,
+.directory-table .ant-table-header::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}

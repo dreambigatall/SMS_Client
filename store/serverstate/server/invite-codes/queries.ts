@@ -1,5 +1,7 @@
 import { queryOptions } from "@tanstack/react-query";
 import { api } from "../lib/api-client";
+import type { ListResponse, PaginationQueryParams } from "../lib/types";
+import { getListData } from "../lib/types";
 
 export const inviteCodeKeys = {
   all: ["invite-codes"] as const,
@@ -8,12 +10,14 @@ export const inviteCodeKeys = {
   detail: (id: string) => [...inviteCodeKeys.details(), id] as const,
 };
 
-export const inviteCodesListQueryOptions = () =>
+export const inviteCodesListQueryOptions = (params?: PaginationQueryParams) =>
   queryOptions({
-    queryKey: inviteCodeKeys.lists(),
+    queryKey: [...inviteCodeKeys.lists(), params] as const,
     queryFn: async () => {
-      const { data } = await api.get<unknown[]>("/invite-codes");
-      return data;
+      const { data } = await api.get<unknown>("/invite-codes", {
+        params,
+      });
+      return getListData<Record<string, unknown>>(data);
     },
   });
 

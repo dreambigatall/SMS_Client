@@ -1,5 +1,7 @@
 import { queryOptions } from "@tanstack/react-query";
 import { api } from "../lib/api-client";
+import type { ListResponse, PaginationQueryParams } from "../lib/types";
+import { getListData } from "../lib/types";
 
 export const roleKeys = {
   all: ["roles"] as const,
@@ -8,12 +10,14 @@ export const roleKeys = {
   detail: (id: string) => [...roleKeys.details(), id] as const,
 };
 
-export const rolesListQueryOptions = () =>
+export const rolesListQueryOptions = (params?: PaginationQueryParams) =>
   queryOptions({
-    queryKey: roleKeys.lists(),
+    queryKey: [...roleKeys.lists(), params] as const,
     queryFn: async () => {
-      const { data } = await api.get<unknown[]>("/roles");
-      return data;
+      const { data } = await api.get<ListResponse<unknown>>("/roles", {
+        params,
+      });
+      return getListData<Record<string, unknown>>(data);
     },
   });
 

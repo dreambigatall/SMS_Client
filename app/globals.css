@@ -1,8 +1,29 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #f7f9fb;
+  --foreground: #191c1e;
+  --font-geist-sans: var(--font-inter, "Inter"), ui-sans-serif, system-ui, sans-serif;
+  --font-geist-mono: "Cascadia Code", "Consolas", monospace;
+
+  /* Enterprise Institutional (DESIGN.md) */
+  --ds-surface: #f7f9fb;
+  --ds-surface-container-lowest: #ffffff;
+  --ds-surface-container-low: #f2f4f6;
+  --ds-on-surface: #191c1e;
+  --ds-on-surface-variant: #45474c;
+  --ds-outline-variant: #c5c6cd;
+  --ds-primary: #091426;
+  --ds-primary-container: #1e293b;
+  --ds-on-primary: #ffffff;
+  --ds-secondary-container: #d5e3fd;
+  --ds-sidebar-width: 260px;
+  --ds-sidebar-active-bg: #f1f5f9;
+  --ds-header-height: 72px;
+  --ds-radius-sm: 4px;
+  --ds-radius-md: 8px;
+  --ds-border: #e2e8f0;
+  --ds-table-header-bg: #f8fafc;
 }
 
 @theme inline {
@@ -10,17 +31,347 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+
+  /* Landing page design tokens */
+  --color-tertiary-container: #131b2e;
+  --color-primary-fixed: #d8e2fc;
+  --color-primary-container: #111c2e;
+  --color-surface: #f7f9fb;
+  --color-surface-container-low: #f6f3f5;
+  --color-on-surface: #1b1b1d;
+  --color-on-surface-variant: #45474c;
+  --color-outline-variant: #c5c6cd;
+  --color-outline: #75777d;
+  --color-surface-container-lowest: #ffffff;
+  --color-surface-container: #f0edef;
+  --color-tertiary: #000000;
+
+  --spacing-container-padding: 24px;
+  --spacing-element-gap-md: 16px;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+.material-symbols-outlined {
+  font-family: "Material Symbols Outlined";
+  font-weight: normal;
+  font-style: normal;
+  font-size: 24px;
+  line-height: 1;
+  letter-spacing: normal;
+  text-transform: none;
+  display: inline-block;
+  white-space: nowrap;
+  word-wrap: normal;
+  direction: ltr;
+  -webkit-font-smoothing: antialiased;
+  font-variation-settings:
+    "FILL" 0,
+    "wght" 400,
+    "GRAD" 0,
+    "opsz" 24;
+}
+
+/* Landing CTAs — override Ant Design global link styles */
+a.landing-cta {
+  text-decoration: none;
+}
+
+a.landing-cta--primary {
+  background-color: #111c2e !important;
+  color: #ffffff !important;
+}
+
+a.landing-cta--primary:hover,
+a.landing-cta--primary:focus-visible {
+  background-color: #000000 !important;
+  color: #ffffff !important;
+}
+
+a.landing-cta--secondary {
+  background-color: #f7f9fb !important;
+  color: #1b1b1d !important;
+  border: 1px solid #c5c6cd;
+}
+
+a.landing-cta--secondary:hover,
+a.landing-cta--secondary:focus-visible {
+  background-color: #f0edef !important;
+  color: #1b1b1d !important;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-geist-sans);
+}
+
+/* Dashboard shell */
+.ds-sidebar {
+  background: var(--ds-surface-container-lowest) !important;
+  border-right: 1px solid var(--ds-border) !important;
+}
+
+.ds-sidebar-menu.ant-menu {
+  background: transparent;
+  border-inline-end: none !important;
+  border-right: none !important;
+}
+
+.ds-sidebar-menu .ant-menu-item {
+  margin: 2px 12px;
+  width: calc(100% - 24px);
+  border-radius: var(--ds-radius-sm);
+  color: var(--ds-on-surface-variant);
+  font-size: 14px;
+  height: 44px;
+  line-height: 44px;
+}
+
+.ds-sidebar-menu .ant-menu-item .ant-menu-item-icon {
+  font-size: 18px;
+}
+
+.ds-sidebar-menu .ant-menu-item-selected {
+  background: var(--ds-sidebar-active-bg) !important;
+  color: var(--ds-primary) !important;
+  font-weight: 500;
+  position: relative;
+}
+
+.ds-sidebar-menu .ant-menu-item-selected::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 8px;
+  bottom: 8px;
+  width: 3px;
+  border-radius: 0 2px 2px 0;
+  background: var(--ds-primary);
+}
+
+.ds-sidebar-menu .ant-menu-item:hover:not(.ant-menu-item-selected) {
+  color: var(--ds-primary) !important;
+  background: var(--ds-surface-container-low) !important;
+}
+
+.ds-sidebar-menu .ant-menu-submenu-title {
+  margin: 2px 12px;
+  width: calc(100% - 24px);
+  border-radius: var(--ds-radius-sm);
+  color: var(--ds-on-surface-variant);
+  font-size: 14px;
+  height: 44px;
+  line-height: 44px;
+}
+
+.ds-sidebar-menu .ant-menu-submenu-selected > .ant-menu-submenu-title {
+  color: var(--ds-primary) !important;
+  font-weight: 500;
+}
+
+.ds-sidebar-nav-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding-bottom: 8px;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.ds-sidebar-nav-scroll::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+.ds-sidebar-menu .ant-menu-sub.ant-menu-inline {
+  background: transparent !important;
+}
+
+/* Academics submenu: scroll when long, no visible scrollbar */
+.ds-sidebar-menu .ant-menu-submenu-open > .ant-menu-sub.ant-menu-inline {
+  max-height: min(320px, calc(100vh - 280px));
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.ds-sidebar-menu .ant-menu-submenu-open > .ant-menu-sub.ant-menu-inline::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+.ds-sidebar-menu .ant-menu-sub .ant-menu-item {
+  margin: 2px 12px 2px 20px;
+  width: calc(100% - 32px);
+  height: 40px;
+  line-height: 40px;
+  font-size: 13px;
+}
+
+.ds-workspace-header {
+  background: var(--ds-surface-container-lowest);
+  border-bottom: 1px solid var(--ds-border);
+}
+
+.ds-page-surface {
+  background: var(--ds-surface);
+  min-height: calc(100vh - var(--ds-header-height));
+}
+
+.ds-card {
+  background: var(--ds-surface-container-lowest);
+  border: 1px solid var(--ds-border);
+  border-radius: var(--ds-radius-md);
+}
+
+.ds-erp-table .ant-table-thead > tr > th {
+  background: var(--ds-table-header-bg) !important;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--ds-on-surface-variant);
+  border-bottom: 1px solid var(--ds-border);
+}
+
+.ds-erp-table .ant-table-tbody > tr > td {
+  font-size: 13px;
+  border-bottom: 1px solid var(--ds-border);
+}
+
+.ds-erp-table .ant-table-tbody > tr:hover > td {
+  background: var(--ds-surface-container-low) !important;
+}
+
+.ds-stat-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--ds-on-surface-variant);
+}
+
+.ds-stat-value {
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--ds-on-surface);
+  font-variant-numeric: tabular-nums;
+}
+
+.ds-tabs-underline .ant-tabs-nav::before {
+  border-bottom: 1px solid var(--ds-border);
+}
+
+.ds-tabs-underline .ant-tabs-tab {
+  font-size: 14px;
+  font-weight: 500;
+  padding: 12px 0;
+}
+
+.ds-tabs-underline .ant-tabs-tab-active .ant-tabs-tab-btn {
+  color: var(--ds-on-surface);
+  font-weight: 600;
+}
+
+.ds-tabs-underline .ant-tabs-ink-bar {
+  background: var(--ds-on-surface);
+  height: 2px;
+}
+
+/* Tables: scroll by size, no visible scrollbar track/thumb */
+.ant-table-wrapper .ant-table-body,
+.ant-table-wrapper .ant-table-content,
+.ant-table-wrapper .ant-table-header,
+.ant-table-wrapper .ant-table-summary,
+.ant-table-sticky-scroll,
+.academics-page__table-wrap,
+.users-page__table-wrap,
+.staffing-page__table-wrap {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.ant-table-wrapper .ant-table-body::-webkit-scrollbar,
+.ant-table-wrapper .ant-table-content::-webkit-scrollbar,
+.ant-table-wrapper .ant-table-header::-webkit-scrollbar,
+.ant-table-wrapper .ant-table-summary::-webkit-scrollbar,
+.ant-table-sticky-scroll::-webkit-scrollbar,
+.academics-page__table-wrap::-webkit-scrollbar,
+.users-page__table-wrap::-webkit-scrollbar,
+.staffing-page__table-wrap::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+/* Ant Design horizontal scroll rail under the table */
+.ant-table-sticky-scroll {
+  display: none !important;
+}
+
+.report-card-print {
+  color: #111;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.report-card-print__header {
+  margin-bottom: 24px;
+  border-bottom: 2px solid #111;
+  padding-bottom: 12px;
+}
+
+.report-card-print__meta p {
+  margin: 4px 0;
+}
+
+.report-card-print__table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 20px 0;
+}
+
+.report-card-print__table th,
+.report-card-print__table td {
+  border: 1px solid #ccc;
+  padding: 8px 10px;
+  text-align: left;
+}
+
+.report-card-print__table th {
+  background: #f5f5f5;
+}
+
+.report-card-print__footer {
+  margin-top: 32px;
+  font-size: 12px;
+  color: #666;
+}
+
+.report-card-print-only {
+  display: none;
+}
+
+@media print {
+  body {
+    background: #fff !important;
+  }
+
+  .ds-sidebar,
+  .ant-layout-header,
+  .no-print {
+    display: none !important;
+  }
+
+  .ant-layout-content {
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .report-card-print-only {
+    display: block !important;
+  }
 }
