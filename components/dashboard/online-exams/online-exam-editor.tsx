@@ -45,6 +45,7 @@ import {
 } from "./online-exam-form-fields";
 import { formatWindow } from "./online-exams-workspace";
 import { QuestionBuilder, questionProblems } from "./question-builder";
+import { SebSettingsPanel } from "./seb-settings-panel";
 
 function toFormValues(exam: OnlineExamDetail): OnlineExamFormValues {
   return {
@@ -206,6 +207,11 @@ export function OnlineExamEditor({ examId }: { examId: string }) {
             </Tag>
             {exam.subject.name} · {formatWindow(exam.opensAt, exam.closesAt)} ·{" "}
             {exam.durationMinutes} min · {exam.totalPoints} pts
+            {exam.sebRequired ? (
+              <Tag color="geekblue" className="!ml-2">
+                Safe Exam Browser
+              </Tag>
+            ) : null}
           </span>
         }
         extra={<StatusActions exam={exam} />}
@@ -354,6 +360,11 @@ export function OnlineExamEditor({ examId }: { examId: string }) {
                 </Descriptions>
               </Card>
             ),
+          },
+          {
+            key: "seb",
+            label: exam.sebRequired ? "Safe Exam Browser ✓" : "Safe Exam Browser",
+            children: <SebSettingsPanel examId={exam.id} status={exam.status} />,
           },
           {
             key: "results",

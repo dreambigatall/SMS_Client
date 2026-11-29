@@ -11,6 +11,7 @@ import { setSessionUser } from "@/store/uistate/user-session";
 import type { OnboardingState } from "@/lib/onboarding";
 import type { SessionUser } from "@/lib/session-user";
 import { getApiErrorCode } from "@/lib/api-error";
+import { sebJsHeaders } from "@/lib/seb";
 
 type ApiEnvelope<T = unknown, TMeta = unknown> = {
   success: boolean;
@@ -156,6 +157,10 @@ api.interceptors.request.use((config) => {
   const token = getAccessToken();
   if (token && !isNoRefreshPath(config.url)) {
     config.headers.Authorization = `Bearer ${token}`;
+  }
+  // Inside Safe Exam Browser: forward its JavaScript-API key hashes too.
+  for (const [name, value] of Object.entries(sebJsHeaders())) {
+    config.headers[name] = value;
   }
   return config;
 });

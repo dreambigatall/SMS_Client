@@ -21,6 +21,8 @@ import dayjs from "dayjs";
 import relativeTime from "dayjs/plugin/relativeTime";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { isInSeb } from "@/lib/seb";
+import { SebLaunchModal } from "./seb-launch-modal";
 
 dayjs.extend(relativeTime);
 
@@ -33,33 +35,47 @@ const AVAILABILITY: Record<
   CLOSED: { color: "default", label: "Closed" },
 };
 
+/** Inside SEB the runner lives under /seb (no dashboard chrome). */
 export function attemptPath(attemptId: string) {
-  return `/dashboard/student/exams/attempt/${attemptId}`;
+  return isInSeb()
+    ? `/seb/attempt/${attemptId}`
+    : `/dashboard/student/exams/attempt/${attemptId}`;
 }
 
 function ExamCard({
   exam,
   onStart,
+  onNeedsSeb,
+  highlighted,
 }: {
   exam: StudentExamListItem;
   onStart: (exam: StudentExamListItem) => void;
+  onNeedsSeb: (exam: StudentExamListItem) => void;
+  highlighted?: boolean;
 }) {
   const router = useRouter();
   const tag = AVAILABILITY[exam.availability];
   const last = exam.lastAttempt;
   const finished = last && last.status !== "IN_PROGRESS";
+  const needsSeb = exam.sebRequired && !isInSeb();
 
   return (
     <Card
       size="small"
+      className={highlighted ? "border-teal-500 shadow-md" : undefined}
       title={
         <Space>
           <span>{exam.title}</span>
           <Tag color={tag.color}>{tag.label}</Tag>
+          {exam.sebRequired ? <Tag color="geekblue">Safe Exam Browser</Tag> : null}
         </Space>
       }
       extra={
-        exam.inProgressAttemptId ? (
+        needsSeb && (exam.inProgressAttemptId || exam.canStart) ? (
+          <Button type="primary" onClick={() => onNeedsSeb(exam)}>
+            {exam.inProgressAttemptId ? "Resume in SEB" : "Start in SEB"}
+          </Button>
+        ) : exam.inProgressAttemptId ? (
           <Button
             type="primary"
             onClick={() => router.push(attemptPath(exam.inProgressAttemptId!))}
@@ -104,7 +120,13 @@ function ExamCard({
   );
 }
 
-export function StudentExamList({ limit }: { limit?: number }) {
+export function StudentExamList({
+  limit,
+  highlightExamId,
+}: {
+  limit?: number;
+  highlightExamId?: string;
+}) {
   const { message } = App.useApp();
   const router = useRouter();
   const examsQuery = useQuery(studentExamsQueryOptions());
@@ -112,6 +134,7 @@ export function StudentExamList({ limit }: { limit?: number }) {
   const [confirming, setConfirming] = useState<StudentExamListItem | null>(
     null,
   );
+  const [sebExam, setSebExam] = useState<StudentExamListItem | null>(null);
 
   if (examsQuery.isPending) return <Skeleton active />;
   if (examsQuery.isError) {
@@ -123,6 +146,8 @@ export function StudentExamList({ limit }: { limit?: number }) {
   }
 
   const exams = [...(examsQuery.data ?? [])].sort((a, b) => {
+    if (a.id === highlightExamId) return -1;
+    if (b.id === highlightExamId) return 1;
     const rank = { OPEN: 0, UPCOMING: 1, CLOSED: 2 } as const;
     return rank[a.availability] - rank[b.availability];
   });
@@ -141,9 +166,16 @@ export function StudentExamList({ limit }: { limit?: number }) {
     <>
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {shown.map((exam) => (
-          <ExamCard key={exam.id} exam={exam} onStart={setConfirming} />
+          <ExamCard
+            key={exam.id}
+            exam={exam}
+            onStart={setConfirming}
+            onNeedsSeb={setSebExam}
+            highlighted={exam.id === highlightExamId}
+          />
         ))}
       </div>
+      <SebLaunchModal exam={sebExam} onClose={() => setSebExam(null)} />
       <Modal
         open={Boolean(confirming)}
         title={confirming?.title}

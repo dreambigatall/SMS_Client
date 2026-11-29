@@ -11,6 +11,8 @@ import type {
   StudentAttemptResult,
   StudentAttemptView,
   UpdateOnlineExamDto,
+  SebLaunch,
+  SebSettings,
 } from "./types";
 
 export function useCreateOnlineExam() {
@@ -194,4 +196,76 @@ export function useSubmitAttempt() {
       void qc.invalidateQueries({ queryKey: onlineExamKeys.student });
     },
   });
+}
+
+// ---- Safe Exam Browser
+
+function useSebSettingsMutation<TVars>(
+  request: (vars: TVars) => Promise<SebSettings>,
+) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: request,
+    onSuccess: (data) => {
+      qc.setQueryData(onlineExamKeys.seb(data.examId), data);
+      void qc.invalidateQueries({
+        queryKey: onlineExamKeys.detail(data.examId),
+      });
+      void qc.invalidateQueries({ queryKey: [...onlineExamKeys.all, "list"] });
+    },
+  });
+}
+
+export function useUpdateSebSettings() {
+  return useSebSettingsMutation(
+    async ({
+      examId,
+      body,
+    }: {
+      examId: string;
+      body: {
+        sebRequired?: boolean;
+        configKeys?: string[];
+        browserExamKeys?: string[];
+      };
+    }) => {
+      const { data } = await api.patch<SebSettings>(
+        `/online-exams/${examId}/seb`,
+        body,
+      );
+      return data;
+    },
+  );
+}
+
+export function useUploadSebConfig() {
+  return useSebSettingsMutation(
+    async ({ examId, file }: { examId: string; file: File }) => {
+      const form = new FormData();
+      form.append("file", file);
+      const { data } = await api.post<SebSettings>(
+        `/online-exams/${examId}/seb/config-file`,
+        form,
+        { headers: { "Content-Type": "multipart/form-data" } },
+      );
+      return data;
+    },
+  );
+}
+
+export function useRemoveSebConfig() {
+  return useSebSettingsMutation(async (examId: string) => {
+    const { data } = await api.delete<SebSettings>(
+      `/online-exams/${examId}/seb/config-file`,
+    );
+    return data;
+  });
+}
+
+/** Asks the API for a short-lived sebs:// link for this exam. */
+export async function requestSebLaunch(examId: string) {
+  const { data } = await api.post<SebLaunch>(
+    `/student/online-exams/${examId}/seb-launch`,
+  );
+  return data;
 }

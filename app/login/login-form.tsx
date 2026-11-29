@@ -87,10 +87,19 @@ export function LoginForm() {
     try {
       const data = await run();
       message.success("Welcome back.");
+      const safeNext =
+        nextPath.startsWith("/") && !nextPath.startsWith("//") ? nextPath : null;
       if (data.user?.mustChangePassword) {
-        router.replace("/dashboard/account/password?required=1");
+        router.replace(
+          `/dashboard/account/password?required=1${
+            safeNext ? `&next=${encodeURIComponent(safeNext)}` : ""
+          }`,
+        );
       } else if (data.user?.profileType === "STUDENT") {
-        router.replace("/dashboard/student");
+        // Inside Safe Exam Browser students come back to the /seb pages.
+        router.replace(
+          safeNext?.startsWith("/seb") ? safeNext : "/dashboard/student",
+        );
       } else if (data.onboarding?.showWizard) {
         router.replace("/onboarding");
       } else {

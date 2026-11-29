@@ -271,6 +271,7 @@ function AttemptDrawer({
                 items={detail.events.map((e) => ({
                   color:
                     e.type === "FOCUS_LOST" ||
+                    e.type === "SEB_CHECK_FAILED" ||
                     e.type === "FULLSCREEN_EXIT" ||
                     e.type === "LATE_ANSWER_REJECTED"
                       ? "red"
@@ -373,6 +374,12 @@ export function ExamResultsPanel({ examId }: { examId: string }) {
                 ) : null}
               </Space>
             ),
+          },
+          {
+            title: "Browser",
+            dataIndex: "startedInSeb",
+            render: (inSeb?: boolean) =>
+              inSeb ? <Tag color="geekblue">SEB</Tag> : <Tag>Browser</Tag>,
           },
           {
             title: "Score",

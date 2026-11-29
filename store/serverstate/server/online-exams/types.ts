@@ -37,6 +37,7 @@ export type OnlineExamSummary = {
   resultsVisibility: ResultsVisibility;
   totalPoints: number;
   publishedAt: string | null;
+  sebRequired: boolean;
   createdBy: { id: string; firstName?: string; lastName?: string };
   sections: Array<{
     id: string;
@@ -89,6 +90,7 @@ export type AttemptSummary = {
   attemptNumber: number;
   status: AttemptStatus;
   gradingStatus: GradingStatus;
+  startedInSeb?: boolean;
   startedAt: string;
   deadlineAt: string;
   submittedAt: string | null;
@@ -140,6 +142,7 @@ export type StudentExamListItem = {
   maxAttempts: number;
   totalPoints: number;
   questionCount: number;
+  sebRequired: boolean;
   availability: "UPCOMING" | "OPEN" | "CLOSED";
   attemptsUsed: number;
   inProgressAttemptId: string | null;
@@ -180,6 +183,7 @@ export type StudentAttemptView = {
     durationMinutes: number;
     totalPoints: number;
     resultsVisibility: ResultsVisibility;
+    sebRequired?: boolean;
   };
   questions: StudentAttemptQuestion[];
   answers: Record<string, AnswerValue>;
@@ -231,4 +235,27 @@ export const RESULTS_VISIBILITY_LABELS: Record<ResultsVisibility, string> = {
   HIDDEN: "Never show students",
   AFTER_SUBMIT: "Right after they submit",
   AFTER_CLOSE: "After the exam closes",
+};
+
+export type SebSettings = {
+  examId: string;
+  sebRequired: boolean;
+  configKeys: string[];
+  browserExamKeys: string[];
+  configFile: {
+    fileName: string;
+    sizeBytes: number;
+    sha256: string;
+    updatedAt: string;
+  } | null;
+  startUrl: string | null;
+  examStartUrl: string | null;
+  quitUrl: string | null;
+  appOrigins: string[];
+};
+
+export type SebLaunch = {
+  sebUrl: string;
+  downloadUrl: string;
+  expiresAt: string;
 };

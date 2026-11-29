@@ -9,6 +9,7 @@ import type {
   StudentAttemptResult,
   StudentAttemptView,
   StudentExamListItem,
+  SebSettings,
 } from "./types";
 
 export const onlineExamKeys = {
@@ -20,6 +21,7 @@ export const onlineExamKeys = {
     [...onlineExamKeys.all, "attempts", examId] as const,
   attempt: (examId: string, attemptId: string) =>
     [...onlineExamKeys.all, "attempt", examId, attemptId] as const,
+  seb: (examId: string) => [...onlineExamKeys.all, "seb", examId] as const,
   student: ["student-online-exams"] as const,
   studentList: () => [...onlineExamKeys.student, "list"] as const,
   studentAttempt: (attemptId: string) =>
@@ -112,6 +114,17 @@ export const studentAttemptResultQueryOptions = (attemptId: string) =>
     queryFn: async () => {
       const { data } = await api.get<StudentAttemptResult>(
         `/student/exam-attempts/${attemptId}/result`,
+      );
+      return data;
+    },
+  });
+
+export const onlineExamSebQueryOptions = (examId: string) =>
+  queryOptions({
+    queryKey: onlineExamKeys.seb(examId),
+    queryFn: async () => {
+      const { data } = await api.get<SebSettings>(
+        `/online-exams/${examId}/seb`,
       );
       return data;
     },

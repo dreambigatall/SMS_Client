@@ -165,8 +165,11 @@ export function OnlineExamsWorkspace() {
             {
               title: "Status",
               dataIndex: "status",
-              render: (s: OnlineExamStatus) => (
-                <Tag color={EXAM_STATUS_COLORS[s]}>{s.toLowerCase()}</Tag>
+              render: (s: OnlineExamStatus, row) => (
+                <Space size={4}>
+                  <Tag color={EXAM_STATUS_COLORS[s]}>{s.toLowerCase()}</Tag>
+                  {row.sebRequired ? <Tag color="geekblue">SEB</Tag> : null}
+                </Space>
               ),
             },
             {
