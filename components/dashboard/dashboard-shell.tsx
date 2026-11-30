@@ -1,19 +1,15 @@
 "use client";
 
 import {
-  BellOutlined,
-  BookOutlined,
-  DashboardOutlined,
   DownOutlined,
-  FormOutlined,
-  IdcardOutlined,
-  SafetyCertificateOutlined,
+  LockOutlined,
+  LogoutOutlined,
+  MenuFoldOutlined,
+  MenuOutlined,
+  MenuUnfoldOutlined,
   SettingOutlined,
-  TeamOutlined,
-  UserAddOutlined,
-  UserOutlined,
 } from "@ant-design/icons";
-import { BRAND_NAME, PERMISSIONS } from "@/lib/constants";
+import { BRAND_NAME } from "@/lib/constants";
 import type { SessionUser } from "@/lib/session-user";
 import {
   getCurrentUser,
@@ -26,17 +22,26 @@ import { getSessionUser } from "@/store/uistate/user-session";
 import type { MenuProps } from "antd";
 import {
   Avatar,
-  Badge,
+  Button,
   ConfigProvider,
+  Drawer,
   Dropdown,
+  Grid,
   Layout,
   Menu,
   Spin,
+  Tooltip,
   Typography,
 } from "antd";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  buildNav,
+  findActive,
+  isParentOnly,
+  type NavSection,
+} from "./nav-config";
 
 const { Header, Sider, Content } = Layout;
 const { Text } = Typography;
@@ -44,6 +49,7 @@ const { Text } = Typography;
 const SIDEBAR_WIDTH = 260;
 const SIDEBAR_COLLAPSED = 72;
 const PASSWORD_PAGE = "/dashboard/account/password";
+const COLLAPSED_STORAGE_KEY = "school-mgmt:sidebarCollapsed";
 
 /** Where each account type lands after sign-in / on bare /dashboard. */
 function mustChangePasswordRedirect(
@@ -54,11 +60,11 @@ function mustChangePasswordRedirect(
   return `${PASSWORD_PAGE}?required=1`;
 }
 
-function GraduationCapIcon() {
+function GraduationCapIcon({ size = 20 }: { size?: number }) {
   return (
     <svg
-      width="22"
-      height="22"
+      width={size}
+      height={size}
       viewBox="0 0 24 24"
       fill="none"
       aria-hidden
@@ -87,84 +93,126 @@ function GraduationCapIcon() {
   );
 }
 
-function hasPermission(user: SessionUser | null, perm: string): boolean {
-  return Boolean(user?.permissions?.includes(perm));
+function initials(user: SessionUser | null): string {
+  const first = user?.firstName?.trim()?.[0] ?? "";
+  const last = user?.lastName?.trim()?.[0] ?? "";
+  return (first + last).toUpperCase() || "?";
 }
 
-function hasRole(user: SessionUser | null, roleName: string): boolean {
-  return Boolean(
-    user?.roles?.some(
-      (role) => role.name?.toLowerCase() === roleName.toLowerCase(),
-    ),
+/** The role people recognise, e.g. "Principal", rather than "STAFF". */
+function roleLabel(user: SessionUser | null): string {
+  if (user?.profileType === "STUDENT") return "Student";
+  if (user?.profileType === "PARENT") return "Parent";
+  const names = (user?.roles ?? []).map((r) => r.name).filter(Boolean);
+  if (!names.length) return "Staff";
+  return names.length > 1 ? `${names[0]} +${names.length - 1}` : names[0]!;
+}
+
+function toMenuItems(
+  sections: NavSection[],
+  collapsed: boolean,
+): MenuProps["items"] {
+  type Entry = NonNullable<MenuProps["items"]>[number];
+  return sections.flatMap((section, index): Entry[] => {
+    const items = section.items.map((item) => ({
+      key: item.key,
+      icon: item.icon,
+      label: item.label,
+    }));
+    // Collapsed: icon rail with dividers between groups (titles don't fit).
+    if (collapsed) {
+      return index > 0 ? [{ type: "divider" as const }, ...items] : items;
+    }
+    return section.label
+      ? [{ type: "group" as const, key: section.key, label: section.label, children: items }]
+      : items;
+  });
+}
+
+function SidebarContent({
+  user,
+  sections,
+  selectedKey,
+  collapsed,
+  onNavigate,
+  footer,
+}: {
+  user: SessionUser | null;
+  sections: NavSection[];
+  selectedKey: string | undefined;
+  collapsed: boolean;
+  onNavigate: (key: string) => void;
+  footer?: ReactNode;
+}) {
+  const home = user?.profileType === "STUDENT" ? "/dashboard/student" : "/dashboard";
+  const navRef = useRef<HTMLElement>(null);
+
+  // Keep the current page's link visible when the menu is longer than the screen.
+  useEffect(() => {
+    navRef.current
+      ?.querySelector(".ant-menu-item-selected")
+      ?.scrollIntoView({ block: "nearest" });
+  }, [selectedKey, collapsed]);
+
+  return (
+    <div className="ds-sidebar-inner">
+      <Link
+        href={home}
+        className={`ds-brand ${collapsed ? "ds-brand--collapsed" : ""}`}
+        aria-label={`${BRAND_NAME} home`}
+      >
+        <span className="ds-brand__mark">
+          <GraduationCapIcon />
+        </span>
+        {!collapsed ? (
+          <span className="ds-brand__text">
+            <span className="ds-brand__name">{BRAND_NAME}</span>
+            <span className="ds-brand__school">
+              {user?.schoolCode ? `School ${user.schoolCode}` : "School workspace"}
+            </span>
+          </span>
+        ) : null}
+      </Link>
+
+      <nav ref={navRef} className="ds-sidebar-nav-scroll" aria-label="Main">
+        <Menu
+          mode="inline"
+          inlineCollapsed={collapsed}
+          selectedKeys={selectedKey ? [selectedKey] : []}
+          items={toMenuItems(sections, collapsed)}
+          className="ds-sidebar-menu"
+          onClick={({ key }) => onNavigate(key)}
+        />
+      </nav>
+
+      {footer}
+    </div>
   );
-}
-
-function titleCaseWords(s: string): string {
-  return s
-    .split(/[\s_]+/)
-    .filter(Boolean)
-    .map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
-    .join(" ");
 }
 
 export function DashboardShell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
+  const screens = Grid.useBreakpoint();
   const [authState, setAuthState] = useState<"check" | "in" | "out">("check");
   const [user, setUser] = useState<SessionUser | null>(null);
-  const [collapsed, setCollapsed] = useState(false);
-  const [menuOpenKeys, setMenuOpenKeys] = useState<string[]>([]);
+  const [collapsedPref, setCollapsedPref] = useState<boolean>(() =>
+    typeof window === "undefined"
+      ? false
+      : localStorage.getItem(COLLAPSED_STORAGE_KEY) === "1",
+  );
+  const [drawerOpen, setDrawerOpen] = useState(false);
 
-  const canOpenAcademics = useMemo(() => {
-    if (!user) return false;
-    return (
-      hasPermission(user, PERMISSIONS.VIEW_ACADEMICS) ||
-      hasPermission(user, PERMISSIONS.MANAGE_ACADEMIC_YEARS) ||
-      hasPermission(user, PERMISSIONS.MANAGE_ACADEMIC_TERMS) ||
-      hasPermission(user, PERMISSIONS.MANAGE_CLASS_LEVELS) ||
-      hasPermission(user, PERMISSIONS.MANAGE_SECTIONS) ||
-      hasPermission(user, PERMISSIONS.MANAGE_SUBJECTS) ||
-      hasPermission(user, PERMISSIONS.MANAGE_TEACHER_ASSIGNMENTS) ||
-      hasPermission(user, PERMISSIONS.MANAGE_ENROLLMENTS) ||
-      hasPermission(user, PERMISSIONS.TAKE_ATTENDANCE) ||
-      hasPermission(user, PERMISSIONS.VIEW_ATTENDANCE) ||
-      hasPermission(user, PERMISSIONS.MANAGE_ATTENDANCE) ||
-      hasPermission(user, PERMISSIONS.ENTER_GRADES) ||
-      hasPermission(user, PERMISSIONS.VIEW_GRADEBOOK) ||
-      hasPermission(user, PERMISSIONS.MANAGE_GRADEBOOK) ||
-      hasPermission(user, PERMISSIONS.MANAGE_EXAMS) ||
-      hasPermission(user, PERMISSIONS.ENTER_EXAM_SCORES) ||
-      hasPermission(user, PERMISSIONS.VIEW_EXAM_SCORES) ||
-      hasPermission(user, PERMISSIONS.MANAGE_RESULT_RULES) ||
-      hasPermission(user, PERMISSIONS.VIEW_RESULT_RULES) ||
-      hasPermission(user, PERMISSIONS.MANAGE_ONLINE_EXAMS) ||
-      hasPermission(user, PERMISSIONS.AUTHOR_ONLINE_EXAMS) ||
-      hasRole(user, "Teacher")
-    );
-  }, [user]);
+  // Breakpoints follow DESIGN.md: phone = hidden sidebar + menu button,
+  // tablet = icon rail, laptop and up = full sidebar (collapsible).
+  const isPhone = screens.md === false;
+  const isTablet = Boolean(screens.md) && screens.lg === false;
+  const collapsed = isTablet || collapsedPref;
 
-  const canOpenParentPortal = useMemo(() => {
-    if (!user) return false;
-    return (
-      user.profileType === "PARENT" ||
-      hasPermission(user, PERMISSIONS.VIEW_PARENT_PORTAL)
-    );
-  }, [user]);
-
+  const sections = useMemo(() => buildNav(user), [user]);
+  const active = useMemo(() => findActive(sections, pathname), [sections, pathname]);
   const isStudentUser = user?.profileType === "STUDENT";
-  const canAuthorOnlineExams =
-    hasPermission(user, PERMISSIONS.MANAGE_ONLINE_EXAMS) ||
-    hasPermission(user, PERMISSIONS.AUTHOR_ONLINE_EXAMS);
-
-  const isParentOnlyUser = useMemo(() => {
-    if (!user || !canOpenParentPortal) return false;
-    return (
-      !hasPermission(user, PERMISSIONS.APPROVE_USERS) &&
-      !hasPermission(user, PERMISSIONS.VIEW_STUDENTS) &&
-      !canOpenAcademics &&
-      !hasPermission(user, PERMISSIONS.MANAGE_ROLES)
-    );
-  }, [canOpenAcademics, canOpenParentPortal, user]);
+  const isParentOnlyUser = useMemo(() => isParentOnly(user), [user]);
 
   useEffect(() => {
     let cancelled = false;
@@ -245,226 +293,6 @@ export function DashboardShell({ children }: { children: ReactNode }) {
     else if (isParentOnlyUser) router.replace("/dashboard/parent");
   }, [authState, isParentOnlyUser, isStudentUser, pathname, router]);
 
-  const flatRouteKeys = useMemo(() => {
-    const keys: string[] = ["/dashboard", PASSWORD_PAGE];
-    if (!user) return keys;
-    if (isStudentUser) {
-      keys.push("/dashboard/student", "/dashboard/student/exams");
-    }
-    if (canOpenParentPortal) {
-      keys.push(
-        "/dashboard/parent",
-        "/dashboard/parent/alerts",
-        "/dashboard/parent/attendance",
-        "/dashboard/parent/report-cards",
-      );
-    }
-    if (hasPermission(user, PERMISSIONS.MANAGE_ROLES))
-      keys.push("/dashboard/roles");
-    if (hasPermission(user, PERMISSIONS.GENERATE_INVITE_CODES))
-      keys.push("/dashboard/invites");
-    if (hasPermission(user, PERMISSIONS.APPROVE_USERS)) {
-      keys.push("/dashboard/approvals", "/dashboard/users");
-    }
-    if (hasPermission(user, PERMISSIONS.VIEW_STUDENTS))
-      keys.push("/dashboard/students");
-    if (canOpenAcademics) {
-      keys.push(
-        "/dashboard/academics",
-        "/dashboard/academics/calendar",
-        "/dashboard/academics/classes",
-        "/dashboard/academics/subjects",
-        "/dashboard/academics/staffing",
-        "/dashboard/academics/enrollment",
-        "/dashboard/academics/teaching-dashboard",
-        "/dashboard/academics/attendance",
-        "/dashboard/academics/gradebook",
-        "/dashboard/academics/exams",
-        "/dashboard/academics/online-exams",
-        "/dashboard/academics/question-bank",
-        "/dashboard/academics/result-rules",
-        "/dashboard/academics/report-cards",
-        "/dashboard/academics/teacher-view",
-      );
-    }
-    keys.push("/dashboard/settings");
-    return keys;
-  }, [canOpenAcademics, canOpenParentPortal, isStudentUser, user]);
-
-  const selectedKey = useMemo(() => {
-    if (!pathname) return "/dashboard";
-    const exact = flatRouteKeys.find((k) => pathname === k);
-    if (exact) return exact;
-    const byPrefix = [...flatRouteKeys]
-      .filter((k) => k !== "/dashboard" && pathname.startsWith(`${k}/`))
-      .sort((a, b) => b.length - a.length)[0];
-    if (byPrefix) return byPrefix;
-    if (pathname.startsWith("/dashboard")) return pathname;
-    return "/dashboard";
-  }, [pathname, flatRouteKeys]);
-
-  const academicsOpen = Boolean(pathname?.startsWith("/dashboard/academics"));
-
-  useEffect(() => {
-    if (academicsOpen) {
-      setMenuOpenKeys((keys) =>
-        keys.includes("academics-submenu")
-          ? keys
-          : [...keys, "academics-submenu"],
-      );
-    }
-  }, [academicsOpen, pathname]);
-
-  const mainMenuItems: MenuProps["items"] = useMemo(() => {
-    const u = user;
-    if (!u) return [];
-    if (isStudentUser) {
-      return [
-        {
-          key: "/dashboard/student",
-          icon: <DashboardOutlined />,
-          label: "My dashboard",
-        },
-        {
-          key: "/dashboard/student/exams",
-          icon: <FormOutlined />,
-          label: "My exams",
-        },
-      ];
-    }
-    const items: NonNullable<MenuProps["items"]> = [
-      {
-        key: isParentOnlyUser ? "/dashboard/parent" : "/dashboard",
-        icon: <DashboardOutlined />,
-        label: isParentOnlyUser ? "My children" : "Dashboard",
-      },
-    ];
-    if (isParentOnlyUser) {
-      if (hasPermission(u, PERMISSIONS.VIEW_CHILD_ATTENDANCE)) {
-        items.push({
-          key: "/dashboard/parent/alerts",
-          icon: <BellOutlined />,
-          label: "Alerts",
-        });
-        items.push({
-          key: "/dashboard/parent/attendance",
-          icon: <BookOutlined />,
-          label: "Attendance",
-        });
-      }
-      if (hasPermission(u, PERMISSIONS.VIEW_CHILD_REPORT_CARDS)) {
-        items.push({
-          key: "/dashboard/parent/report-cards",
-          icon: <IdcardOutlined />,
-          label: "Report cards",
-        });
-      }
-    } else if (canOpenParentPortal) {
-      items.push({
-        key: "parent-submenu",
-        icon: <TeamOutlined />,
-        label: "Parent portal",
-        children: [
-          { key: "/dashboard/parent", label: "Overview" },
-          ...(hasPermission(u, PERMISSIONS.VIEW_CHILD_ATTENDANCE)
-            ? [
-                { key: "/dashboard/parent/alerts", label: "Alerts" },
-                { key: "/dashboard/parent/attendance", label: "Attendance" },
-              ]
-            : []),
-          ...(hasPermission(u, PERMISSIONS.VIEW_CHILD_REPORT_CARDS)
-            ? [{ key: "/dashboard/parent/report-cards", label: "Report cards" }]
-            : []),
-        ],
-      });
-    }
-    if (hasPermission(u, PERMISSIONS.MANAGE_ROLES)) {
-      items.push({
-        key: "/dashboard/roles",
-        icon: <SafetyCertificateOutlined />,
-        label: "Roles & permissions",
-      });
-    }
-    if (hasPermission(u, PERMISSIONS.GENERATE_INVITE_CODES)) {
-      items.push({
-        key: "/dashboard/invites",
-        icon: <UserAddOutlined />,
-        label: "Invite codes",
-      });
-    }
-    if (hasPermission(u, PERMISSIONS.APPROVE_USERS)) {
-      items.push({
-        key: "/dashboard/approvals",
-        icon: <UserOutlined />,
-        label: "Approvals",
-      });
-      items.push({
-        key: "/dashboard/users",
-        icon: <UserOutlined />,
-        label: "Users",
-      });
-    }
-    if (hasPermission(u, PERMISSIONS.VIEW_STUDENTS)) {
-      items.push({
-        key: "/dashboard/students",
-        icon: <IdcardOutlined />,
-        label: "Students",
-      });
-    }
-    if (canOpenAcademics) {
-      items.push({
-        key: "academics-submenu",
-        icon: <BookOutlined />,
-        label: "Academics",
-        children: [
-          { key: "/dashboard/academics/calendar", label: "Calendar" },
-          { key: "/dashboard/academics/classes", label: "Classes" },
-          { key: "/dashboard/academics/subjects", label: "Subjects" },
-          { key: "/dashboard/academics/staffing", label: "Staffing" },
-          { key: "/dashboard/academics/enrollment", label: "Enrollment" },
-          {
-            key: "/dashboard/academics/teaching-dashboard",
-            label: "Daily dashboard",
-          },
-          { key: "/dashboard/academics/attendance", label: "Attendance" },
-          { key: "/dashboard/academics/gradebook", label: "Gradebook" },
-          { key: "/dashboard/academics/exams", label: "Exams" },
-          ...(canAuthorOnlineExams
-            ? [
-                {
-                  key: "/dashboard/academics/online-exams",
-                  label: "Online exams",
-                },
-                {
-                  key: "/dashboard/academics/question-bank",
-                  label: "Question bank",
-                },
-              ]
-            : []),
-          { key: "/dashboard/academics/result-rules", label: "Result rules" },
-          { key: "/dashboard/academics/report-cards", label: "Report cards" },
-          { key: "/dashboard/academics/teacher-view", label: "Teacher view" },
-        ],
-      });
-    }
-    return items;
-  }, [
-    canAuthorOnlineExams,
-    canOpenAcademics,
-    canOpenParentPortal,
-    isParentOnlyUser,
-    isStudentUser,
-    user,
-  ]);
-
-  const settingsMenuItems: MenuProps["items"] = [
-    {
-      key: "/dashboard/settings",
-      icon: <SettingOutlined />,
-      label: "Settings",
-    },
-  ];
-
   if (authState === "check") {
     return (
       <div
@@ -483,10 +311,71 @@ export function DashboardShell({ children }: { children: ReactNode }) {
 
   if (authState === "out") return null;
 
+  const navigate = (key: string) => {
+    if (!key.startsWith("/")) return;
+    setDrawerOpen(false);
+    router.push(key);
+  };
+
+  const toggleCollapsed = () => {
+    const next = !collapsedPref;
+    setCollapsedPref(next);
+    localStorage.setItem(COLLAPSED_STORAGE_KEY, next ? "1" : "0");
+  };
+
   const displayName =
     [user?.firstName, user?.lastName].filter(Boolean).join(" ") || "Account";
-  const roleLabel = titleCaseWords(String(user?.profileType ?? "Staff")).toUpperCase();
-  const siderWidth = collapsed ? SIDEBAR_COLLAPSED : SIDEBAR_WIDTH;
+  const siderWidth = isPhone ? 0 : collapsed ? SIDEBAR_COLLAPSED : SIDEBAR_WIDTH;
+
+  const collapseFooter = !isTablet ? (
+    <div className="ds-sidebar-footer">
+      <Tooltip title={collapsed ? "Expand menu" : undefined} placement="right">
+        <Button
+          type="text"
+          block
+          className="ds-collapse-btn"
+          icon={collapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
+          onClick={toggleCollapsed}
+          aria-label={collapsed ? "Expand menu" : "Collapse menu"}
+        >
+          {collapsed ? null : "Collapse menu"}
+        </Button>
+      </Tooltip>
+    </div>
+  ) : null;
+
+  const userMenu: MenuProps = {
+    items: [
+      {
+        key: "who",
+        disabled: true,
+        className: "ds-user-menu-who",
+        label: (
+          <div className="py-1">
+            <div className="font-medium text-[var(--ds-on-surface)]">
+              {displayName}
+            </div>
+            <div className="text-xs text-[var(--ds-on-surface-variant)]">
+              {user?.email ?? roleLabel(user)}
+            </div>
+          </div>
+        ),
+      },
+      { type: "divider" },
+      { key: "/dashboard/settings", icon: <SettingOutlined />, label: "Settings" },
+      { key: PASSWORD_PAGE, icon: <LockOutlined />, label: "Password & sessions" },
+      { type: "divider" },
+      { key: "logout", icon: <LogoutOutlined />, label: "Sign out", danger: true },
+    ],
+    onClick: ({ key, domEvent }) => {
+      domEvent.preventDefault();
+      if (key === "logout") {
+        void logout().finally(() => router.replace("/login"));
+        return;
+      }
+      if (key.startsWith("/")) router.push(key);
+    },
+  };
 
   return (
     <ConfigProvider
@@ -494,7 +383,8 @@ export function DashboardShell({ children }: { children: ReactNode }) {
         token: {
           colorPrimary: "#091426",
           borderRadius: 4,
-          fontFamily: 'var(--font-inter, "Inter"), ui-sans-serif, system-ui, sans-serif',
+          fontFamily:
+            'var(--font-inter, "Inter"), ui-sans-serif, system-ui, sans-serif',
         },
         components: {
           Layout: {
@@ -502,127 +392,68 @@ export function DashboardShell({ children }: { children: ReactNode }) {
             headerBg: "#ffffff",
             bodyBg: "#f7f9fb",
           },
-          Button: {
-            primaryShadow: "none",
+          Button: { primaryShadow: "none" },
+          Menu: {
+            itemHeight: 40,
+            itemMarginBlock: 2,
+            itemSelectedBg: "#f1f5f9",
+            itemSelectedColor: "#091426",
+            itemHoverBg: "#f2f4f6",
+            itemColor: "#45474c",
+            groupTitleColor: "#45474c",
+            collapsedWidth: SIDEBAR_COLLAPSED,
           },
         },
       }}
     >
       <Layout style={{ minHeight: "100vh" }}>
-        <Sider
-          trigger={null}
-          collapsible
-          collapsed={collapsed}
-          width={SIDEBAR_WIDTH}
-          collapsedWidth={SIDEBAR_COLLAPSED}
-          theme="light"
-          className="ds-sidebar"
-          style={{
-            overflow: "hidden",
-            height: "100vh",
-            position: "fixed",
-            left: 0,
-            top: 0,
-            bottom: 0,
-            zIndex: 100,
-            display: "flex",
-            flexDirection: "column",
-          }}
-          onCollapse={setCollapsed}
-        >
-          <div
+        {!isPhone ? (
+          <Sider
+            trigger={null}
+            collapsible
+            collapsed={collapsed}
+            width={SIDEBAR_WIDTH}
+            collapsedWidth={SIDEBAR_COLLAPSED}
+            theme="light"
+            className="ds-sidebar"
             style={{
-              padding: collapsed ? "20px 16px" : "24px 24px 20px",
-              flexShrink: 0,
+              overflow: "hidden",
+              height: "100vh",
+              position: "fixed",
+              left: 0,
+              top: 0,
+              bottom: 0,
+              zIndex: 100,
             }}
           >
-            <Link
-              href="/dashboard"
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 12,
-                textDecoration: "none",
-                color: "var(--ds-primary)",
-              }}
-            >
-              <span
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  width: 36,
-                  height: 36,
-                  borderRadius: 8,
-                  background: "var(--ds-surface-container-low)",
-                  color: "var(--ds-primary)",
-                }}
-              >
-                <GraduationCapIcon />
-              </span>
-              {!collapsed ? (
-                <div style={{ lineHeight: 1.25, minWidth: 0 }}>
-                  <Text
-                    strong
-                    style={{
-                      display: "block",
-                      fontSize: 16,
-                      color: "var(--ds-primary)",
-                    }}
-                  >
-                    {BRAND_NAME}
-                  </Text>
-                  <Text
-                    style={{
-                      display: "block",
-                      fontSize: 13,
-                      color: "var(--ds-on-surface-variant)",
-                    }}
-                  >
-                    Workspace
-                  </Text>
-                </div>
-              ) : null}
-            </Link>
-          </div>
-
-          <div className="ds-sidebar-nav-scroll">
-            <Menu
-              mode="inline"
-              selectedKeys={[selectedKey]}
-              openKeys={menuOpenKeys}
-              onOpenChange={setMenuOpenKeys}
-              items={mainMenuItems}
-              className="ds-sidebar-menu"
-              onClick={({ key }) => {
-                if (key.startsWith("/")) router.push(key);
-              }}
+            <SidebarContent
+              user={user}
+              sections={sections}
+              selectedKey={active.item?.key}
+              collapsed={collapsed}
+              onNavigate={navigate}
+              footer={collapseFooter}
             />
-          </div>
-
-          <div
-            style={{
-              flexShrink: 0,
-              borderTop: "1px solid var(--ds-border)",
-              paddingTop: 8,
-              paddingBottom: 16,
-            }}
+          </Sider>
+        ) : (
+          <Drawer
+            open={drawerOpen}
+            onClose={() => setDrawerOpen(false)}
+            placement="left"
+            size={SIDEBAR_WIDTH}
+            closable={false}
+            styles={{ body: { padding: 0 } }}
+            className="ds-sidebar-drawer"
           >
-            <Menu
-              mode="inline"
-              selectedKeys={
-                selectedKey === "/dashboard/settings"
-                  ? ["/dashboard/settings"]
-                  : []
-              }
-              items={settingsMenuItems}
-              className="ds-sidebar-menu"
-              onClick={({ key }) => {
-                if (key.startsWith("/")) router.push(key);
-              }}
+            <SidebarContent
+              user={user}
+              sections={sections}
+              selectedKey={active.item?.key}
+              collapsed={false}
+              onNavigate={navigate}
             />
-          </div>
-        </Sider>
+          </Drawer>
+        )}
 
         <Layout
           style={{
@@ -631,115 +462,53 @@ export function DashboardShell({ children }: { children: ReactNode }) {
             minHeight: "100vh",
           }}
         >
-          <Header
-            className="ds-workspace-header"
-            style={{
-              padding: "0 32px",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "flex-end",
-              height: "var(--ds-header-height)",
-              lineHeight: "var(--ds-header-height)",
-              position: "sticky",
-              top: 0,
-              zIndex: 99,
-            }}
-          >
-            <div style={{ display: "flex", alignItems: "center", gap: 28 }}>
-              <Badge count={0} size="small" showZero={false}>
-                <BellOutlined
-                  style={{
-                    fontSize: 20,
-                    cursor: "pointer",
-                    color: "var(--ds-on-surface-variant)",
-                  }}
+          <Header className="ds-workspace-header">
+            <div className="ds-header-left">
+              {isPhone ? (
+                <Button
+                  type="text"
+                  icon={<MenuOutlined />}
+                  onClick={() => setDrawerOpen(true)}
+                  aria-label="Open menu"
+                  className="ds-header-menu-btn"
                 />
-              </Badge>
+              ) : null}
+              <nav aria-label="Breadcrumb" className="ds-breadcrumb">
+                {active.section?.label ? (
+                  <>
+                    <span className="ds-breadcrumb__section">
+                      {active.section.label}
+                    </span>
+                    <span className="ds-breadcrumb__sep" aria-hidden>
+                      /
+                    </span>
+                  </>
+                ) : null}
+                <span className="ds-breadcrumb__page" aria-current="page">
+                  {active.item?.label ?? "Dashboard"}
+                </span>
+              </nav>
+            </div>
 
-              <Dropdown
-                trigger={["click"]}
-                menu={{
-                  items: [
-                    { key: "profile", label: "My profile" },
-                    { key: "settings", label: "Settings" },
-                    { key: "password", label: "Password & sessions" },
-                    { type: "divider" },
-                    { key: "logout", label: "Log out", danger: true },
-                  ],
-                  onClick: ({ key, domEvent }) => {
-                    domEvent.preventDefault();
-                    if (key === "profile" || key === "settings") {
-                      router.push("/dashboard/settings");
-                      return;
-                    }
-                    if (key === "password") {
-                      router.push(PASSWORD_PAGE);
-                      return;
-                    }
-                    if (key === "logout") {
-                      void logout().finally(() => router.replace("/login"));
-                    }
-                  },
-                }}
-              >
-                <button
-                  type="button"
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 12,
-                    padding: "6px 14px 6px 6px",
-                    borderRadius: 999,
-                    border: "1px solid var(--ds-border)",
-                    background: "var(--ds-surface-container-lowest)",
-                    cursor: "pointer",
-                  }}
-                >
-                  <Avatar
-                    size={36}
-                    style={{
-                      backgroundColor: "var(--ds-secondary-container)",
-                      color: "var(--ds-primary)",
-                    }}
-                    icon={<UserOutlined />}
-                  />
-                  <div style={{ textAlign: "left", lineHeight: 1.25 }}>
-                    <Text
-                      strong
-                      style={{
-                        display: "block",
-                        fontSize: 14,
-                        color: "var(--ds-on-surface)",
-                      }}
-                    >
+            <Dropdown trigger={["click"]} menu={userMenu} placement="bottomRight">
+              <button type="button" className="ds-user-chip">
+                <Avatar size={32} className="ds-user-chip__avatar">
+                  {initials(user)}
+                </Avatar>
+                {!isPhone ? (
+                  <span className="ds-user-chip__text">
+                    <Text strong className="ds-user-chip__name">
                       {displayName}
                     </Text>
-                    <Text
-                      style={{
-                        display: "block",
-                        fontSize: 10,
-                        fontWeight: 600,
-                        letterSpacing: "0.06em",
-                        color: "var(--ds-on-surface-variant)",
-                      }}
-                    >
-                      {roleLabel}
-                    </Text>
-                  </div>
-                  <DownOutlined
-                    style={{
-                      fontSize: 10,
-                      color: "var(--ds-on-surface-variant)",
-                    }}
-                  />
-                </button>
-              </Dropdown>
-            </div>
+                    <span className="ds-user-chip__role">{roleLabel(user)}</span>
+                  </span>
+                ) : null}
+                <DownOutlined className="ds-user-chip__caret" />
+              </button>
+            </Dropdown>
           </Header>
 
-          <Content className="ds-page-surface" style={{ padding: 24 }}>
-            {children}
-          </Content>
+          <Content className="ds-page-surface">{children}</Content>
         </Layout>
       </Layout>
     </ConfigProvider>

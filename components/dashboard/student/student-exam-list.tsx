@@ -62,10 +62,10 @@ function ExamCard({
   return (
     <Card
       size="small"
-      className={highlighted ? "border-teal-500 shadow-md" : undefined}
+      className={`ds-exam-card ${highlighted ? "ds-exam-card--highlighted" : ""}`}
       title={
-        <Space>
-          <span>{exam.title}</span>
+        <Space wrap size={[6, 4]}>
+          <span className="ds-exam-card__title">{exam.title}</span>
           <Tag color={tag.color}>{tag.label}</Tag>
           {exam.sebRequired ? <Tag color="geekblue">Safe Exam Browser</Tag> : null}
         </Space>
