@@ -104,10 +104,91 @@ body {
   font-family: var(--font-geist-sans);
 }
 
-/* Dashboard shell */
+/* Dashboard shell (see DESIGN.md: Navigation Sidebar) */
 .ds-sidebar {
   background: var(--ds-surface-container-lowest) !important;
   border-right: 1px solid var(--ds-border) !important;
+}
+
+.ds-sidebar .ant-layout-sider-children,
+.ds-sidebar-inner {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.ds-sidebar-drawer .ant-drawer-body {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Brand: the one bold element, a navy mark next to the product name. */
+.ds-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: var(--ds-header-height);
+  padding: 0 20px;
+  flex-shrink: 0;
+  border-bottom: 1px solid var(--ds-border);
+  color: var(--ds-primary);
+  text-decoration: none;
+}
+
+.ds-brand--collapsed {
+  justify-content: center;
+  padding: 0;
+}
+
+.ds-brand__mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: var(--ds-radius-md);
+  background: var(--ds-primary);
+  color: var(--ds-on-primary);
+}
+
+.ds-brand__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.ds-brand__name {
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--ds-primary);
+}
+
+.ds-brand__school {
+  font-size: 12px;
+  color: var(--ds-on-surface-variant);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ds-brand:focus-visible,
+.ds-user-chip:focus-visible,
+.ds-collapse-btn:focus-visible {
+  outline: 2px solid var(--ds-primary);
+  outline-offset: 2px;
+}
+
+.ds-sidebar-nav-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: 8px 0 12px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--ds-outline-variant) transparent;
 }
 
 .ds-sidebar-menu.ant-menu {
@@ -116,109 +197,405 @@ body {
   border-right: none !important;
 }
 
-.ds-sidebar-menu .ant-menu-item {
-  margin: 2px 12px;
-  width: calc(100% - 24px);
-  border-radius: var(--ds-radius-sm);
+/* Group labels: label-md, sentence case. */
+.ds-sidebar-menu .ant-menu-item-group-title {
+  padding: 16px 24px 4px !important;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  letter-spacing: 0.05em;
   color: var(--ds-on-surface-variant);
+}
+
+.ds-sidebar-menu .ant-menu-item {
+  position: relative;
+  margin-inline: 12px !important;
+  width: calc(100% - 24px) !important;
+  border-radius: var(--ds-radius-sm);
   font-size: 14px;
-  height: 44px;
-  line-height: 44px;
 }
 
 .ds-sidebar-menu .ant-menu-item .ant-menu-item-icon {
-  font-size: 18px;
+  font-size: 16px;
 }
 
-.ds-sidebar-menu .ant-menu-item-selected {
-  background: var(--ds-sidebar-active-bg) !important;
-  color: var(--ds-primary) !important;
-  font-weight: 500;
-  position: relative;
+.ds-sidebar-menu.ant-menu .ant-menu-item.ant-menu-item-selected {
+  font-weight: 600;
+  /* Let the active bar sit outside the item, flush with the sidebar edge. */
+  overflow: visible;
 }
 
+.ds-sidebar-menu .ant-menu-title-content {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Active marker: 3px navy bar flush with the sidebar's leading edge. */
 .ds-sidebar-menu .ant-menu-item-selected::before {
   content: "";
   position: absolute;
-  left: 0;
-  top: 8px;
-  bottom: 8px;
+  left: -12px;
+  top: 6px;
+  bottom: 6px;
   width: 3px;
   border-radius: 0 2px 2px 0;
   background: var(--ds-primary);
 }
 
-.ds-sidebar-menu .ant-menu-item:hover:not(.ant-menu-item-selected) {
-  color: var(--ds-primary) !important;
-  background: var(--ds-surface-container-low) !important;
+.ds-sidebar-menu.ant-menu-inline-collapsed .ant-menu-item {
+  margin-inline: 12px !important;
+  width: calc(100% - 24px) !important;
+  padding-inline: calc(50% - 8px) !important;
 }
 
-.ds-sidebar-menu .ant-menu-submenu-title {
-  margin: 2px 12px;
-  width: calc(100% - 24px);
-  border-radius: var(--ds-radius-sm);
-  color: var(--ds-on-surface-variant);
-  font-size: 14px;
-  height: 44px;
-  line-height: 44px;
+.ds-sidebar-menu .ant-menu-item-divider {
+  margin: 8px 16px !important;
+  border-color: var(--ds-border) !important;
 }
 
-.ds-sidebar-menu .ant-menu-submenu-selected > .ant-menu-submenu-title {
-  color: var(--ds-primary) !important;
-  font-weight: 500;
+.ds-sidebar-footer {
+  flex-shrink: 0;
+  padding: 8px 12px 12px;
+  border-top: 1px solid var(--ds-border);
 }
 
-.ds-sidebar-nav-scroll {
-  flex: 1;
-  min-height: 0;
-  overflow-x: hidden;
-  overflow-y: auto;
-  padding-bottom: 8px;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-}
-
-.ds-sidebar-nav-scroll::-webkit-scrollbar {
-  display: none;
-  width: 0;
-  height: 0;
-}
-
-.ds-sidebar-menu .ant-menu-sub.ant-menu-inline {
-  background: transparent !important;
-}
-
-/* Academics submenu: scroll when long, no visible scrollbar */
-.ds-sidebar-menu .ant-menu-submenu-open > .ant-menu-sub.ant-menu-inline {
-  max-height: min(320px, calc(100vh - 280px));
-  overflow-x: hidden;
-  overflow-y: auto;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-}
-
-.ds-sidebar-menu .ant-menu-submenu-open > .ant-menu-sub.ant-menu-inline::-webkit-scrollbar {
-  display: none;
-  width: 0;
-  height: 0;
-}
-
-.ds-sidebar-menu .ant-menu-sub .ant-menu-item {
-  margin: 2px 12px 2px 20px;
-  width: calc(100% - 32px);
+.ds-collapse-btn.ant-btn {
+  justify-content: flex-start;
   height: 40px;
-  line-height: 40px;
-  font-size: 13px;
+  padding-inline: 16px;
+  color: var(--ds-on-surface-variant);
 }
 
-.ds-workspace-header {
+.ant-layout-sider-collapsed .ds-collapse-btn.ant-btn {
+  justify-content: center;
+  padding-inline: 0;
+}
+
+/* Header: where you are on the left, who you are on the right. */
+.ds-workspace-header.ant-layout-header {
+  position: sticky;
+  top: 0;
+  z-index: 99;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  height: var(--ds-header-height);
+  padding: 0 24px;
+  line-height: normal;
   background: var(--ds-surface-container-lowest);
   border-bottom: 1px solid var(--ds-border);
+}
+
+.ds-header-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.ds-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.ds-breadcrumb__section {
+  color: var(--ds-on-surface-variant);
+}
+
+.ds-breadcrumb__sep {
+  color: var(--ds-outline-variant);
+}
+
+.ds-breadcrumb__page {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 600;
+  color: var(--ds-on-surface);
+}
+
+.ds-user-chip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 10px 4px 4px;
+  border: 1px solid var(--ds-border);
+  border-radius: 999px;
+  background: var(--ds-surface-container-lowest);
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.ds-user-chip:hover {
+  background: var(--ds-surface-container-low);
+}
+
+.ds-user-chip__avatar.ant-avatar {
+  background: var(--ds-primary);
+  color: var(--ds-on-primary);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.ds-user-chip__text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.2;
+  text-align: left;
+}
+
+.ds-user-chip__name.ant-typography {
+  font-size: 13px;
+  color: var(--ds-on-surface);
+}
+
+.ds-user-chip__role {
+  font-size: 12px;
+  color: var(--ds-on-surface-variant);
+}
+
+.ds-user-chip__caret {
+  font-size: 10px;
+  color: var(--ds-on-surface-variant);
+}
+
+.ds-user-menu-who.ant-dropdown-menu-item-disabled {
+  cursor: default !important;
 }
 
 .ds-page-surface {
   background: var(--ds-surface);
   min-height: calc(100vh - var(--ds-header-height));
+  padding: 24px;
+}
+
+/* Page header */
+.ds-page-header {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.ds-page-header__main {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  min-width: 0;
+}
+
+.ds-page-header__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: var(--ds-radius-md);
+  background: var(--ds-secondary-container);
+  color: var(--ds-primary);
+  font-size: 18px;
+}
+
+.ds-page-header__title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 28px;
+  color: var(--ds-on-surface);
+}
+
+.ds-page-header__description {
+  margin: 2px 0 0;
+  max-width: 72ch;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--ds-on-surface-variant);
+}
+
+.ds-page-header__actions {
+  flex-shrink: 0;
+  max-width: 100%;
+}
+
+/* Several action buttons wrap instead of running off narrow screens. */
+.ds-page-header__actions .ant-space {
+  flex-wrap: wrap;
+}
+
+@media (min-width: 768px) {
+  .ds-page-header {
+    flex-direction: row;
+    align-items: flex-start;
+    justify-content: space-between;
+  }
+}
+
+/* Dashboard overview: metric cards and common tasks */
+.ds-metric-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 16px;
+}
+
+.ds-metric {
+  display: flex;
+  flex-direction: column;
+  padding: 16px 20px;
+  border: 1px solid var(--ds-border);
+  border-radius: var(--ds-radius-md);
+  background: var(--ds-surface-container-lowest);
+  color: inherit;
+  text-decoration: none;
+  transition: border-color 0.15s ease;
+}
+
+.ds-metric:hover {
+  border-color: var(--ds-outline-variant);
+}
+
+.ds-metric:focus-visible,
+.ds-quick-link:focus-visible {
+  outline: 2px solid var(--ds-primary);
+  outline-offset: 2px;
+}
+
+.ds-metric__label {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  letter-spacing: 0.05em;
+  color: var(--ds-on-surface-variant);
+}
+
+.ds-metric__value {
+  margin-top: 6px;
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 32px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ds-primary);
+}
+
+.ds-metric__hint {
+  margin-top: 2px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--ds-on-surface-variant);
+}
+
+.ds-section-title {
+  margin: 0 0 12px;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
+  color: var(--ds-on-surface);
+}
+
+.ds-quick-links {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ds-quick-link {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px;
+  border-radius: var(--ds-radius-sm);
+  color: inherit;
+  text-decoration: none;
+}
+
+.ds-quick-link:hover {
+  background: var(--ds-surface-container-low);
+}
+
+.ds-quick-link__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border-radius: var(--ds-radius-sm);
+  background: var(--ds-surface-container-low);
+  color: var(--ds-primary);
+}
+
+.ds-quick-link:hover .ds-quick-link__icon {
+  background: var(--ds-secondary-container);
+}
+
+.ds-quick-link__label {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  color: var(--ds-on-surface);
+}
+
+.ds-quick-link__description {
+  display: block;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--ds-on-surface-variant);
+}
+
+/* Student exam cards: let the title and tags wrap beside the action button. */
+.ds-exam-card .ant-card-head {
+  min-height: 0;
+  padding-block: 10px;
+}
+
+.ds-exam-card .ant-card-head-wrapper {
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.ds-exam-card .ant-card-head-title {
+  white-space: normal;
+  overflow: visible;
+}
+
+.ds-exam-card__title {
+  font-weight: 600;
+  color: var(--ds-on-surface);
+}
+
+.ds-exam-card--highlighted.ant-card {
+  border-color: var(--ds-primary);
+}
+
+@media (max-width: 767px) {
+  .ds-workspace-header.ant-layout-header {
+    padding: 0 12px;
+  }
+
+  .ds-page-surface {
+    padding: 16px;
+  }
+
+  .ds-breadcrumb__section,
+  .ds-breadcrumb__sep {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ds-user-chip,
+  .ds-metric {
+    transition: none;
+  }
 }
 
 .ds-card {

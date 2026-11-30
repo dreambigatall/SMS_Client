@@ -3,185 +3,214 @@
 import { DashboardPageHeader } from "@/components/dashboard/page-header";
 import { PERMISSIONS } from "@/lib/constants";
 import type { SessionUser } from "@/lib/session-user";
+import { sectionsQueryOptions } from "@/store/serverstate/server/academics/queries";
+import { onlineExamsQueryOptions } from "@/store/serverstate/server/online-exams/queries";
 import { studentsListQueryOptions } from "@/store/serverstate/server/students/queries";
 import { usersPendingQueryOptions } from "@/store/serverstate/server/users/queries";
 import { getSessionUser } from "@/store/uistate/user-session";
 import {
-  ClockCircleOutlined,
+  ApartmentOutlined,
+  AuditOutlined,
+  CheckSquareOutlined,
   DashboardOutlined,
-  HistoryOutlined,
+  FormOutlined,
+  IdcardOutlined,
+  KeyOutlined,
   SafetyCertificateOutlined,
-  TeamOutlined,
-  ThunderboltOutlined,
-  UserOutlined,
+  UserAddOutlined,
 } from "@ant-design/icons";
 import { useQuery } from "@tanstack/react-query";
-import { Card, Col, Row, Statistic, Tag, Typography } from "antd";
-import { useEffect, useState, startTransition } from "react";
+import { Skeleton } from "antd";
+import Link from "next/link";
+import { startTransition, useEffect, useState, type ReactNode } from "react";
+
+type Metric = {
+  key: string;
+  label: string;
+  value: number | undefined;
+  loading: boolean;
+  href: string;
+  hint: string;
+};
+
+type QuickLink = {
+  href: string;
+  label: string;
+  description: string;
+  icon: ReactNode;
+};
+
+function MetricCard({ metric }: { metric: Metric }) {
+  return (
+    <Link href={metric.href} className="ds-metric">
+      <span className="ds-metric__label">{metric.label}</span>
+      {metric.loading ? (
+        <Skeleton.Input active size="small" className="!mt-2 !w-16 !min-w-0" />
+      ) : (
+        <span className="ds-metric__value">{metric.value ?? "—"}</span>
+      )}
+      <span className="ds-metric__hint">{metric.hint}</span>
+    </Link>
+  );
+}
 
 export default function DashboardOverviewPage() {
   const [user, setUser] = useState<SessionUser | null>(null);
   useEffect(() => {
-    startTransition(() => {
-      setUser(getSessionUser());
-    });
+    startTransition(() => setUser(getSessionUser()));
   }, []);
 
-  const canViewStudents = Boolean(
-    user?.permissions?.includes(PERMISSIONS.VIEW_STUDENTS),
-  );
-  const canApprove = Boolean(
-    user?.permissions?.includes(PERMISSIONS.APPROVE_USERS),
-  );
+  const can = (perm: string) => Boolean(user?.permissions?.includes(perm));
+  const canViewStudents = can(PERMISSIONS.VIEW_STUDENTS);
+  const canApprove = can(PERMISSIONS.APPROVE_USERS);
+  const canSeeClasses =
+    can(PERMISSIONS.VIEW_ACADEMICS) || can(PERMISSIONS.MANAGE_SECTIONS);
+  const canOnlineExams =
+    can(PERMISSIONS.MANAGE_ONLINE_EXAMS) || can(PERMISSIONS.AUTHOR_ONLINE_EXAMS);
 
   const studentsQuery = useQuery({
     ...studentsListQueryOptions({ page: 1, limit: 1 }),
     enabled: canViewStudents,
   });
-
-  const pendingTotalQuery = useQuery({
+  const pendingQuery = useQuery({
     ...usersPendingQueryOptions({ page: 1, limit: 1 }),
     enabled: canApprove,
     select: (res) => res.meta.total,
   });
+  const sectionsQuery = useQuery({
+    ...sectionsQueryOptions(),
+    enabled: canSeeClasses,
+  });
+  const examsQuery = useQuery({
+    ...onlineExamsQueryOptions({ status: "PUBLISHED" }),
+    enabled: canOnlineExams,
+  });
 
-  const studentCount = studentsQuery.data?.meta.total ?? "—";
-  const pendingCount = canApprove ? (pendingTotalQuery.data ?? "—") : "—";
+  const metrics: Metric[] = [
+    ...(canViewStudents
+      ? [
+          {
+            key: "students",
+            label: "Students",
+            value: studentsQuery.data?.meta.total,
+            loading: studentsQuery.isPending,
+            href: "/dashboard/students",
+            hint: "In your school's directory",
+          },
+        ]
+      : []),
+    ...(canSeeClasses
+      ? [
+          {
+            key: "classes",
+            label: "Classes",
+            value: sectionsQuery.data?.length,
+            loading: sectionsQuery.isPending,
+            href: "/dashboard/academics/classes",
+            hint: "Sections across all grades",
+          },
+        ]
+      : []),
+    ...(canOnlineExams
+      ? [
+          {
+            key: "exams",
+            label: "Published online exams",
+            value: examsQuery.data?.length,
+            loading: examsQuery.isPending,
+            href: "/dashboard/academics/online-exams",
+            hint: "Visible to students now",
+          },
+        ]
+      : []),
+    ...(canApprove
+      ? [
+          {
+            key: "approvals",
+            label: "Waiting for approval",
+            value: pendingQuery.data,
+            loading: pendingQuery.isPending,
+            href: "/dashboard/approvals",
+            hint: "New staff and parent sign-ups",
+          },
+        ]
+      : []),
+  ];
 
-  const statCardClass =
-    "shadow-md shadow-teal-900/5 transition-shadow duration-300 hover:shadow-lg hover:shadow-teal-900/10";
+  const links: QuickLink[] = [
+    ...(can(PERMISSIONS.CREATE_STUDENT)
+      ? [{ href: "/dashboard/students", label: "Enroll a student", description: "Add a student and their admission number", icon: <IdcardOutlined /> }]
+      : []),
+    ...(can(PERMISSIONS.MANAGE_STUDENT_ACCOUNTS)
+      ? [{ href: "/dashboard/students", label: "Create student logins", description: "Give students access to exams", icon: <KeyOutlined /> }]
+      : []),
+    ...(canOnlineExams
+      ? [{ href: "/dashboard/academics/online-exams", label: "Create an online exam", description: "Timed quizzes, optionally in Safe Exam Browser", icon: <FormOutlined /> }]
+      : []),
+    ...(can(PERMISSIONS.TAKE_ATTENDANCE)
+      ? [{ href: "/dashboard/academics/attendance", label: "Take attendance", description: "Mark today's register for your classes", icon: <CheckSquareOutlined /> }]
+      : []),
+    ...(can(PERMISSIONS.MANAGE_SECTIONS)
+      ? [{ href: "/dashboard/academics/classes", label: "Set up classes", description: "Grades, streams and sections", icon: <ApartmentOutlined /> }]
+      : []),
+    ...(can(PERMISSIONS.GENERATE_INVITE_CODES)
+      ? [{ href: "/dashboard/invites", label: "Invite staff or parents", description: "Share a sign-up code", icon: <UserAddOutlined /> }]
+      : []),
+    ...(canApprove
+      ? [{ href: "/dashboard/approvals", label: "Review sign-ups", description: "Approve new staff and parents", icon: <AuditOutlined /> }]
+      : []),
+    ...(can(PERMISSIONS.MANAGE_ROLES)
+      ? [{ href: "/dashboard/roles", label: "Manage roles", description: "Decide who can do what", icon: <SafetyCertificateOutlined /> }]
+      : []),
+  ].slice(0, 6);
+
+  const firstName = user?.firstName?.trim();
+  const roles = (user?.roles ?? []).map((r) => r.name).filter(Boolean);
 
   return (
     <div>
       <DashboardPageHeader
         icon={<DashboardOutlined />}
-        title="Overview"
-        description="Quick snapshot of enrollment, approvals, and what you can do in this workspace."
+        title={firstName ? `Welcome back, ${firstName}` : "Dashboard"}
+        description={
+          roles.length
+            ? `Signed in as ${roles.join(", ")}${user?.schoolCode ? ` at ${user.schoolCode}` : ""}.`
+            : "Your school at a glance."
+        }
       />
 
-      <Row gutter={[16, 16]}>
-        <Col xs={24} sm={12} lg={6}>
-          <Card
-            variant="outlined"
-            className={`border-teal-200/70 bg-white/90 ${statCardClass}`}
-          >
-            <Statistic
-              title={
-                <span className="text-xs font-medium uppercase tracking-wide text-neutral-500">
-                  Students
-                </span>
-              }
-              prefix={<TeamOutlined className="text-teal-600" />}
-              value={studentCount}
-              loading={studentsQuery.isPending}
-              valueStyle={{ color: "#134e4a", fontWeight: 600 }}
-            />
-          </Card>
-        </Col>
-        <Col xs={24} sm={12} lg={6}>
-          <Card
-            variant="outlined"
-            className={`border-amber-200/80 bg-amber-50/60 ${statCardClass}`}
-          >
-            <Statistic
-              title={
-                <span className="text-xs font-medium uppercase tracking-wide text-neutral-600">
-                  Pending approvals
-                </span>
-              }
-              prefix={<ClockCircleOutlined className="text-amber-700" />}
-              value={pendingCount}
-              loading={pendingTotalQuery.isPending}
-              valueStyle={{ color: "#92400e", fontWeight: 600 }}
-            />
-          </Card>
-        </Col>
-        <Col xs={24} sm={12} lg={6}>
-          <Card
-            variant="outlined"
-            className={`border-teal-200/70 bg-white/90 ${statCardClass}`}
-          >
-            <Statistic
-              title={
-                <span className="text-xs font-medium uppercase tracking-wide text-neutral-500">
-                  Quick actions
-                </span>
-              }
-              prefix={<ThunderboltOutlined className="text-teal-600" />}
-              value={4}
-              valueStyle={{ color: "#134e4a", fontWeight: 600 }}
-            />
-          </Card>
-        </Col>
-        <Col xs={24} sm={12} lg={6}>
-          <Card
-            variant="outlined"
-            className={`border-neutral-200/90 bg-neutral-50/50 ${statCardClass}`}
-          >
-            <Statistic
-              title={
-                <span className="text-xs font-medium uppercase tracking-wide text-neutral-500">
-                  Staff (placeholder)
-                </span>
-              }
-              prefix={<UserOutlined className="text-neutral-600" />}
-              value={1}
-              valueStyle={{ color: "#404040", fontWeight: 600 }}
-            />
-          </Card>
-        </Col>
-      </Row>
+      {metrics.length ? (
+        <section aria-label="Key numbers" className="ds-metric-grid">
+          {metrics.map((m) => (
+            <MetricCard key={m.key} metric={m} />
+          ))}
+        </section>
+      ) : null}
 
-      <Row gutter={[16, 16]} className="mt-6">
-        <Col xs={24} lg={14}>
-          <Card
-            variant="outlined"
-            title={
-              <span className="flex items-center gap-2 font-semibold">
-                <HistoryOutlined className="text-teal-700" />
-                Recent activity
-              </span>
-            }
-            className="h-full border-teal-900/10 bg-white/90 shadow-md shadow-teal-900/5"
-          >
-            <Typography.Paragraph
-              type="secondary"
-              className="!mb-0 leading-relaxed"
-            >
-              Activity feed can be wired when your API exposes an audit log.
-            </Typography.Paragraph>
-          </Card>
-        </Col>
-        <Col xs={24} lg={10}>
-          <Card
-            variant="outlined"
-            title={
-              <span className="flex items-center gap-2 font-semibold">
-                <SafetyCertificateOutlined className="text-teal-700" />
-                Your access
-              </span>
-            }
-            className="h-full border-teal-900/10 bg-white/90 shadow-md shadow-teal-900/5"
-          >
-            <Typography.Text
-              type="secondary"
-              className="mb-3 block text-xs font-medium uppercase tracking-wide"
-            >
-              Permissions
-            </Typography.Text>
-            <div className="flex flex-wrap gap-2">
-              {(user?.permissions ?? []).map((p) => (
-                <Tag
-                  key={p}
-                  className="m-0 border-teal-200 bg-teal-50 text-teal-900"
-                >
-                  {p.replace(/_/g, " ")}
-                </Tag>
-              ))}
-            </div>
-          </Card>
-        </Col>
-      </Row>
+      {links.length ? (
+        <section className="ds-card mt-6 p-5" aria-labelledby="quick-links-title">
+          <h2 id="quick-links-title" className="ds-section-title">
+            Common tasks
+          </h2>
+          <ul className="ds-quick-links">
+            {links.map((link) => (
+              <li key={link.label}>
+                <Link href={link.href} className="ds-quick-link">
+                  <span className="ds-quick-link__icon" aria-hidden>
+                    {link.icon}
+                  </span>
+                  <span className="min-w-0">
+                    <span className="ds-quick-link__label">{link.label}</span>
+                    <span className="ds-quick-link__description">
+                      {link.description}
+                    </span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
     </div>
   );
 }
