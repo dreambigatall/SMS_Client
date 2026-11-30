@@ -1,0 +1,30 @@
+# Render Blueprint for the SchoolHub web app (Next.js).
+# Render dashboard -> New -> Blueprint -> pick this repo. Render reads this
+# file, creates the service, and asks for every value marked `sync: false`.
+#
+# Deploy the API first (SMS_Server has its own render.yaml), so you know
+# its URL for NEXT_PUBLIC_API_BASE_URL below.
+services:
+  - type: web
+    name: sms-web
+    runtime: node
+    # Free plan: no payment needed. It sleeps after ~15 min without traffic
+    # and takes ~50 s to wake. For real exam days, switch to `starter` (paid).
+    plan: free
+    region: frankfurt
+    # Deploys the repository's default branch. Merge the feature branches
+    # into main first, or set e.g. `branch: feature/phase6-seb-config-generator`.
+    branch: main
+    buildCommand: npm ci && npm run build
+    # `next start` listens on the PORT Render provides.
+    startCommand: npm run start
+    healthCheckPath: /
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      # https://<api>.onrender.com/api
+      # Baked into the app at build time: after changing it, use
+      # "Manual Deploy -> Clear build cache & deploy".
+      - key: NEXT_PUBLIC_API_BASE_URL
+        sync: false
