@@ -247,6 +247,10 @@ export type SebSettings = {
     sizeBytes: number;
     sha256: string;
     updatedAt: string;
+    /** Built by the server (no SEB Config Tool needed). */
+    generated: boolean;
+    configKey: string | null;
+    generatorOptions: SebGeneratorOptions | null;
   } | null;
   startUrl: string | null;
   examStartUrl: string | null;
@@ -318,4 +322,10 @@ export const SKIP_REASON_LABELS: Record<string, string> = {
   NEEDS_MANUAL_GRADING: "still needs marking",
   SECTION_NOT_IN_PERIOD: "class not in that exam period",
   SECTION_FAILED: "could not be saved",
+};
+
+export type SebGeneratorOptions = {
+  restrictUrls: boolean;
+  allowSpellCheck: boolean;
+  allowReload: boolean;
 };

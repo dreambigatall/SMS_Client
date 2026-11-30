@@ -13,6 +13,7 @@ import type {
   UpdateOnlineExamDto,
   SebLaunch,
   SebSettings,
+  SebGeneratorOptions,
   AttemptPolicy,
   PushScoresResult,
   ScoreTargetType,
@@ -368,4 +369,38 @@ export async function fetchAttemptStatus(attemptId: string) {
     serverTime: string;
   }>(`/student/exam-attempts/${attemptId}/status`);
   return data;
+}
+
+export function useGenerateSebConfig() {
+  return useSebSettingsMutation(
+    async ({
+      examId,
+      options,
+      requireSeb,
+    }: {
+      examId: string;
+      options: SebGeneratorOptions;
+      requireSeb: boolean;
+    }) => {
+      const { data } = await api.post<SebSettings>(
+        `/online-exams/${examId}/seb/generate`,
+        { ...options, requireSeb },
+      );
+      return data;
+    },
+  );
+}
+
+/** Downloads the exam's current .seb file (to check it in SEB Config Tool). */
+export async function downloadSebConfig(examId: string, fileName: string) {
+  const response = await api.get<Blob>(
+    `/online-exams/${examId}/seb/config-file`,
+    { responseType: "blob" },
+  );
+  const url = URL.createObjectURL(response.data);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = fileName;
+  link.click();
+  URL.revokeObjectURL(url);
 }
