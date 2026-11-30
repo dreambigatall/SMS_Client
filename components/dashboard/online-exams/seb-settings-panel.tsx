@@ -28,6 +28,7 @@ import {
 } from "antd";
 import dayjs from "dayjs";
 import { useState } from "react";
+import { SebAutoGenerateCard } from "./seb-auto-generate-card";
 
 const KEY_PATTERN = /^[a-f0-9]{64}$/;
 
@@ -124,13 +125,23 @@ export function SebSettingsPanel({
             className="mt-3"
             type="info"
             showIcon
-            message="Upload the .seb file and paste its Config Key below to turn this on."
+            message="Create the .seb file automatically below (or upload your own and paste its Config Key) to turn this on."
           />
         ) : null}
         {locked ? (
           <Alert className="mt-3" type="info" showIcon message="This exam is closed; SEB settings are read-only." />
         ) : null}
       </Card>
+
+      <SebAutoGenerateCard seb={seb} locked={locked} />
+
+      <Typography.Title level={5} className="!mb-0 !mt-6">
+        Or set it up manually with SEB Config Tool
+      </Typography.Title>
+      <Typography.Paragraph type="secondary" className="!mb-0">
+        Use this if you need settings the automatic file doesn&apos;t offer,
+        such as a quit password or an encrypted file.
+      </Typography.Paragraph>
 
       <Card title="1. Create the configuration in SEB Config Tool">
         <Steps
