@@ -34,7 +34,7 @@ import {
   Typography,
 } from "antd";
 import Link from "next/link";
-import { palette } from "@/lib/theme";
+import { palette, typeScale } from "@/lib/theme";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
@@ -109,24 +109,70 @@ function roleLabel(user: SessionUser | null): string {
   return names.length > 1 ? `${names[0]} +${names.length - 1}` : names[0]!;
 }
 
+/** Menu key of a group's collapsible submenu. */
+export function submenuKey(section: NavSection | undefined) {
+  return section ? `group:${section.key}` : undefined;
+}
+
+function isSubmenu(section: NavSection) {
+  return Boolean(section.label) && section.items.length > 1;
+}
+
+/**
+ * Sidebar entries: small section headings, each over its top-level links and
+ * collapsible groups (like Settings ▸ …). A group with one link is shown as
+ * that link. On the icon rail headings become dividers and groups open as
+ * flyouts.
+ */
 function toMenuItems(
   sections: NavSection[],
   collapsed: boolean,
 ): MenuProps["items"] {
   type Entry = NonNullable<MenuProps["items"]>[number];
-  return sections.flatMap((section, index): Entry[] => {
-    const items = section.items.map((item) => ({
+  const entriesFor = (section: NavSection): Entry[] => {
+    const links = section.items.map((item) => ({
       key: item.key,
       icon: item.icon,
       label: item.label,
     }));
-    // Collapsed: icon rail with dividers between groups (titles don't fit).
-    if (collapsed) {
-      return index > 0 ? [{ type: "divider" as const }, ...items] : items;
+    return isSubmenu(section)
+      ? [
+          {
+            key: submenuKey(section)!,
+            icon: section.icon,
+            label: section.label,
+            children: links,
+          },
+        ]
+      : links;
+  };
+
+  const blocks: { heading?: string; entries: Entry[] }[] = [];
+  for (const section of sections) {
+    const last = blocks[blocks.length - 1];
+    if (last && last.heading === section.heading) {
+      last.entries.push(...entriesFor(section));
+    } else {
+      blocks.push({ heading: section.heading, entries: entriesFor(section) });
     }
-    return section.label
-      ? [{ type: "group" as const, key: section.key, label: section.label, children: items }]
-      : items;
+  }
+
+  return blocks.flatMap((block, index): Entry[] => {
+    if (collapsed) {
+      return index > 0
+        ? [{ type: "divider" as const }, ...block.entries]
+        : block.entries;
+    }
+    return block.heading
+      ? [
+          {
+            type: "group" as const,
+            key: `heading:${block.heading}`,
+            label: block.heading,
+            children: block.entries,
+          },
+        ]
+      : block.entries;
   });
 }
 
@@ -134,6 +180,7 @@ function SidebarContent({
   user,
   sections,
   selectedKey,
+  activeSubmenu,
   collapsed,
   onNavigate,
   footer,
@@ -141,19 +188,35 @@ function SidebarContent({
   user: SessionUser | null;
   sections: NavSection[];
   selectedKey: string | undefined;
+  /** Submenu holding the current page; opened automatically. */
+  activeSubmenu: string | undefined;
   collapsed: boolean;
   onNavigate: (key: string) => void;
   footer?: ReactNode;
 }) {
   const home = user?.profileType === "STUDENT" ? "/dashboard/student" : "/dashboard";
   const navRef = useRef<HTMLElement>(null);
+  // Expanded groups in the full sidebar; the icon rail tracks its flyouts
+  // separately so collapsing doesn't pop every open group out.
+  const [openKeys, setOpenKeys] = useState<string[]>(() =>
+    activeSubmenu ? [activeSubmenu] : [],
+  );
+  const [flyoutKeys, setFlyoutKeys] = useState<string[]>([]);
+  const [openedFor, setOpenedFor] = useState(activeSubmenu);
+  if (activeSubmenu !== openedFor) {
+    // Navigated into another group: open it, keep the others as they were.
+    setOpenedFor(activeSubmenu);
+    if (activeSubmenu && !openKeys.includes(activeSubmenu)) {
+      setOpenKeys([...openKeys, activeSubmenu]);
+    }
+  }
 
   // Keep the current page's link visible when the menu is longer than the screen.
   useEffect(() => {
     navRef.current
       ?.querySelector(".ant-menu-item-selected")
       ?.scrollIntoView({ block: "nearest" });
-  }, [selectedKey, collapsed]);
+  }, [selectedKey, collapsed, openKeys]);
 
   return (
     <div className="ds-sidebar-inner">
@@ -180,6 +243,8 @@ function SidebarContent({
           mode="inline"
           inlineCollapsed={collapsed}
           selectedKeys={selectedKey ? [selectedKey] : []}
+          openKeys={collapsed ? flyoutKeys : openKeys}
+          onOpenChange={collapsed ? setFlyoutKeys : setOpenKeys}
           items={toMenuItems(sections, collapsed)}
           className="ds-sidebar-menu"
           onClick={({ key }) => onNavigate(key)}
@@ -212,6 +277,10 @@ export function DashboardShell({ children }: { children: ReactNode }) {
 
   const sections = useMemo(() => buildNav(user), [user]);
   const active = useMemo(() => findActive(sections, pathname), [sections, pathname]);
+  const activeSubmenu =
+    active.section && isSubmenu(active.section)
+      ? submenuKey(active.section)
+      : undefined;
   const isStudentUser = user?.profileType === "STUDENT";
   const isParentOnlyUser = useMemo(() => isParentOnly(user), [user]);
 
@@ -384,17 +453,26 @@ export function DashboardShell({ children }: { children: ReactNode }) {
         // Colors, type and radii come from the app-wide theme (lib/theme.ts).
         components: {
           Layout: {
-            siderBg: "#ffffff",
+            siderBg: palette.sidebar,
             headerBg: "#ffffff",
             bodyBg: palette.surface,
           },
           Menu: {
+            // Sidebar type is one step smaller than body text (13px items,
+            // 11px section headings), like a compact app navigation.
+            fontSize: typeScale.sm,
+            groupTitleFontSize: typeScale.xs,
+            iconSize: 16,
+            collapsedIconSize: 18,
             itemHeight: 40,
             itemMarginBlock: 2,
-            itemSelectedBg: palette.light,
+            itemBg: "transparent",
+            subMenuItemBg: "transparent",
+            itemSelectedBg: "transparent",
             itemSelectedColor: palette.primary,
-            itemHoverBg: palette.subtle,
-            itemColor: palette.onSurfaceVariant,
+            itemHoverBg: palette.sidebarHover,
+            itemHoverColor: palette.onSurface,
+            itemColor: palette.onSurface,
             groupTitleColor: palette.onSurfaceVariant,
             collapsedWidth: SIDEBAR_COLLAPSED,
           },
@@ -425,6 +503,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
               user={user}
               sections={sections}
               selectedKey={active.item?.key}
+              activeSubmenu={activeSubmenu}
               collapsed={collapsed}
               onNavigate={navigate}
               footer={collapseFooter}
@@ -444,6 +523,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
               user={user}
               sections={sections}
               selectedKey={active.item?.key}
+              activeSubmenu={activeSubmenu}
               collapsed={false}
               onNavigate={navigate}
             />

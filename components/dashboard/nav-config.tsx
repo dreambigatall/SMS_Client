@@ -15,6 +15,7 @@ import {
   IdcardOutlined,
   LockOutlined,
   ProfileOutlined,
+  ReadOutlined,
   SafetyCertificateOutlined,
   ScheduleOutlined,
   SettingOutlined,
@@ -29,7 +30,18 @@ import type { SessionUser } from "@/lib/session-user";
 import type { ReactNode } from "react";
 
 export type NavItem = { key: string; label: string; icon: ReactNode };
-export type NavSection = { key: string; label?: string; items: NavItem[] };
+/**
+ * A sidebar group. Groups with a label and more than one item render as a
+ * collapsible submenu (with `icon`); `heading` is the small section title
+ * shown above consecutive groups that share it.
+ */
+export type NavSection = {
+  key: string;
+  label?: string;
+  icon?: ReactNode;
+  heading?: string;
+  items: NavItem[];
+};
 
 const can = (user: SessionUser, perm: string) =>
   Boolean(user.permissions?.includes(perm));
@@ -125,6 +137,7 @@ export function buildNav(user: SessionUser | null): NavSection[] {
     return [
       {
         key: "student",
+        heading: "Overview",
         items: [
           { key: "/dashboard/student", label: "My dashboard", icon: <DashboardOutlined /> },
           { key: "/dashboard/student/exams", label: "My exams", icon: <FormOutlined /> },
@@ -134,7 +147,9 @@ export function buildNav(user: SessionUser | null): NavSection[] {
   }
 
   if (isParentOnly(user)) {
-    return [{ key: "parent", items: parentItems(user, "My children") }];
+    return [
+      { key: "parent", heading: "Overview", items: parentItems(user, "My children") },
+    ];
   }
 
   const academics = canOpenAcademics(user);
@@ -149,6 +164,7 @@ export function buildNav(user: SessionUser | null): NavSection[] {
   const sections: NavSection[] = [
     {
       key: "home",
+      heading: "Overview",
       items: [
         { key: "/dashboard", label: "Dashboard", icon: <DashboardOutlined /> },
       ],
@@ -156,6 +172,8 @@ export function buildNav(user: SessionUser | null): NavSection[] {
     {
       key: "people",
       label: "People",
+      icon: <TeamOutlined />,
+      heading: "School",
       items: [
         ...(can(user, PERMISSIONS.VIEW_STUDENTS)
           ? [{ key: "/dashboard/students", label: "Students", icon: <IdcardOutlined /> }]
@@ -174,6 +192,8 @@ export function buildNav(user: SessionUser | null): NavSection[] {
     {
       key: "academics",
       label: "School setup",
+      icon: <ApartmentOutlined />,
+      heading: "School",
       items: academics
         ? [
             { key: "/dashboard/academics/calendar", label: "Calendar", icon: <CalendarOutlined /> },
@@ -187,6 +207,8 @@ export function buildNav(user: SessionUser | null): NavSection[] {
     {
       key: "teaching",
       label: "Teaching",
+      icon: <ReadOutlined />,
+      heading: "Academics",
       items: academics
         ? [
             { key: "/dashboard/academics/teaching-dashboard", label: "Daily dashboard", icon: <ScheduleOutlined /> },
@@ -199,6 +221,8 @@ export function buildNav(user: SessionUser | null): NavSection[] {
     {
       key: "assessments",
       label: "Exams & results",
+      icon: <FileDoneOutlined />,
+      heading: "Academics",
       items: [
         ...(academics
           ? [{ key: "/dashboard/academics/exams", label: "Exam periods", icon: <FileDoneOutlined /> }]
@@ -218,11 +242,21 @@ export function buildNav(user: SessionUser | null): NavSection[] {
       ],
     },
     ...(showParent
-      ? [{ key: "parent", label: "My children", items: parentItems(user, "Overview") }]
+      ? [
+          {
+            key: "parent",
+            label: "My children",
+            icon: <HomeOutlined />,
+            heading: "Family",
+            items: parentItems(user, "Overview"),
+          },
+        ]
       : []),
     {
       key: "admin",
       label: "Administration",
+      icon: <SafetyCertificateOutlined />,
+      heading: "Administration",
       items: can(user, PERMISSIONS.MANAGE_ROLES)
         ? [{ key: "/dashboard/roles", label: "Roles & permissions", icon: <SafetyCertificateOutlined /> }]
         : [],

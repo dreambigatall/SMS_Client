@@ -19,6 +19,9 @@ export const palette = {
   light: "#C4E2F5",
   /** Very light tint: hover backgrounds. */
   subtle: "#EEF6FC",
+  /** Sidebar: tertiary at 10% on white, and 20% for hover. */
+  sidebar: "#EDF8FE",
+  sidebarHover: "#DBF1FE",
   surface: "#F7F9FB",
   onSurface: "#191C1E",
   onSurfaceVariant: "#45474C",
@@ -31,9 +34,11 @@ export const fontFamily =
 
 /**
  * Modular type scale: every size is 16px × 1.2ⁿ (minor third), rounded.
- * n = -1 … 7 → 13, 16, 19, 23, 28, 33, 40, 48, 57.
+ * n = -2 … 7 → 11, 13, 16, 19, 23, 28, 33, 40, 48, 57.
  */
 export const typeScale = {
+  /** Only for small section headings (sidebar). */
+  xs: 11,
   sm: 13,
   base: 16,
   lg: 19,
