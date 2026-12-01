@@ -111,7 +111,7 @@ export default function RegisterSchoolPage() {
 
         <Typography.Text type="secondary" className="block text-center">
           Already have an account?{" "}
-          <Link href="/login" className="text-teal-700">
+          <Link href="/login" className="text-brand">
             Sign in
           </Link>
         </Typography.Text>

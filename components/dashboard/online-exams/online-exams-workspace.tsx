@@ -96,7 +96,7 @@ export function OnlineExamsWorkspace() {
 
       <Card
         variant="outlined"
-        className="overflow-hidden border-teal-900/10 bg-white/90 shadow-md shadow-teal-900/5"
+        className="overflow-hidden border-brand/10 bg-white/90 shadow-md shadow-brand/5"
         styles={{ body: { padding: 0 } }}
         title={
           <Space wrap>

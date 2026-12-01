@@ -124,7 +124,7 @@ export function LoginForm() {
     <div className="flex min-h-screen items-center justify-center bg-neutral-50 px-4">
       <Card className="w-full max-w-md shadow-md">
         <div className="mb-6 text-center">
-          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-teal-100 text-teal-700">
+          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-brand-light text-brand">
             <KeyOutlined className="text-xl" />
           </div>
           <Typography.Title level={3} className="!mb-1">
@@ -244,7 +244,7 @@ export function LoginForm() {
 
         <Typography.Text type="secondary" className="block text-center">
           New school?{" "}
-          <Link href="/register-school" className="font-medium text-teal-700">
+          <Link href="/register-school" className="font-medium text-brand">
             Register your school
           </Link>
         </Typography.Text>

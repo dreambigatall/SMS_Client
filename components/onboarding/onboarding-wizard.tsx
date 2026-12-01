@@ -244,7 +244,7 @@ export function OnboardingWizard() {
   return (
     <div className="mx-auto w-full max-w-3xl">
       <div className="mb-8 text-center">
-        <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-teal-100 text-teal-700">
+        <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-brand-light text-brand">
           <RocketOutlined className="text-2xl" />
         </div>
         <Typography.Title level={2} className="!mb-2">
@@ -496,7 +496,7 @@ export function OnboardingWizard() {
                     dataIndex: "isCurrent",
                     render: (value: boolean) =>
                       value ? (
-                        <CheckCircleOutlined className="text-teal-600" />
+                        <CheckCircleOutlined className="text-brand" />
                       ) : null,
                   },
                 ]}

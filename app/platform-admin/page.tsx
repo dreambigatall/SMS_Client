@@ -92,12 +92,12 @@ export default function PlatformAdminPage() {
 
   return (
     <Layout className="min-h-screen bg-[linear-gradient(160deg,#f8fafc_0%,#f0fdfa_45%,#ecfdf5_100%)]">
-      <Header className="sticky top-0 z-10 flex h-14 items-center justify-between border-b border-teal-900/10 bg-white/85 px-4 backdrop-blur-md md:px-6">
+      <Header className="sticky top-0 z-10 flex h-14 items-center justify-between border-b border-brand/10 bg-white/85 px-4 backdrop-blur-md md:px-6">
         <Link
           href="/"
-          className="flex items-center gap-2 text-base font-semibold text-teal-900 transition-opacity hover:opacity-80"
+          className="flex items-center gap-2 text-base font-semibold text-brand-strong transition-opacity hover:opacity-80"
         >
-          <ArrowLeftOutlined className="text-teal-700" />
+          <ArrowLeftOutlined className="text-brand" />
           {BRAND_NAME}
         </Link>
       </Header>
@@ -107,7 +107,7 @@ export default function PlatformAdminPage() {
           <div className="mb-8 flex flex-col gap-3 md:mb-10 md:flex-row md:items-end md:justify-between">
             <div>
               <Space align="start" size={12}>
-                <span className="mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-teal-600 text-xl text-white shadow-md shadow-teal-900/15">
+                <span className="mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand text-xl text-white shadow-md shadow-brand/15">
                   <SafetyCertificateOutlined />
                 </span>
                 <div>
@@ -136,14 +136,14 @@ export default function PlatformAdminPage() {
           {!authenticated ? (
             <Card
               variant="outlined"
-              className="max-w-md shadow-md shadow-teal-900/5 transition-shadow duration-300 hover:shadow-lg hover:shadow-teal-900/10"
+              className="max-w-md shadow-md shadow-brand/5 transition-shadow duration-300 hover:shadow-lg hover:shadow-brand/10"
               styles={{
                 header: { borderBottom: "none", paddingBottom: 0 },
                 body: { paddingTop: 16 },
               }}
               title={
                 <Space size={8}>
-                  <LockOutlined className="text-teal-700" />
+                  <LockOutlined className="text-brand" />
                   <span>Authenticate</span>
                 </Space>
               }
@@ -173,13 +173,13 @@ export default function PlatformAdminPage() {
                 <Card
                   size="small"
                   variant="outlined"
-                  className="min-w-[140px] border-teal-200/80 bg-white/90 shadow-sm"
+                  className="min-w-[140px] border-brand-light/80 bg-white/90 shadow-sm"
                   styles={{ body: { padding: "12px 16px" } }}
                 >
                   <Typography.Text type="secondary" className="text-xs uppercase tracking-wide">
                     Schools
                   </Typography.Text>
-                  <div className="text-2xl font-semibold tabular-nums text-teal-900">
+                  <div className="text-2xl font-semibold tabular-nums text-brand-strong">
                     {list.length}
                   </div>
                 </Card>
@@ -200,10 +200,10 @@ export default function PlatformAdminPage() {
 
               <Card
                 variant="outlined"
-                className="overflow-hidden shadow-md shadow-teal-900/5"
+                className="overflow-hidden shadow-md shadow-brand/5"
                 title={
                   <Space>
-                    <BankOutlined className="text-teal-700" />
+                    <BankOutlined className="text-brand" />
                     <span>Registered schools</span>
                   </Space>
                 }
@@ -312,10 +312,10 @@ export default function PlatformAdminPage() {
         </div>
       </Content>
 
-      <Footer className="border-t border-teal-900/10 bg-white/60 py-4 text-center text-sm text-neutral-500 backdrop-blur-sm">
+      <Footer className="border-t border-brand/10 bg-white/60 py-4 text-center text-sm text-neutral-500 backdrop-blur-sm">
         <Typography.Text type="secondary">
           Restricted area ·{" "}
-          <Link href="/" className="text-teal-700 hover:text-teal-800">
+          <Link href="/" className="text-brand hover:text-brand">
             Back to site
           </Link>
         </Typography.Text>

@@ -5,7 +5,7 @@
   --rp-surface-container-lowest: #ffffff;
   --rp-surface-container-low: #f0edef;
   --rp-surface-container: #f0edef;
-  --rp-secondary-container: #d2e1fa;
+  --rp-secondary-container: var(--ds-light);
   --rp-on-secondary-container: #556379;
   --rp-on-surface: #1b1b1d;
   --rp-on-surface-variant: #45474c;
@@ -41,7 +41,7 @@
 
 .roles-page__title {
   margin: 0 0 4px;
-  font-size: 24px;
+  font-size: var(--ds-text-xl);
   font-weight: 600;
   line-height: 32px;
   color: var(--rp-on-surface);
@@ -49,7 +49,7 @@
 
 .roles-page__subtitle {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--ds-text-base);
   line-height: 20px;
   color: var(--rp-on-surface-variant);
 }
@@ -60,11 +60,11 @@
   justify-content: center;
   gap: 8px;
   padding: 8px 16px;
-  font-size: 12px;
+  font-size: var(--ds-text-sm);
   font-weight: 600;
   letter-spacing: 0.02em;
   line-height: 16px;
-  border-radius: 8px;
+  border-radius: var(--ds-radius-button);
   border: none;
   background: var(--rp-primary);
   color: var(--rp-on-primary);
@@ -87,10 +87,10 @@
   display: inline-flex;
   align-items: center;
   padding: 6px 12px;
-  font-size: 12px;
+  font-size: var(--ds-text-sm);
   font-weight: 600;
   line-height: 16px;
-  border-radius: 8px;
+  border-radius: var(--ds-radius-button);
   border: 1px solid var(--rp-outline-variant);
   background: var(--rp-surface-container-lowest);
   color: var(--rp-on-surface);
@@ -110,7 +110,7 @@
 .roles-page__alert {
   padding: 12px 16px;
   border-radius: 8px;
-  font-size: 14px;
+  font-size: var(--ds-text-base);
   line-height: 20px;
   border: 1px solid var(--rp-outline-variant);
 }
@@ -167,7 +167,7 @@
 
 .roles-page__roles-card-head h3 {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--ds-text-sm);
   font-weight: 600;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -234,7 +234,7 @@
 
 .roles-page__role-name {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--ds-text-sm);
   font-weight: 700;
   line-height: 18px;
   color: var(--rp-on-surface);
@@ -246,7 +246,7 @@
 
 .roles-page__role-desc {
   margin: 4px 0 0;
-  font-size: 13px;
+  font-size: var(--ds-text-sm);
   line-height: 18px;
   color: var(--rp-on-surface-variant);
 }
@@ -259,7 +259,7 @@
 .roles-page__roles-empty {
   padding: 24px 16px;
   text-align: center;
-  font-size: 14px;
+  font-size: var(--ds-text-base);
   color: var(--rp-on-surface-variant);
 }
 
@@ -294,7 +294,7 @@
 
 .roles-page__detail-title {
   margin: 0 0 4px;
-  font-size: 20px;
+  font-size: var(--ds-text-xl);
   font-weight: 600;
   line-height: 28px;
   color: var(--rp-on-surface);
@@ -304,7 +304,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 12px;
+  font-size: var(--ds-text-sm);
   font-weight: 600;
   letter-spacing: 0.05em;
   color: var(--rp-on-surface-variant);
@@ -337,7 +337,7 @@
   justify-content: center;
   padding: 48px 24px;
   text-align: center;
-  font-size: 14px;
+  font-size: var(--ds-text-base);
   color: var(--rp-on-surface-variant);
 }
 
@@ -364,24 +364,24 @@
 }
 
 .roles-page__matrix .roles-page__module-label {
-  font-size: 13px;
+  font-size: var(--ds-text-sm);
   font-weight: 500;
   color: var(--rp-on-surface);
 }
 
 .roles-page__check-on {
-  font-size: 20px;
+  font-size: var(--ds-text-xl);
   color: var(--rp-primary);
 }
 
 .roles-page__check-off {
-  font-size: 20px;
+  font-size: var(--ds-text-xl);
   color: var(--rp-outline);
 }
 
 .roles-page__matrix-empty {
   padding: 32px 24px;
   text-align: center;
-  font-size: 14px;
+  font-size: var(--ds-text-base);
   color: var(--rp-on-surface-variant);
 }

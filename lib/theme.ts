@@ -1,0 +1,86 @@
+import type { ThemeConfig } from "antd";
+
+/**
+ * Brand palette, in order of emphasis. CSS mirrors these as --ds-* variables
+ * in app/globals.css; keep the two in sync.
+ *
+ * Contrast on white: primary 6.3:1 (any text), secondary 3.4:1 (icons, focus
+ * rings, large text only), tertiary 2.2:1 (decoration only). Primary text on
+ * the light tint is 4.7:1.
+ */
+export const palette = {
+  primary: "#2C5EAD",
+  /** Darker primary for hover/pressed states (white text 8.6:1). */
+  primaryStrong: "#234B8A",
+  primaryPressed: "#1C3D72",
+  secondary: "#1591DC",
+  tertiary: "#4BB8FA",
+  /** Light tint: selected items, icon tiles, highlights. */
+  light: "#C4E2F5",
+  /** Very light tint: hover backgrounds. */
+  subtle: "#EEF6FC",
+  surface: "#F7F9FB",
+  onSurface: "#191C1E",
+  onSurfaceVariant: "#45474C",
+  border: "#E2E8F0",
+} as const;
+
+/** Calibri where installed (Windows, Office); Carlito has the same metrics. */
+export const fontFamily =
+  'Calibri, var(--font-carlito, "Carlito"), "Segoe UI", ui-sans-serif, system-ui, sans-serif';
+
+/**
+ * Modular type scale: every size is 16px × 1.2ⁿ (minor third), rounded.
+ * n = -1 … 7 → 13, 16, 19, 23, 28, 33, 40, 48, 57.
+ */
+export const typeScale = {
+  sm: 13,
+  base: 16,
+  lg: 19,
+  xl: 23,
+  "2xl": 28,
+  "3xl": 33,
+  "4xl": 40,
+  "5xl": 48,
+  "6xl": 57,
+} as const;
+
+export const antdTheme: ThemeConfig = {
+  token: {
+    colorPrimary: palette.primary,
+    colorPrimaryHover: palette.primaryStrong,
+    colorPrimaryActive: palette.primaryPressed,
+    colorPrimaryBg: palette.subtle,
+    colorPrimaryBgHover: palette.light,
+    colorInfo: palette.secondary,
+    colorLink: palette.primary,
+    colorLinkHover: palette.primaryStrong,
+    colorLinkActive: palette.primaryPressed,
+    colorTextBase: palette.onSurface,
+    colorBorderSecondary: palette.border,
+    fontFamily,
+    fontSize: typeScale.base,
+    fontSizeSM: typeScale.sm,
+    fontSizeLG: typeScale.lg,
+    fontSizeXL: typeScale.xl,
+    fontSizeHeading1: typeScale["4xl"],
+    fontSizeHeading2: typeScale["3xl"],
+    fontSizeHeading3: typeScale["2xl"],
+    fontSizeHeading4: typeScale.xl,
+    fontSizeHeading5: typeScale.lg,
+    // Inputs and selects: softened to sit next to the rounder buttons.
+    borderRadius: 6,
+    borderRadiusSM: 4,
+    borderRadiusLG: 8,
+  },
+  components: {
+    Button: {
+      borderRadius: 8,
+      borderRadiusSM: 6,
+      borderRadiusLG: 10,
+      primaryShadow: "none",
+      fontWeight: 600,
+    },
+    Tag: { borderRadiusSM: 6 },
+  },
+};

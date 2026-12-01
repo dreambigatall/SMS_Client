@@ -34,6 +34,7 @@ import {
   Typography,
 } from "antd";
 import Link from "next/link";
+import { palette } from "@/lib/theme";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
@@ -380,27 +381,21 @@ export function DashboardShell({ children }: { children: ReactNode }) {
   return (
     <ConfigProvider
       theme={{
-        token: {
-          colorPrimary: "#091426",
-          borderRadius: 4,
-          fontFamily:
-            'var(--font-inter, "Inter"), ui-sans-serif, system-ui, sans-serif',
-        },
+        // Colors, type and radii come from the app-wide theme (lib/theme.ts).
         components: {
           Layout: {
             siderBg: "#ffffff",
             headerBg: "#ffffff",
-            bodyBg: "#f7f9fb",
+            bodyBg: palette.surface,
           },
-          Button: { primaryShadow: "none" },
           Menu: {
             itemHeight: 40,
             itemMarginBlock: 2,
-            itemSelectedBg: "#f1f5f9",
-            itemSelectedColor: "#091426",
-            itemHoverBg: "#f2f4f6",
-            itemColor: "#45474c",
-            groupTitleColor: "#45474c",
+            itemSelectedBg: palette.light,
+            itemSelectedColor: palette.primary,
+            itemHoverBg: palette.subtle,
+            itemColor: palette.onSurfaceVariant,
+            groupTitleColor: palette.onSurfaceVariant,
             collapsedWidth: SIDEBAR_COLLAPSED,
           },
         },

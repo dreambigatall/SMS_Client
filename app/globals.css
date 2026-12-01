@@ -3,27 +3,47 @@
 :root {
   --background: #f7f9fb;
   --foreground: #191c1e;
-  --font-geist-sans: var(--font-inter, "Inter"), ui-sans-serif, system-ui, sans-serif;
+  /* Calibri where installed; Carlito (same metrics) otherwise. See lib/theme.ts. */
+  --font-geist-sans: Calibri, var(--font-carlito, "Carlito"), "Segoe UI", ui-sans-serif, system-ui, sans-serif;
   --font-geist-mono: "Cascadia Code", "Consolas", monospace;
 
-  /* Enterprise Institutional (DESIGN.md) */
+  /* Brand palette, primary -> tertiary (mirrors lib/theme.ts). */
+  --ds-primary: #2c5ead;
+  --ds-primary-strong: #234b8a;
+  --ds-secondary: #1591dc;
+  --ds-tertiary: #4bb8fa;
+  --ds-light: #c4e2f5;
+  --ds-subtle: #eef6fc;
+
   --ds-surface: #f7f9fb;
   --ds-surface-container-lowest: #ffffff;
   --ds-surface-container-low: #f2f4f6;
   --ds-on-surface: #191c1e;
   --ds-on-surface-variant: #45474c;
   --ds-outline-variant: #c5c6cd;
-  --ds-primary: #091426;
-  --ds-primary-container: #1e293b;
+  --ds-primary-container: var(--ds-primary-strong);
   --ds-on-primary: #ffffff;
-  --ds-secondary-container: #d5e3fd;
+  --ds-secondary-container: var(--ds-light);
   --ds-sidebar-width: 260px;
-  --ds-sidebar-active-bg: #f1f5f9;
+  --ds-sidebar-active-bg: var(--ds-light);
   --ds-header-height: 72px;
   --ds-radius-sm: 4px;
   --ds-radius-md: 8px;
+  --ds-radius-button: 8px;
   --ds-border: #e2e8f0;
   --ds-table-header-bg: #f8fafc;
+
+  /*
+   * Type scale: 16px x 1.2^n (minor third), rounded. Every font size in the
+   * app should be one of these steps.
+   */
+  --ds-text-sm: 13px; /* n = -1: labels, captions, hints */
+  --ds-text-base: 16px; /* n = 0: body, menus, tables */
+  --ds-text-lg: 19px; /* n = 1: section titles */
+  --ds-text-xl: 23px; /* n = 2: page titles */
+  --ds-text-2xl: 28px; /* n = 3: key numbers */
+  --ds-text-3xl: 33px; /* n = 4 */
+  --ds-text-4xl: 40px; /* n = 5: hero */
 }
 
 @theme inline {
@@ -32,23 +52,55 @@
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 
-  /* Landing page design tokens */
-  --color-tertiary-container: #131b2e;
-  --color-primary-fixed: #d8e2fc;
-  --color-primary-container: #111c2e;
+  /* Tailwind text sizes follow the same 16px x 1.2^n scale. Calibri runs
+     small, so xs/sm land one step above the old 12px/14px Inter sizes. */
+  --text-xs: 13px;
+  --text-xs--line-height: 1.4;
+  --text-sm: 16px;
+  --text-sm--line-height: 1.5;
+  --text-base: 16px;
+  --text-base--line-height: 1.5;
+  --text-lg: 19px;
+  --text-lg--line-height: 1.4;
+  --text-xl: 23px;
+  --text-xl--line-height: 1.3;
+  --text-2xl: 28px;
+  --text-2xl--line-height: 1.25;
+  --text-3xl: 33px;
+  --text-3xl--line-height: 1.2;
+  --text-4xl: 40px;
+  --text-4xl--line-height: 1.15;
+  --text-5xl: 48px;
+  --text-5xl--line-height: 1.1;
+  --text-6xl: 57px;
+  --text-6xl--line-height: 1.1;
+
+  /* Brand colors for Tailwind classes (bg-brand, text-brand-secondary...) */
+  --color-brand: #2c5ead;
+  --color-brand-strong: #234b8a;
+  --color-brand-secondary: #1591dc;
+  --color-brand-tertiary: #4bb8fa;
+  --color-brand-light: #c4e2f5;
+  --color-brand-subtle: #eef6fc;
+
+  /* Landing page design tokens, mapped onto the brand palette */
+  --color-tertiary-container: #2c5ead;
+  --color-primary-fixed: #c4e2f5;
+  --color-primary-container: #2c5ead;
   --color-surface: #f7f9fb;
-  --color-surface-container-low: #f6f3f5;
+  --color-surface-container-low: #eef6fc;
   --color-on-surface: #1b1b1d;
   --color-on-surface-variant: #45474c;
   --color-outline-variant: #c5c6cd;
   --color-outline: #75777d;
   --color-surface-container-lowest: #ffffff;
-  --color-surface-container: #f0edef;
-  --color-tertiary: #000000;
+  --color-surface-container: #c4e2f5;
+  --color-tertiary: #234b8a;
 
   --spacing-container-padding: 24px;
   --spacing-element-gap-md: 16px;
 }
+
 
 .material-symbols-outlined {
   font-family: "Material Symbols Outlined";
@@ -70,32 +122,63 @@
     "opsz" 24;
 }
 
-/* Landing CTAs — override Ant Design global link styles */
-a.landing-cta {
+/* Landing header on the primary blue. Unlayered, so it beats antd's global
+   link color (Tailwind utilities are layered and lose to it). */
+.landing-header a {
   text-decoration: none;
 }
 
+.landing-header a.landing-header__brand {
+  color: #ffffff;
+}
+
+.landing-header a.landing-header__link {
+  color: var(--ds-light);
+}
+
+.landing-header a.landing-header__link:hover,
+.landing-header a.landing-header__link:focus-visible {
+  color: #ffffff;
+}
+
+.landing-header a.landing-header__cta {
+  background-color: #ffffff;
+  color: var(--ds-primary);
+}
+
+.landing-header a.landing-header__cta:hover,
+.landing-header a.landing-header__cta:focus-visible {
+  background-color: var(--ds-light);
+  color: var(--ds-primary-strong);
+}
+
+/* Landing CTAs — override Ant Design global link styles */
+a.landing-cta {
+  text-decoration: none;
+  border-radius: var(--ds-radius-button);
+}
+
 a.landing-cta--primary {
-  background-color: #111c2e !important;
+  background-color: var(--ds-primary) !important;
   color: #ffffff !important;
 }
 
 a.landing-cta--primary:hover,
 a.landing-cta--primary:focus-visible {
-  background-color: #000000 !important;
+  background-color: var(--ds-primary-strong) !important;
   color: #ffffff !important;
 }
 
 a.landing-cta--secondary {
-  background-color: #f7f9fb !important;
-  color: #1b1b1d !important;
-  border: 1px solid #c5c6cd;
+  background-color: #ffffff !important;
+  color: var(--ds-primary) !important;
+  border: 1px solid var(--ds-primary);
 }
 
 a.landing-cta--secondary:hover,
 a.landing-cta--secondary:focus-visible {
-  background-color: #f0edef !important;
-  color: #1b1b1d !important;
+  background-color: var(--ds-subtle) !important;
+  color: var(--ds-primary-strong) !important;
 }
 
 body {
@@ -160,14 +243,14 @@ body {
 }
 
 .ds-brand__name {
-  font-size: 16px;
+  font-size: var(--ds-text-lg);
   font-weight: 700;
   letter-spacing: -0.01em;
   color: var(--ds-primary);
 }
 
 .ds-brand__school {
-  font-size: 12px;
+  font-size: var(--ds-text-sm);
   color: var(--ds-on-surface-variant);
   white-space: nowrap;
   overflow: hidden;
@@ -200,9 +283,9 @@ body {
 /* Group labels: label-md, sentence case. */
 .ds-sidebar-menu .ant-menu-item-group-title {
   padding: 16px 24px 4px !important;
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 16px;
+  font-size: var(--ds-text-sm);
+  font-weight: 700;
+  line-height: 18px;
   letter-spacing: 0.05em;
   color: var(--ds-on-surface-variant);
 }
@@ -212,7 +295,7 @@ body {
   margin-inline: 12px !important;
   width: calc(100% - 24px) !important;
   border-radius: var(--ds-radius-sm);
-  font-size: 14px;
+  font-size: var(--ds-text-base);
 }
 
 .ds-sidebar-menu .ant-menu-item .ant-menu-item-icon {
@@ -299,7 +382,7 @@ body {
   align-items: center;
   gap: 8px;
   min-width: 0;
-  font-size: 14px;
+  font-size: var(--ds-text-base);
   white-space: nowrap;
 }
 
@@ -337,7 +420,7 @@ body {
 .ds-user-chip__avatar.ant-avatar {
   background: var(--ds-primary);
   color: var(--ds-on-primary);
-  font-size: 13px;
+  font-size: var(--ds-text-sm);
   font-weight: 600;
 }
 
@@ -350,12 +433,12 @@ body {
 }
 
 .ds-user-chip__name.ant-typography {
-  font-size: 13px;
+  font-size: var(--ds-text-base);
   color: var(--ds-on-surface);
 }
 
 .ds-user-chip__role {
-  font-size: 12px;
+  font-size: var(--ds-text-sm);
   color: var(--ds-on-surface-variant);
 }
 
@@ -399,22 +482,22 @@ body {
   border-radius: var(--ds-radius-md);
   background: var(--ds-secondary-container);
   color: var(--ds-primary);
-  font-size: 18px;
+  font-size: var(--ds-text-lg);
 }
 
 .ds-page-header__title {
   margin: 0;
-  font-size: 20px;
-  font-weight: 600;
-  line-height: 28px;
+  font-size: var(--ds-text-xl);
+  font-weight: 700;
+  line-height: 1.3;
   color: var(--ds-on-surface);
 }
 
 .ds-page-header__description {
   margin: 2px 0 0;
   max-width: 72ch;
-  font-size: 14px;
-  line-height: 20px;
+  font-size: var(--ds-text-base);
+  line-height: 1.5;
   color: var(--ds-on-surface-variant);
 }
 
@@ -456,7 +539,7 @@ body {
 }
 
 .ds-metric:hover {
-  border-color: var(--ds-outline-variant);
+  border-color: var(--ds-tertiary);
 }
 
 .ds-metric:focus-visible,
@@ -466,34 +549,34 @@ body {
 }
 
 .ds-metric__label {
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 16px;
+  font-size: var(--ds-text-sm);
+  font-weight: 700;
+  line-height: 18px;
   letter-spacing: 0.05em;
   color: var(--ds-on-surface-variant);
 }
 
 .ds-metric__value {
   margin-top: 6px;
-  font-size: 24px;
-  font-weight: 600;
-  line-height: 32px;
+  font-size: var(--ds-text-2xl);
+  font-weight: 700;
+  line-height: 1.25;
   font-variant-numeric: tabular-nums;
   color: var(--ds-primary);
 }
 
 .ds-metric__hint {
   margin-top: 2px;
-  font-size: 13px;
-  line-height: 18px;
+  font-size: var(--ds-text-sm);
+  line-height: 1.4;
   color: var(--ds-on-surface-variant);
 }
 
 .ds-section-title {
   margin: 0 0 12px;
-  font-size: 16px;
-  font-weight: 600;
-  line-height: 24px;
+  font-size: var(--ds-text-lg);
+  font-weight: 700;
+  line-height: 1.4;
   color: var(--ds-on-surface);
 }
 
@@ -517,7 +600,7 @@ body {
 }
 
 .ds-quick-link:hover {
-  background: var(--ds-surface-container-low);
+  background: var(--ds-subtle);
 }
 
 .ds-quick-link__icon {
@@ -528,26 +611,27 @@ body {
   height: 32px;
   flex-shrink: 0;
   border-radius: var(--ds-radius-sm);
-  background: var(--ds-surface-container-low);
-  color: var(--ds-primary);
+  background: var(--ds-subtle);
+  color: var(--ds-secondary);
 }
 
 .ds-quick-link:hover .ds-quick-link__icon {
-  background: var(--ds-secondary-container);
+  background: var(--ds-light);
+  color: var(--ds-primary);
 }
 
 .ds-quick-link__label {
   display: block;
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 20px;
+  font-size: var(--ds-text-base);
+  font-weight: 700;
+  line-height: 1.4;
   color: var(--ds-on-surface);
 }
 
 .ds-quick-link__description {
   display: block;
-  font-size: 13px;
-  line-height: 18px;
+  font-size: var(--ds-text-sm);
+  line-height: 1.4;
   color: var(--ds-on-surface-variant);
 }
 
@@ -573,7 +657,8 @@ body {
 }
 
 .ds-exam-card--highlighted.ant-card {
-  border-color: var(--ds-primary);
+  border-color: var(--ds-secondary);
+  box-shadow: 0 0 0 3px var(--ds-light);
 }
 
 @media (max-width: 767px) {
@@ -606,8 +691,8 @@ body {
 
 .ds-erp-table .ant-table-thead > tr > th {
   background: var(--ds-table-header-bg) !important;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--ds-text-sm);
+  font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;
   color: var(--ds-on-surface-variant);
@@ -615,25 +700,25 @@ body {
 }
 
 .ds-erp-table .ant-table-tbody > tr > td {
-  font-size: 13px;
+  font-size: var(--ds-text-base);
   border-bottom: 1px solid var(--ds-border);
 }
 
 .ds-erp-table .ant-table-tbody > tr:hover > td {
-  background: var(--ds-surface-container-low) !important;
+  background: var(--ds-subtle) !important;
 }
 
 .ds-stat-label {
-  font-size: 11px;
-  font-weight: 600;
+  font-size: var(--ds-text-sm);
+  font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;
   color: var(--ds-on-surface-variant);
 }
 
 .ds-stat-value {
-  font-size: 20px;
-  font-weight: 600;
+  font-size: var(--ds-text-xl);
+  font-weight: 700;
   color: var(--ds-on-surface);
   font-variant-numeric: tabular-nums;
 }
@@ -643,18 +728,18 @@ body {
 }
 
 .ds-tabs-underline .ant-tabs-tab {
-  font-size: 14px;
+  font-size: var(--ds-text-base);
   font-weight: 500;
   padding: 12px 0;
 }
 
 .ds-tabs-underline .ant-tabs-tab-active .ant-tabs-tab-btn {
-  color: var(--ds-on-surface);
+  color: var(--ds-primary);
   font-weight: 600;
 }
 
 .ds-tabs-underline .ant-tabs-ink-bar {
-  background: var(--ds-on-surface);
+  background: var(--ds-primary);
   height: 2px;
 }
 

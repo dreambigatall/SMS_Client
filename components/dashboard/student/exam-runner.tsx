@@ -314,7 +314,7 @@ export function ExamRunner({
               key={q.id}
               size="small"
               type={i === index ? "primary" : done ? "default" : "dashed"}
-              className={done && i !== index ? "!border-teal-500 !text-teal-700" : ""}
+              className={done && i !== index ? "!border-brand-secondary !text-brand" : ""}
               onClick={() => setIndex(i)}
             >
               {q.number}

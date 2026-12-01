@@ -3,18 +3,10 @@
 import { AntdRegistry } from "@ant-design/nextjs-registry";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
+import { antdTheme } from "@/lib/theme";
 import { App, ConfigProvider } from "antd";
 import { AxiosError } from "axios";
 import { useState, type ReactNode } from "react";
-
-const antdTheme = {
-  token: {
-    colorPrimary: "#091426",
-    borderRadius: 4,
-    fontFamily:
-      'var(--font-inter, "Inter"), ui-sans-serif, system-ui, sans-serif',
-  },
-};
 
 export function Providers({ children }: { children: ReactNode }) {
   const [queryClient] = useState(

@@ -48,10 +48,10 @@ function MaterialIcon({
 export default function HomePage() {
   return (
     <div className="min-h-screen bg-surface text-on-surface antialiased">
-      <header className="sticky top-0 z-50 flex h-16 w-full items-center justify-between bg-tertiary-container px-container-padding">
+      <header className="landing-header sticky top-0 z-50 flex h-16 w-full items-center justify-between bg-tertiary-container px-container-padding">
         <Link
           href="/"
-          className="text-xl font-semibold tracking-tight text-primary-fixed"
+          className="landing-header__brand text-xl font-semibold tracking-tight"
         >
           {BRAND_NAME}
         </Link>
@@ -59,19 +59,19 @@ export default function HomePage() {
         <nav className="hidden items-center gap-element-gap-md md:flex">
           <Link
             href="/platform-admin"
-            className="text-sm text-primary-fixed transition-colors hover:text-white"
+            className="landing-header__link text-sm transition-colors"
           >
             Platform admin
           </Link>
           <Link
             href="/login"
-            className="text-sm text-outline transition-colors hover:text-white"
+            className="landing-header__link text-sm transition-colors"
           >
             Sign in
           </Link>
           <Link
             href="/register-school"
-            className="ml-4 rounded border border-outline-variant/30 bg-primary-container px-4 py-2 text-xs font-semibold tracking-wide text-white shadow-sm transition-colors hover:bg-tertiary"
+            className="landing-header__cta ml-4 rounded-lg px-4 py-2 text-xs font-semibold tracking-wide shadow-sm transition-colors"
           >
             Get started
           </Link>
@@ -80,13 +80,13 @@ export default function HomePage() {
         <div className="flex items-center gap-3 md:hidden">
           <Link
             href="/login"
-            className="text-sm text-outline transition-colors hover:text-white"
+            className="landing-header__link text-sm transition-colors"
           >
             Sign in
           </Link>
           <Link
             href="/register-school"
-            className="rounded border border-outline-variant/30 bg-primary-container px-3 py-1.5 text-xs font-semibold tracking-wide text-white shadow-sm transition-colors hover:bg-tertiary"
+            className="landing-header__cta rounded-lg px-3 py-1.5 text-xs font-semibold tracking-wide shadow-sm transition-colors"
           >
             Get started
           </Link>
@@ -107,14 +107,14 @@ export default function HomePage() {
             <div className="flex w-full flex-col items-center justify-center gap-4 sm:w-auto sm:flex-row">
               <Link
                 href="/register-school"
-                className="landing-cta landing-cta--primary flex w-full items-center justify-center gap-2 rounded px-6 py-3 text-xs font-semibold tracking-wide shadow-sm transition-colors sm:w-auto"
+                className="landing-cta landing-cta--primary flex w-full items-center justify-center gap-2 rounded-lg px-6 py-3 text-xs font-semibold tracking-wide shadow-sm transition-colors sm:w-auto"
               >
                 <MaterialIcon name="bolt" size={18} className="text-inherit" />
                 Register your school
               </Link>
               <Link
                 href="/register-with-code"
-                className="landing-cta landing-cta--secondary flex w-full items-center justify-center gap-2 rounded px-6 py-3 text-xs font-semibold tracking-wide shadow-sm transition-colors sm:w-auto"
+                className="landing-cta landing-cta--secondary flex w-full items-center justify-center gap-2 rounded-lg px-6 py-3 text-xs font-semibold tracking-wide shadow-sm transition-colors sm:w-auto"
               >
                 <MaterialIcon name="search" size={18} className="text-inherit" />
                 Have an invite code?

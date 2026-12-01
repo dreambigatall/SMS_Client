@@ -79,7 +79,7 @@
 
 .users-page__title {
   margin: 0;
-  font-size: 24px;
+  font-size: var(--ds-text-xl);
   font-weight: 600;
   line-height: 32px;
   color: var(--up-on-surface);
@@ -87,7 +87,7 @@
 
 .users-page__subtitle {
   margin: 4px 0 0;
-  font-size: 14px;
+  font-size: var(--ds-text-base);
   line-height: 20px;
   color: var(--up-on-surface-variant);
 }
@@ -136,7 +136,7 @@
 .users-page__search {
   width: 100%;
   padding: 8px 16px 8px 40px;
-  font-size: 13px;
+  font-size: var(--ds-text-sm);
   line-height: 18px;
   border: 1px solid var(--up-outline-variant);
   border-radius: 6px;
@@ -192,7 +192,7 @@
 }
 
 .users-page__stat-label {
-  font-size: 12px;
+  font-size: var(--ds-text-sm);
   font-weight: 600;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -201,7 +201,7 @@
 
 .users-page__stat-value {
   margin-top: 4px;
-  font-size: 20px;
+  font-size: var(--ds-text-xl);
   font-weight: 600;
   line-height: 28px;
   color: var(--up-primary);
@@ -229,9 +229,9 @@
   align-items: center;
   gap: 8px;
   padding: 6px 12px;
-  font-size: 13px;
+  font-size: var(--ds-text-sm);
   line-height: 18px;
-  border-radius: 6px;
+  border-radius: var(--ds-radius-button);
   border: 1px solid var(--up-outline-variant);
   background: var(--up-surface);
   color: var(--up-on-surface);
@@ -248,10 +248,10 @@
   align-items: center;
   gap: 8px;
   padding: 8px 16px;
-  font-size: 13px;
+  font-size: var(--ds-text-sm);
   font-weight: 600;
   line-height: 18px;
-  border-radius: 6px;
+  border-radius: var(--ds-radius-button);
   border: none;
   background: var(--up-primary);
   color: var(--up-on-primary);
@@ -292,7 +292,7 @@
 
 .users-page__table th {
   padding: 12px 16px;
-  font-size: 12px;
+  font-size: var(--ds-text-sm);
   font-weight: 600;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -314,7 +314,7 @@
 
 .users-page__table td {
   padding: 12px 16px;
-  font-size: 13px;
+  font-size: var(--ds-text-sm);
   line-height: 18px;
   color: var(--up-on-surface-variant);
   vertical-align: middle;
@@ -333,7 +333,7 @@
   border-radius: 9999px;
   background: #eae7e9;
   color: var(--up-on-surface-variant);
-  font-size: 11px;
+  font-size: var(--ds-text-sm);
   font-weight: 500;
   display: flex;
   align-items: center;
@@ -350,7 +350,7 @@
 }
 
 .users-page__user-email {
-  font-size: 12px;
+  font-size: var(--ds-text-sm);
   color: var(--up-outline);
   white-space: nowrap;
   overflow: hidden;
@@ -362,7 +362,7 @@
   align-items: center;
   padding: 2px 8px;
   border-radius: 9999px;
-  font-size: 11px;
+  font-size: var(--ds-text-sm);
   font-weight: 600;
   border: 1px solid color-mix(in srgb, var(--up-outline-variant) 30%, transparent);
 }
@@ -396,7 +396,7 @@
 .users-page__role-chip {
   padding: 4px 8px;
   border-radius: 4px;
-  font-size: 11px;
+  font-size: var(--ds-text-sm);
   line-height: 1.2;
   color: var(--up-on-surface-variant);
   background: var(--up-surface-container-low);
@@ -405,7 +405,7 @@
 
 .users-page__phone-empty {
   font-style: italic;
-  font-size: 12px;
+  font-size: var(--ds-text-sm);
   color: var(--up-outline);
 }
 
@@ -427,12 +427,12 @@
   border: none;
   background: transparent;
   color: var(--up-outline);
-  border-radius: 4px;
+  border-radius: var(--ds-radius-button);
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 14px;
+  font-size: var(--ds-text-base);
   transition:
     color 0.15s,
     background 0.15s;
@@ -465,7 +465,7 @@
 }
 
 .users-page__footer-meta {
-  font-size: 12px;
+  font-size: var(--ds-text-sm);
   font-weight: 600;
   color: var(--up-on-surface-variant);
 }
@@ -489,7 +489,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 4px;
+  border-radius: var(--ds-radius-button);
   border: 1px solid var(--up-outline-variant);
   background: transparent;
   color: var(--up-on-surface-variant);
@@ -510,7 +510,7 @@
   padding: 48px 16px;
   text-align: center;
   color: var(--up-on-surface-variant);
-  font-size: 14px;
+  font-size: var(--ds-text-base);
 }
 
 .users-page__loading .ant-spin {
@@ -526,7 +526,7 @@
 
 .users-page__code-value {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 13px;
+  font-size: var(--ds-text-sm);
   font-weight: 500;
   color: var(--up-on-surface);
   background: var(--up-surface-container-low);
@@ -582,7 +582,7 @@
 }
 
 .users-page__usage-label {
-  font-size: 12px;
+  font-size: var(--ds-text-sm);
   font-variant-numeric: tabular-nums;
   color: var(--up-outline);
   flex-shrink: 0;
