@@ -26,6 +26,9 @@
   --ds-secondary-container: var(--ds-light);
   --ds-sidebar-width: 260px;
   --ds-sidebar-active-bg: var(--ds-light);
+  /* Sidebar: the tertiary blue at 10% on white. */
+  --ds-sidebar-bg: #edf8fe;
+  --ds-sidebar-border: #d6ecfa;
   --ds-header-height: 72px;
   --ds-radius-sm: 4px;
   --ds-radius-md: 8px;
@@ -37,7 +40,8 @@
    * Type scale: 16px x 1.2^n (minor third), rounded. Every font size in the
    * app should be one of these steps.
    */
-  --ds-text-sm: 13px; /* n = -1: labels, captions, hints */
+  --ds-text-xs: 11px; /* n = -2: sidebar section headings only */
+  --ds-text-sm: 13px; /* n = -1: labels, captions, hints, sidebar links */
   --ds-text-base: 16px; /* n = 0: body, menus, tables */
   --ds-text-lg: 19px; /* n = 1: section titles */
   --ds-text-xl: 23px; /* n = 2: page titles */
@@ -188,9 +192,10 @@ body {
 }
 
 /* Dashboard shell (see DESIGN.md: Navigation Sidebar) */
-.ds-sidebar {
-  background: var(--ds-surface-container-lowest) !important;
-  border-right: 1px solid var(--ds-border) !important;
+.ds-sidebar,
+.ds-sidebar-drawer .ant-drawer-content {
+  background: var(--ds-sidebar-bg) !important;
+  border-right: 1px solid var(--ds-sidebar-border) !important;
 }
 
 .ds-sidebar .ant-layout-sider-children,
@@ -213,7 +218,7 @@ body {
   height: var(--ds-header-height);
   padding: 0 20px;
   flex-shrink: 0;
-  border-bottom: 1px solid var(--ds-border);
+  border-bottom: 1px solid var(--ds-sidebar-border);
   color: var(--ds-primary);
   text-decoration: none;
 }
@@ -280,32 +285,44 @@ body {
   border-right: none !important;
 }
 
-/* Group labels: label-md, sentence case. */
+/* Section headings: small and quiet, sentence case (type step -2). */
 .ds-sidebar-menu .ant-menu-item-group-title {
-  padding: 16px 24px 4px !important;
-  font-size: var(--ds-text-sm);
-  font-weight: 700;
-  line-height: 18px;
-  letter-spacing: 0.05em;
+  padding: 18px 24px 6px !important;
+  font-size: var(--ds-text-xs);
+  font-weight: 400;
+  line-height: 16px;
   color: var(--ds-on-surface-variant);
 }
 
-.ds-sidebar-menu .ant-menu-item {
+/* Links and group titles: one step below body text. */
+.ds-sidebar-menu .ant-menu-item,
+.ds-sidebar-menu .ant-menu-submenu-title {
   position: relative;
   margin-inline: 12px !important;
   width: calc(100% - 24px) !important;
-  border-radius: var(--ds-radius-sm);
-  font-size: var(--ds-text-base);
+  border-radius: var(--ds-radius-button);
+  font-size: var(--ds-text-sm);
+  font-weight: 600;
+  color: var(--ds-on-surface);
 }
 
-.ds-sidebar-menu .ant-menu-item .ant-menu-item-icon {
+.ds-sidebar-menu .ant-menu-item .ant-menu-item-icon,
+.ds-sidebar-menu .ant-menu-submenu-title .ant-menu-item-icon {
   font-size: 16px;
 }
 
-.ds-sidebar-menu.ant-menu .ant-menu-item.ant-menu-item-selected {
-  font-weight: 600;
-  /* Let the active bar sit outside the item, flush with the sidebar edge. */
-  overflow: visible;
+/* Links inside an expanded group: lighter, so the group title leads. */
+.ds-sidebar-menu .ant-menu-sub .ant-menu-item {
+  font-weight: 400;
+  color: var(--ds-on-surface-variant);
+}
+
+/* Current page: brand blue and bold (no fill, like the reference). The group
+   holding it turns blue too, so it is findable when collapsed. */
+.ds-sidebar-menu.ant-menu .ant-menu-item.ant-menu-item-selected,
+.ds-sidebar-menu.ant-menu .ant-menu-submenu-selected > .ant-menu-submenu-title {
+  color: var(--ds-primary);
+  font-weight: 700;
 }
 
 .ds-sidebar-menu .ant-menu-title-content {
@@ -313,33 +330,26 @@ body {
   text-overflow: ellipsis;
 }
 
-/* Active marker: 3px navy bar flush with the sidebar's leading edge. */
-.ds-sidebar-menu .ant-menu-item-selected::before {
-  content: "";
-  position: absolute;
-  left: -12px;
-  top: 6px;
-  bottom: 6px;
-  width: 3px;
-  border-radius: 0 2px 2px 0;
-  background: var(--ds-primary);
+.ds-sidebar-menu .ant-menu-submenu-arrow {
+  color: var(--ds-on-surface-variant);
 }
 
-.ds-sidebar-menu.ant-menu-inline-collapsed .ant-menu-item {
+.ds-sidebar-menu.ant-menu-inline-collapsed .ant-menu-item,
+.ds-sidebar-menu.ant-menu-inline-collapsed .ant-menu-submenu-title {
   margin-inline: 12px !important;
   width: calc(100% - 24px) !important;
-  padding-inline: calc(50% - 8px) !important;
+  padding-inline: calc(50% - 9px) !important;
 }
 
 .ds-sidebar-menu .ant-menu-item-divider {
   margin: 8px 16px !important;
-  border-color: var(--ds-border) !important;
+  border-color: var(--ds-sidebar-border) !important;
 }
 
 .ds-sidebar-footer {
   flex-shrink: 0;
   padding: 8px 12px 12px;
-  border-top: 1px solid var(--ds-border);
+  border-top: 1px solid var(--ds-sidebar-border);
 }
 
 .ds-collapse-btn.ant-btn {
