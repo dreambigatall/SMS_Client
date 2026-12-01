@@ -86,3 +86,35 @@ export function sebJsHeaders(): Record<string, string> {
   }
   return headers;
 }
+
+// ---- per-attempt SEB pass
+//
+// The key hashes above belong to one page URL and can go stale when the app
+// changes pages without a reload. After a request passes the server's real
+// SEB check, the server returns a signed pass for that attempt; we keep it in
+// this browser tab and send it with the attempt's later requests.
+
+const ATTEMPT_PASS_PREFIX = "seb-attempt-pass:";
+const ATTEMPT_URL = /\/student\/exam-attempts\/([0-9a-f-]{36})(?:[/?]|$)/i;
+
+export function rememberSebAttemptPass(attemptId: string, pass?: string) {
+  if (!pass || typeof window === "undefined") return;
+  try {
+    window.sessionStorage.setItem(ATTEMPT_PASS_PREFIX + attemptId, pass);
+  } catch {
+    // Storage unavailable: requests fall back to the key hashes.
+  }
+}
+
+/** X-SEB-Attempt-Token for requests about an attempt we hold a pass for. */
+export function sebAttemptHeaders(url: string | undefined): Record<string, string> {
+  if (!url || typeof window === "undefined") return {};
+  const attemptId = ATTEMPT_URL.exec(url)?.[1];
+  if (!attemptId) return {};
+  try {
+    const pass = window.sessionStorage.getItem(ATTEMPT_PASS_PREFIX + attemptId);
+    return pass ? { "X-SEB-Attempt-Token": pass } : {};
+  } catch {
+    return {};
+  }
+}

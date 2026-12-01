@@ -1,4 +1,5 @@
 import { queryOptions } from "@tanstack/react-query";
+import { rememberSebAttemptPass } from "@/lib/seb";
 import { api } from "../lib/api-client";
 import type {
   AttemptDetail,
@@ -107,6 +108,7 @@ export const studentAttemptQueryOptions = (attemptId: string) =>
       const { data } = await api.get<StudentAttemptView>(
         `/student/exam-attempts/${attemptId}`,
       );
+      rememberSebAttemptPass(attemptId, data.sebSessionToken);
       return data;
     },
     // The runner owns its local answer state; don't clobber it on refocus.

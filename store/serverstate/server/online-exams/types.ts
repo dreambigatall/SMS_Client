@@ -167,6 +167,8 @@ export type StudentAttemptQuestion = {
 };
 
 export type StudentAttemptView = {
+  /** Per-attempt Safe Exam Browser pass (only for SEB exams, in progress). */
+  sebSessionToken?: string;
   attempt: {
     id: string;
     attemptNumber: number;

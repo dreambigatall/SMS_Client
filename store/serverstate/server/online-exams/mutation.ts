@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { rememberSebAttemptPass } from "@/lib/seb";
 import { api } from "../lib/api-client";
 import { onlineExamKeys } from "./queries";
 import type {
@@ -145,6 +146,7 @@ export function useStartAttempt() {
       const { data } = await api.post<StudentAttemptView>(
         `/student/online-exams/${examId}/attempts`,
       );
+      rememberSebAttemptPass(data.attempt.id, data.sebSessionToken);
       return data;
     },
     onSuccess: (data) => {
