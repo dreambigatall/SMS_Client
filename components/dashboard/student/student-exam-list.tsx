@@ -42,6 +42,19 @@ export function attemptPath(attemptId: string) {
     : `/dashboard/student/exams/attempt/${attemptId}`;
 }
 
+/**
+ * Opens an attempt. Inside SEB this is a full page load, so SEB computes its
+ * key hashes for the exam page itself instead of the page we came from.
+ */
+function useOpenAttempt() {
+  const router = useRouter();
+  return (attemptId: string) => {
+    const path = attemptPath(attemptId);
+    if (isInSeb()) window.location.assign(path);
+    else router.push(path);
+  };
+}
+
 function ExamCard({
   exam,
   onStart,
@@ -53,7 +66,7 @@ function ExamCard({
   onNeedsSeb: (exam: StudentExamListItem) => void;
   highlighted?: boolean;
 }) {
-  const router = useRouter();
+  const openAttempt = useOpenAttempt();
   const tag = AVAILABILITY[exam.availability];
   const last = exam.lastAttempt;
   const finished = last && last.status !== "IN_PROGRESS";
@@ -78,7 +91,7 @@ function ExamCard({
         ) : exam.inProgressAttemptId ? (
           <Button
             type="primary"
-            onClick={() => router.push(attemptPath(exam.inProgressAttemptId!))}
+            onClick={() => openAttempt(exam.inProgressAttemptId!)}
           >
             Resume
           </Button>
@@ -87,7 +100,7 @@ function ExamCard({
             {exam.attemptsUsed ? "Try again" : "Start"}
           </Button>
         ) : finished ? (
-          <Button onClick={() => router.push(attemptPath(last.id))}>
+          <Button onClick={() => openAttempt(last.id)}>
             View result
           </Button>
         ) : null
@@ -128,7 +141,7 @@ export function StudentExamList({
   highlightExamId?: string;
 }) {
   const { message } = App.useApp();
-  const router = useRouter();
+  const openAttempt = useOpenAttempt();
   const examsQuery = useQuery(studentExamsQueryOptions());
   const startAttempt = useStartAttempt();
   const [confirming, setConfirming] = useState<StudentExamListItem | null>(
@@ -187,7 +200,7 @@ export function StudentExamList({
           try {
             const view = await startAttempt.mutateAsync(confirming.id);
             setConfirming(null);
-            router.push(attemptPath(view.attempt.id));
+            openAttempt(view.attempt.id);
           } catch (e) {
             message.error(getApiErrorMessage(e, "Could not start the exam."));
           }
