@@ -91,10 +91,10 @@ export default function DashboardSettingsPage() {
 
       <Card
         variant="outlined"
-        className="border-teal-900/10 bg-white/90 shadow-md shadow-teal-900/5"
+        className="border-brand/10 bg-white/90 shadow-md shadow-brand/5"
         title={
           <span className="flex items-center gap-2 font-semibold">
-            <IdcardOutlined className="text-teal-700" />
+            <IdcardOutlined className="text-brand" />
             Session
           </span>
         }
@@ -107,7 +107,7 @@ export default function DashboardSettingsPage() {
             </Typography.Text>
           </div>
           <Typography.Paragraph className="!mb-0 flex items-start gap-2 text-neutral-600">
-            <MailOutlined className="mt-0.5 text-teal-700" />
+            <MailOutlined className="mt-0.5 text-brand" />
             <span>{user?.email}</span>
           </Typography.Paragraph>
         </Space>
@@ -115,10 +115,10 @@ export default function DashboardSettingsPage() {
 
       <Card
         variant="outlined"
-        className="mt-6 border-teal-900/10 bg-white/90 shadow-md shadow-teal-900/5"
+        className="mt-6 border-brand/10 bg-white/90 shadow-md shadow-brand/5"
         title={
           <span className="flex items-center gap-2 font-semibold">
-            <NumberOutlined className="text-teal-700" />
+            <NumberOutlined className="text-brand" />
             Admission number settings
           </span>
         }

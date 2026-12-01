@@ -199,7 +199,7 @@ export function OnlineExamEditor({ examId }: { examId: string }) {
     <div>
       <Link
         href="/dashboard/academics/online-exams"
-        className="mb-3 inline-flex items-center gap-1 text-sm text-teal-700"
+        className="mb-3 inline-flex items-center gap-1 text-sm text-brand"
       >
         <ArrowLeftOutlined /> All online exams
       </Link>

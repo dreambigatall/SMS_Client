@@ -14,7 +14,7 @@
 
 .directory-table .ant-table {
   background: transparent;
-  font-size: 13px;
+  font-size: var(--ds-text-sm);
   line-height: 18px;
 }
 
@@ -63,7 +63,7 @@
 
 .directory-table .ant-empty-description {
   color: var(--dt-on-surface-variant);
-  font-size: 14px;
+  font-size: var(--ds-text-base);
 }
 
 .directory-table .ant-table-pagination {

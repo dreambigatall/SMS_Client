@@ -263,7 +263,7 @@ export default function ReportCardsPage() {
 
       <Card
         variant="outlined"
-        className="mb-4 border-teal-900/10 bg-white/90 shadow-sm shadow-teal-900/5"
+        className="mb-4 border-brand/10 bg-white/90 shadow-sm shadow-brand/5"
       >
         <div className="grid gap-3 md:grid-cols-3">
           <Select
@@ -322,7 +322,7 @@ export default function ReportCardsPage() {
         <Card
           variant="outlined"
           title="Bulk publish by section"
-          className="mb-4 border-teal-900/10 bg-white/90 shadow-sm shadow-teal-900/5"
+          className="mb-4 border-brand/10 bg-white/90 shadow-sm shadow-brand/5"
         >
           <Typography.Paragraph type="secondary" className="!mb-3">
             Publish complete report cards for every enrolled student in a
@@ -399,7 +399,7 @@ export default function ReportCardsPage() {
       ) : null}
 
       <div className="mb-4 grid gap-3 md:grid-cols-4">
-        <Card variant="outlined" className="border-teal-900/10">
+        <Card variant="outlined" className="border-brand/10">
           <Statistic
             title="Average"
             value={numberValue(activeReport?.summary.averageScore)}
@@ -407,17 +407,17 @@ export default function ReportCardsPage() {
             suffix="%"
           />
         </Card>
-        <Card variant="outlined" className="border-teal-900/10">
+        <Card variant="outlined" className="border-brand/10">
           <Statistic
             title="Complete subjects"
             value={activeReport?.summary.completeSubjectCount ?? 0}
             suffix={`/ ${activeReport?.summary.subjectCount ?? 0}`}
           />
         </Card>
-        <Card variant="outlined" className="border-teal-900/10">
+        <Card variant="outlined" className="border-brand/10">
           <Statistic title="Attendance records" value={attendanceCount} />
         </Card>
-        <Card variant="outlined" className="border-teal-900/10">
+        <Card variant="outlined" className="border-brand/10">
           <Statistic
             title="Status"
             value={activeReport?.summary.isComplete ? "Complete" : "Draft"}
@@ -437,7 +437,7 @@ export default function ReportCardsPage() {
       {activeReport ? (
         <Card
           variant="outlined"
-          className="mb-4 border-teal-900/10 bg-white/90 shadow-sm shadow-teal-900/5"
+          className="mb-4 border-brand/10 bg-white/90 shadow-sm shadow-brand/5"
         >
           <Space wrap size="large">
             <div>
@@ -483,7 +483,7 @@ export default function ReportCardsPage() {
 
       <Card
         variant="outlined"
-        className="overflow-hidden border-teal-900/10 bg-white/90 shadow-md shadow-teal-900/5"
+        className="overflow-hidden border-brand/10 bg-white/90 shadow-md shadow-brand/5"
         styles={{ body: { padding: 0 } }}
       >
         <Table<ReportCardSubjectPreview>

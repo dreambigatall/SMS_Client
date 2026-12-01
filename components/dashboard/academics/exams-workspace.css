@@ -8,9 +8,9 @@
   --ex-on-surface: #1b1b1d;
   --ex-on-surface-variant: #45474c;
   --ex-outline-variant: #c5c6cd;
-  --ex-primary: #091426;
+  --ex-primary: var(--ds-primary);
   --ex-on-primary: #ffffff;
-  --ex-secondary-container: #d2e1fa;
+  --ex-secondary-container: var(--ds-light);
   --ex-on-secondary-container: #556379;
   --ex-secondary: #515f74;
   --ex-error: #ba1a1a;
@@ -36,7 +36,7 @@
 
 .exams-page__title {
   margin: 0 0 4px;
-  font-size: 24px;
+  font-size: var(--ds-text-xl);
   font-weight: 600;
   line-height: 32px;
   color: var(--ex-primary);
@@ -45,7 +45,7 @@
 .exams-page__subtitle {
   margin: 0;
   max-width: 42rem;
-  font-size: 14px;
+  font-size: var(--ds-text-base);
   line-height: 20px;
   color: var(--ex-on-surface-variant);
 }
@@ -62,10 +62,10 @@
   gap: 8px;
   height: 38px;
   padding: 0 16px;
-  font-size: 14px;
+  font-size: var(--ds-text-base);
   font-weight: 600;
   line-height: 20px;
-  border-radius: 4px;
+  border-radius: var(--ds-radius-button);
   border: 1px solid var(--ex-outline-variant);
   background: var(--ex-surface-container-lowest);
   color: var(--ex-on-surface);
@@ -96,7 +96,7 @@
 .exams-page__btn--sm {
   height: 34px;
   padding: 0 12px;
-  font-size: 13px;
+  font-size: var(--ds-text-sm);
   font-weight: 500;
 }
 
@@ -154,7 +154,7 @@
 }
 
 .exams-page__label {
-  font-size: 12px;
+  font-size: var(--ds-text-sm);
   font-weight: 600;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -169,7 +169,7 @@
 }
 
 .exams-page__select.ant-select .ant-select-selection-item {
-  font-size: 13px;
+  font-size: var(--ds-text-sm);
   line-height: 36px !important;
   color: var(--ex-on-surface) !important;
 }
@@ -203,7 +203,7 @@
   border-radius: 9999px;
   border: 1px solid var(--ex-outline-variant);
   background: var(--ex-surface-container-high);
-  font-size: 12px;
+  font-size: var(--ds-text-sm);
   font-weight: 600;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -233,7 +233,7 @@
 }
 
 .exams-page__stat-label {
-  font-size: 12px;
+  font-size: var(--ds-text-sm);
   font-weight: 600;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -241,7 +241,7 @@
 }
 
 .exams-page__stat-value {
-  font-size: 20px;
+  font-size: var(--ds-text-xl);
   font-weight: 600;
   line-height: 28px;
   color: var(--ex-primary);
@@ -249,7 +249,7 @@
 }
 
 .exams-page__stat-suffix {
-  font-size: 13px;
+  font-size: var(--ds-text-sm);
   font-weight: 400;
   color: var(--ex-on-surface-variant);
 }
@@ -262,7 +262,7 @@
   border-radius: 4px;
   border: 1px solid var(--ex-secondary-container);
   background: color-mix(in srgb, var(--ex-secondary-container) 50%, transparent);
-  font-size: 13px;
+  font-size: var(--ds-text-sm);
   line-height: 18px;
   color: var(--ex-on-surface);
 }
@@ -292,7 +292,7 @@
 
 .exams-page__panel-title {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--ds-text-base);
   font-weight: 700;
   color: var(--ex-primary);
 }
@@ -314,7 +314,7 @@
 
 .exams-page__table th {
   padding: 12px 16px;
-  font-size: 12px;
+  font-size: var(--ds-text-sm);
   font-weight: 600;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -333,7 +333,7 @@
 .exams-page__table td {
   padding: 12px 16px;
   vertical-align: middle;
-  font-size: 13px;
+  font-size: var(--ds-text-sm);
 }
 
 .exams-page__student {
@@ -351,7 +351,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 11px;
+  font-size: var(--ds-text-sm);
   font-weight: 700;
   text-transform: uppercase;
   flex-shrink: 0;
@@ -371,7 +371,7 @@
 .exams-page__score-input.ant-input-number .ant-input-number-input {
   text-align: right;
   font-variant-numeric: tabular-nums;
-  font-size: 13px;
+  font-size: var(--ds-text-sm);
 }
 
 .exams-page__score-input.ant-input-number-disabled {
@@ -401,7 +401,7 @@
 }
 
 .exams-page__result-max {
-  font-size: 11px;
+  font-size: var(--ds-text-sm);
   opacity: 0.7;
 }
 
@@ -412,7 +412,7 @@
   padding: 12px 16px;
   border-top: 1px solid var(--ex-outline-variant);
   background: var(--ex-surface-container-lowest);
-  font-size: 13px;
+  font-size: var(--ds-text-sm);
   color: var(--ex-on-surface-variant);
 }
 
@@ -421,13 +421,13 @@
   padding: 48px 16px;
   text-align: center;
   color: var(--ex-on-surface-variant);
-  font-size: 14px;
+  font-size: var(--ds-text-base);
 }
 
 .exams-page__alert {
   padding: 12px 16px;
   border-radius: 4px;
-  font-size: 13px;
+  font-size: var(--ds-text-sm);
   background: #fef2f2;
   color: #991b1b;
   border: 1px solid #fecaca;

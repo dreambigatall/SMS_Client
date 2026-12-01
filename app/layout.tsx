@@ -1,12 +1,18 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+import { Carlito } from "next/font/google";
 import { Providers } from "./providers";
 import "./globals.css";
 
-const inter = Inter({
+// Calibri is a Microsoft font we can't serve; most Windows/Office machines
+// have it. Carlito (same metrics) fills in elsewhere and is only downloaded
+// when Calibri is missing.
+const carlito = Carlito({
   subsets: ["latin"],
-  variable: "--font-inter",
+  weight: ["400", "700"],
+  style: ["normal", "italic"],
+  variable: "--font-carlito",
   display: "swap",
+  preload: false,
 });
 
 export const metadata: Metadata = {
@@ -23,7 +29,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${inter.variable} h-full antialiased`}
+      className={`${carlito.variable} h-full antialiased`}
       suppressHydrationWarning
     >
       <head>

@@ -75,7 +75,7 @@ export function ParentHomeWorkspace() {
         </Card>
       ) : (
         <>
-          <Card className="mb-4 border-teal-200/70 bg-white/90">
+          <Card className="mb-4 border-brand-light/70 bg-white/90">
             <Typography.Title level={4} style={{ marginTop: 0 }}>
               {childDisplayName(selectedChild)}
             </Typography.Title>
@@ -99,7 +99,7 @@ export function ParentHomeWorkspace() {
                   {(overview?.unreadAlertCount ?? 0) > 0 ? (
                     <Link
                       href="/dashboard/parent/alerts"
-                      className="mt-2 inline-block text-teal-700"
+                      className="mt-2 inline-block text-brand"
                     >
                       View alerts
                     </Link>
@@ -113,7 +113,7 @@ export function ParentHomeWorkspace() {
                   <Statistic
                     title="Present (last 30 days)"
                     value={overview?.monthAttendance?.totals.PRESENT ?? 0}
-                    prefix={<CalendarOutlined className="text-teal-600" />}
+                    prefix={<CalendarOutlined className="text-brand" />}
                   />
                   <Typography.Text type="secondary" className="text-xs">
                     Absent: {overview?.monthAttendance?.totals.ABSENT ?? 0}
@@ -131,7 +131,7 @@ export function ParentHomeWorkspace() {
                         ? Number(overview.latestReportCard.averageScore)
                         : "—"
                     }
-                    prefix={<FileTextOutlined className="text-teal-600" />}
+                    prefix={<FileTextOutlined className="text-brand" />}
                   />
                   {overview?.latestReportCard ? (
                     <Typography.Text type="secondary" className="text-xs">
@@ -162,7 +162,7 @@ export function ParentHomeWorkspace() {
                 <Link href="/dashboard/parent/alerts">
                   <Card
                     hoverable
-                    className="h-full border-teal-200/70"
+                    className="h-full border-brand-light/70"
                     title={
                       <span>
                         <BellOutlined className="mr-2 text-orange-500" />
@@ -186,10 +186,10 @@ export function ParentHomeWorkspace() {
                 <Link href="/dashboard/parent/attendance">
                   <Card
                     hoverable
-                    className="h-full border-teal-200/70"
+                    className="h-full border-brand-light/70"
                     title={
                       <span>
-                        <CalendarOutlined className="mr-2 text-teal-600" />
+                        <CalendarOutlined className="mr-2 text-brand" />
                         Attendance
                       </span>
                     }
@@ -204,10 +204,10 @@ export function ParentHomeWorkspace() {
                 <Link href="/dashboard/parent/report-cards">
                   <Card
                     hoverable
-                    className="h-full border-teal-200/70"
+                    className="h-full border-brand-light/70"
                     title={
                       <span>
-                        <FileTextOutlined className="mr-2 text-teal-600" />
+                        <FileTextOutlined className="mr-2 text-brand" />
                         Report cards
                       </span>
                     }

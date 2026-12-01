@@ -386,7 +386,7 @@ export default function ResultRulesPage() {
         <Card
           title="Grading scales"
           variant="outlined"
-          className="border-teal-900/10 bg-white/90 shadow-sm shadow-teal-900/5"
+          className="border-brand/10 bg-white/90 shadow-sm shadow-brand/5"
         >
           <Table<GradingScale>
             rowKey="id"
@@ -478,7 +478,7 @@ export default function ResultRulesPage() {
         <Card
           title="Result formulas"
           variant="outlined"
-          className="border-teal-900/10 bg-white/90 shadow-sm shadow-teal-900/5"
+          className="border-brand/10 bg-white/90 shadow-sm shadow-brand/5"
         >
           <Table<ResultFormula>
             rowKey="id"

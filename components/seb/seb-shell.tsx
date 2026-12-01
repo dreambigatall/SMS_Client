@@ -64,7 +64,7 @@ export function SebShell({ children }: { children: ReactNode }) {
     <div className="min-h-screen bg-neutral-50">
       <header className="flex h-14 items-center justify-between border-b bg-white px-6">
         <Typography.Text strong>
-          <SafetyCertificateOutlined className="text-teal-700" /> {BRAND_NAME}{" "}
+          <SafetyCertificateOutlined className="text-brand" /> {BRAND_NAME}{" "}
           exam
         </Typography.Text>
         <div className="flex items-center gap-3">

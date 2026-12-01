@@ -61,7 +61,7 @@ export default function DashboardApprovalsPage() {
       ) : rows.length === 0 ? (
         <Card
           variant="outlined"
-          className="border-teal-900/10 bg-white/90 shadow-md shadow-teal-900/5"
+          className="border-brand/10 bg-white/90 shadow-md shadow-brand/5"
         >
           <Empty
             image={Empty.PRESENTED_IMAGE_SIMPLE}
@@ -75,11 +75,11 @@ export default function DashboardApprovalsPage() {
               key={u.id}
               variant="outlined"
               size="small"
-              className="border-teal-900/10 bg-white/90 shadow-sm shadow-teal-900/5 transition-shadow hover:shadow-md"
+              className="border-brand/10 bg-white/90 shadow-sm shadow-brand/5 transition-shadow hover:shadow-md"
             >
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <Space size="middle">
-                  <Avatar size={52} className="bg-teal-600 text-base shadow-md">
+                  <Avatar size={52} className="bg-brand text-base shadow-md">
                     {(u.firstName?.[0] ?? "?") + (u.lastName?.[0] ?? "")}
                   </Avatar>
                   <div>
