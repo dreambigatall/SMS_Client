@@ -4,6 +4,7 @@ import { AntdRegistry } from "@ant-design/nextjs-registry";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 import { antdTheme } from "@/lib/theme";
+import { AppOverlays } from "@/components/ui/overlays";
 import { App, ConfigProvider } from "antd";
 import { AxiosError } from "axios";
 import { useState, type ReactNode } from "react";
@@ -32,6 +33,7 @@ export function Providers({ children }: { children: ReactNode }) {
         <ConfigProvider theme={antdTheme}>
           <App>
             {children}
+            <AppOverlays />
             {process.env.NODE_ENV === "development" ? (
               <ReactQueryDevtools initialIsOpen={false} />
             ) : null}

@@ -1,0 +1,300 @@
+/*
+  SchoolHub look for ui-sdk components. ui-sdk's web.css gives the base (in a layer);
+  these rules sit outside any layer, so they win wherever they say something different.
+  Style by data-slot and state attributes (data-variant, data-size, data-checked…).
+  Sizes come from design/tokens.css: never write a raw font size here.
+*/
+
+/* Fields share the medium control height, so a field and a medium button line up. */
+:is([data-slot='input'], [data-slot='select-trigger'], [data-slot='password-input']) {
+  height: var(--control-md);
+  border-width: 1.5px;
+  border-radius: var(--corner);
+  font-size: var(--type-base);
+}
+
+:is([data-slot='input'], [data-slot='select-trigger']) {
+  padding-inline: var(--space-3);
+}
+
+/* A number input is three bordered parts side by side; the group itself has no edge. */
+[data-slot='number-input-group'] > * {
+  height: var(--control-md);
+  border-width: 1.5px;
+  font-size: var(--type-base);
+}
+
+[data-slot='textarea'] {
+  border-width: 1.5px;
+  border-radius: var(--corner);
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--type-base);
+}
+
+/* Bare controls in a Form.Item fill its width, like the text input beside them. */
+.ui-fill {
+  width: 100%;
+
+  & [data-slot='number-input-control'] {
+    flex: 1;
+    width: auto;
+    min-width: 0;
+  }
+}
+
+/* Inside an Ant Design Form.Item, the item marks a failed rule with aria-invalid. */
+:is([data-slot='input'], [data-slot='textarea'], [data-slot='select-trigger'], [data-slot='password-input'])[aria-invalid='true'] {
+  border-color: var(--error);
+}
+
+/*
+  Buttons are pills. Three sizes on the scale: sm, md (default), lg.
+  Height and text step together; side padding is half the height.
+  Variants: secondary (default), primary (data-variant="solid"), quiet, danger (destructive).
+*/
+:is(
+    [data-slot='button'],
+    [data-slot='dialog-trigger'],
+    [data-slot='dialog-close'],
+    [data-slot='alert-dialog-trigger'],
+    [data-slot='alert-dialog-close'],
+    [data-slot='popover-trigger'],
+    [data-slot='popover-close']
+  ) {
+  --button-height: var(--control-md);
+  height: var(--button-height);
+  padding-inline: calc(var(--button-height) / 2);
+  font-size: var(--type-base);
+  font-weight: 700;
+  border-color: var(--line-strong);
+  border-radius: var(--corner-pill);
+
+  & > svg {
+    width: 1.2em;
+    height: 1.2em;
+    margin-inline-end: 0.4em;
+  }
+
+  &[data-size='sm'] {
+    --button-height: var(--control-sm);
+    font-size: var(--type-sm);
+  }
+
+  &[data-size='lg'] {
+    --button-height: var(--control-lg);
+    font-size: var(--type-lg);
+  }
+
+  /* A Button rendered as a link (render={<Link />}): keep button colours, not link colours. */
+  &:is(a) {
+    color: var(--text);
+    text-decoration: none;
+  }
+
+  &[data-variant='solid'] {
+    border-color: var(--primary);
+
+    &:is(a) {
+      color: var(--white);
+    }
+
+    &:hover:not([data-disabled]) {
+      background: var(--primary-strong);
+      border-color: var(--primary-strong);
+    }
+
+    &:active:not([data-disabled]) {
+      background: var(--primary-pressed);
+    }
+  }
+
+  &[data-variant='quiet'] {
+    border-color: transparent;
+    background: transparent;
+    color: var(--primary);
+
+    &:hover:not([data-disabled]) {
+      background: var(--subtle);
+    }
+  }
+
+  &[data-pending] {
+    cursor: progress;
+  }
+}
+
+/* Fields: label above, hint and error below. */
+[data-slot='field'] {
+  gap: 6px;
+}
+
+[data-slot='field-label'] {
+  font-size: var(--type-sm);
+  font-weight: 700;
+}
+
+:is([data-slot='field-description'], [data-slot='field-error']) {
+  font-size: var(--type-sm);
+}
+
+[data-slot='field-error'] {
+  font-weight: 600;
+}
+
+/* Choices that sit beside their text: checkbox and switch. */
+.ui-choice {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+[data-slot='checkbox'] {
+  border-radius: var(--corner-sm);
+}
+
+/* Tabs: brand underline on the open tab. */
+[data-slot='tabs-tab'] {
+  height: var(--control-md);
+  font-size: var(--type-base);
+  font-weight: 600;
+
+  &[data-selected] {
+    border-color: var(--primary);
+    color: var(--primary-strong);
+  }
+}
+
+/* Dialogs */
+:is([data-slot='dialog-content'], [data-slot='alert-dialog-content']) {
+  border-radius: var(--corner-lg);
+  box-shadow: var(--elevation-pop);
+}
+
+:is([data-slot='dialog-title'], [data-slot='alert-dialog-title']) {
+  margin: 0;
+  font-family: var(--display);
+  font-size: var(--type-xl);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+:is([data-slot='dialog-description'], [data-slot='alert-dialog-description']) {
+  color: var(--muted);
+}
+
+/* The confirm() question (components/ui/overlays.tsx). */
+.ui-confirm {
+  display: grid;
+  gap: var(--space-3);
+  width: min(28rem, 100% - 2rem);
+  padding: var(--space-5);
+}
+
+.ui-confirm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+/* Popovers and popup lists: a white panel with an edge. */
+[data-slot='popover-content'] {
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: var(--corner-lg);
+  box-shadow: var(--elevation-pop);
+}
+
+[data-slot='select-content'] {
+  border-radius: var(--corner);
+  box-shadow: var(--elevation-card);
+}
+
+[data-slot='select-item'] {
+  min-height: var(--control-sm);
+  border-radius: var(--corner-sm);
+}
+
+/* Toasts: the type shows as a coloured edge and title. */
+[data-slot='toast'] {
+  border-radius: var(--corner-lg);
+  box-shadow: var(--elevation-pop);
+
+  &[data-type='success'] {
+    border-inline-start: 4px solid var(--success);
+  }
+
+  &[data-type='error'] {
+    border-inline-start: 4px solid var(--error);
+  }
+
+  &[data-type='warning'] {
+    border-inline-start: 4px solid var(--warning);
+  }
+
+  &[data-type='info'] {
+    border-inline-start: 4px solid var(--primary);
+  }
+}
+
+/* Badge: a short label in a pill. Not interactive, so not a ui-sdk part. */
+.ui-badge {
+  --badge-text: var(--text);
+  --badge-fill: #eef1f4;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 24px;
+  padding: 2px 10px;
+  color: var(--badge-text);
+  font-size: var(--type-sm);
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
+  background: var(--badge-fill);
+  border-radius: var(--corner-pill);
+}
+
+/* Notice: a message box with a coloured edge. */
+.ui-notice {
+  --notice-text: var(--info);
+  --notice-fill: var(--info-pale);
+  padding: var(--space-3) var(--space-4);
+  color: var(--notice-text);
+  font-weight: 600;
+  background: var(--notice-fill);
+  border-inline-start: 4px solid currentColor;
+  border-radius: var(--corner);
+}
+
+/* Tones shared by badges and notices. */
+:is(.ui-badge, .ui-notice) {
+  &[data-tone='info'] {
+    --badge-text: var(--info);
+    --badge-fill: var(--info-pale);
+  }
+
+  &[data-tone='success'] {
+    --badge-text: var(--success);
+    --badge-fill: var(--success-pale);
+    --notice-text: var(--success);
+    --notice-fill: var(--success-pale);
+  }
+
+  &[data-tone='warning'] {
+    --badge-text: var(--warning);
+    --badge-fill: var(--warning-pale);
+    --notice-text: var(--warning);
+    --notice-fill: var(--warning-pale);
+  }
+
+  &[data-tone='danger'] {
+    --badge-text: var(--error);
+    --badge-fill: var(--error-pale);
+    --notice-text: var(--error);
+    --notice-fill: var(--error-pale);
+  }
+}

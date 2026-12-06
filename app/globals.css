@@ -1,25 +1,29 @@
+@import "@ui-sdk/core/layer.css";
 @import "tailwindcss";
+@import "@ui-sdk/core/web.css" layer(components);
+@import "../design/tokens.css";
+@import "../design/components.css";
 
+/* Older names used across the app, now pointed at design/tokens.css. */
 :root {
-  --background: #f7f9fb;
-  --foreground: #191c1e;
+  --background: var(--page);
+  --foreground: var(--text);
   /* Calibri where installed; Carlito (same metrics) otherwise. See lib/theme.ts. */
-  --font-geist-sans: Calibri, var(--font-carlito, "Carlito"), "Segoe UI", ui-sans-serif, system-ui, sans-serif;
+  --font-geist-sans: var(--body);
   --font-geist-mono: "Cascadia Code", "Consolas", monospace;
 
-  /* Brand palette, primary -> tertiary (mirrors lib/theme.ts). */
-  --ds-primary: #2c5ead;
-  --ds-primary-strong: #234b8a;
-  --ds-secondary: #1591dc;
-  --ds-tertiary: #4bb8fa;
-  --ds-light: #c4e2f5;
-  --ds-subtle: #eef6fc;
+  --ds-primary: var(--primary);
+  --ds-primary-strong: var(--primary-strong);
+  --ds-secondary: var(--secondary);
+  --ds-tertiary: var(--tertiary);
+  --ds-light: var(--light);
+  --ds-subtle: var(--subtle);
 
-  --ds-surface: #f7f9fb;
-  --ds-surface-container-lowest: #ffffff;
+  --ds-surface: var(--page);
+  --ds-surface-container-lowest: var(--white);
   --ds-surface-container-low: #f2f4f6;
-  --ds-on-surface: #191c1e;
-  --ds-on-surface-variant: #45474c;
+  --ds-on-surface: var(--text);
+  --ds-on-surface-variant: var(--muted);
   --ds-outline-variant: #c5c6cd;
   --ds-primary-container: var(--ds-primary-strong);
   --ds-on-primary: #ffffff;
@@ -27,27 +31,24 @@
   --ds-sidebar-width: 260px;
   --ds-sidebar-active-bg: var(--ds-light);
   /* Sidebar: the tertiary blue at 10% on white. */
-  --ds-sidebar-bg: #edf8fe;
+  --ds-sidebar-bg: var(--sidebar);
   --ds-sidebar-border: #d6ecfa;
   --ds-header-height: 72px;
   --ds-radius-sm: 4px;
   --ds-radius-md: 8px;
   --ds-radius-button: 8px;
-  --ds-border: #e2e8f0;
+  --ds-border: var(--line);
   --ds-table-header-bg: #f8fafc;
 
-  /*
-   * Type scale: 16px x 1.2^n (minor third), rounded. Every font size in the
-   * app should be one of these steps.
-   */
-  --ds-text-xs: 11px; /* n = -2: sidebar section headings only */
-  --ds-text-sm: 13px; /* n = -1: labels, captions, hints, sidebar links */
-  --ds-text-base: 16px; /* n = 0: body, menus, tables */
-  --ds-text-lg: 19px; /* n = 1: section titles */
-  --ds-text-xl: 23px; /* n = 2: page titles */
-  --ds-text-2xl: 28px; /* n = 3: key numbers */
-  --ds-text-3xl: 33px; /* n = 4 */
-  --ds-text-4xl: 40px; /* n = 5: hero */
+  /* Type scale steps: see design/tokens.css. */
+  --ds-text-xs: var(--type-xs); /* sidebar section headings only */
+  --ds-text-sm: var(--type-sm); /* labels, captions, hints, sidebar links */
+  --ds-text-base: var(--type-base); /* body, menus, tables */
+  --ds-text-lg: var(--type-lg); /* section titles */
+  --ds-text-xl: var(--type-xl); /* page titles */
+  --ds-text-2xl: var(--type-2xl); /* key numbers */
+  --ds-text-3xl: var(--type-3xl);
+  --ds-text-4xl: var(--type-4xl); /* hero */
 }
 
 @theme inline {

@@ -3,3 +3,33 @@
 
 This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` before writing any code. Heed deprecation notices.
 <!-- END:nextjs-agent-rules -->
+
+## ui-sdk
+
+Before using ui-sdk, follow the ui-sdk skill (`.agents/skills/ui-sdk`) and read
+`node_modules/@ui-sdk/react/docs/llms.txt`. To build a new component, also search
+`node_modules/@ui-sdk/react/docs/core.md` by heading, and read `rendering.md` next to it.
+
+## SchoolHub design system
+
+The UI is moving from Ant Design to a hybrid: ui-sdk for controls, overlays and toasts;
+Ant Design for Table, Form (layout and rules), Descriptions, Steps, Empty, Skeleton and Result.
+
+- Build screens from `components/ui`, not from `antd` or `@ui-sdk/react` directly. Add a new
+  shared piece to `components/ui` first.
+- Inside an Ant Design `<Form.Item>`, use the bare controls (`FormInput`, `FormSelect`,
+  `FormNumberInput`, `FormCheckbox`, `FormSwitch`, `FormTextarea`): the item draws the label and
+  error. Outside an antd Form, use the labelled fields (`TextField`, `SelectField`…).
+- Messages and questions: `toast.success(...)` / `toast.error(...)` and `await confirm({ title })`
+  from `components/ui`, not `App.useApp()`'s `message` / `modal`. `OverlayHost` in
+  `app/providers.tsx` renders them.
+- Colours, type, spacing and the ui-sdk theme live in `design/tokens.css`; Ant Design's theme is
+  in `lib/theme.ts`. Their palettes must match (`design/tokens.test.ts` checks). Use the
+  variables; don't write raw hex colours in screens.
+- Token names avoid Tailwind's theme names: type sizes are `--type-xs` to `--type-4xl`, corners
+  `--corner-*`, shadows `--elevation-*`, control heights `--control-sm|md|lg`.
+- The look for ui-sdk parts is in `design/components.css`, styled by `data-slot` and state
+  attributes. Every button is a pill: `<Button variant="primary|secondary|quiet|danger" size="sm|md|lg">`.
+- ui-sdk's icons are files in `public/icons` (not `data:` URLs), ready for a strict CSP. Keep them.
+- See every piece at `/design-system` while `npm run dev` runs (dev only).
+- Run `npm test` after changing `components/ui` or `design/`.

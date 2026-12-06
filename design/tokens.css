@@ -1,0 +1,111 @@
+/*
+  SchoolHub design tokens: the one place for brand colours, type, spacing and shape.
+  The palette must match `palette` in lib/theme.ts, which themes Ant Design with the
+  same values (design/tokens.test.ts checks this). The last block points ui-sdk's
+  theme (--ui-*) at the palette, so every ui-sdk component picks up the brand.
+  Names avoid Tailwind's theme names (--text-*, --radius-*, --shadow-*, --color-*):
+  a variable with one of those names here would resize Tailwind's utilities.
+*/
+:root {
+  color-scheme: light;
+
+  /* Brand palette, primary -> tertiary. Contrast on white: primary 6.3:1 (any text),
+     secondary 3.4:1 (icons, focus rings, large text), tertiary decoration only. */
+  --primary: #2c5ead;
+  --primary-strong: #234b8a;
+  --primary-pressed: #1c3d72;
+  --secondary: #1591dc;
+  --tertiary: #4bb8fa;
+  --light: #c4e2f5;
+  --subtle: #eef6fc;
+  --sidebar: #edf8fe;
+  --sidebar-hover: #dbf1fe;
+  --page: #f7f9fb;
+  --white: #ffffff;
+
+  /* Text and lines. --line-strong is for control edges (3.7:1 on white). */
+  --text: #191c1e;
+  --muted: #45474c;
+  --line: #e2e8f0;
+  --line-strong: #7b8794;
+
+  /* Status: text colour on its pale fill is at least 4.5:1. */
+  --error: #b3261e;
+  --error-pale: #fdecea;
+  --success: #16794c;
+  --success-pale: #e5f4ec;
+  --warning: #8a5a00;
+  --warning-pale: #fdf3dc;
+  --info: var(--primary-strong);
+  --info-pale: var(--subtle);
+
+  /*
+    The scaling rule: one ratio (1.2) sets every type size and control size.
+    Type is 16px x 1.2^n, rounded to whole pixels to match Ant Design's sizes.
+  */
+  --scale: 1.2;
+  --body: Calibri, var(--font-carlito, 'Carlito'), 'Segoe UI', ui-sans-serif, system-ui, sans-serif;
+  --display: var(--body);
+  --type-xs: 11px;
+  --type-sm: 13px;
+  --type-base: 16px;
+  --type-lg: 19px;
+  --type-xl: 23px;
+  --type-2xl: 28px;
+  --type-3xl: 33px;
+  --type-4xl: 40px;
+
+  /* Controls (buttons, fields): medium 40px, small 40 / 1.2, large 40 x 1.2. */
+  --control-md: 2.5rem;
+  --control-sm: calc(var(--control-md) / var(--scale));
+  --control-lg: calc(var(--control-md) * var(--scale));
+
+  /* Space and shape */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --corner-sm: 4px;
+  --corner: 6px;
+  --corner-lg: 12px;
+  --corner-card: 14px;
+  --corner-pill: 999px;
+  --elevation-card: 0 1px 2px rgb(25 28 30 / 6%), 0 8px 24px -8px rgb(25 28 30 / 14%);
+  --elevation-pop: 0 24px 60px rgb(18 32 64 / 24%);
+  --focus-ring: var(--secondary);
+
+  /* ui-sdk theme, pointed at the palette above */
+  --ui-background: var(--white);
+  --ui-foreground: var(--text);
+  --ui-muted: var(--subtle);
+  --ui-muted-foreground: var(--muted);
+  --ui-border: var(--line);
+  --ui-input: var(--line-strong);
+  --ui-primary: var(--primary);
+  --ui-primary-foreground: var(--white);
+  --ui-destructive: var(--error);
+  --ui-ring: var(--focus-ring);
+  --ui-ring-border: var(--primary);
+  --ui-overlay: rgb(25 28 30 / 45%);
+  --ui-shadow: var(--elevation-card);
+  --ui-radius: var(--corner);
+  --ui-spacing: 0.25rem;
+  --ui-font-size: var(--type-base);
+  --ui-line-height: 1.5;
+  --ui-font-sans: var(--body);
+
+  /* Icons as files, not data: URLs, so a strict Content-Security-Policy can allow them. */
+  --ui-icon-chevron: url('/icons/chevron.svg');
+  --ui-icon-check: url('/icons/check.svg');
+  --ui-icon-minus: url('/icons/minus.svg');
+  --ui-icon-plus: url('/icons/plus.svg');
+  --ui-icon-x: url('/icons/x.svg');
+  --ui-icon-eye: url('/icons/eye.svg');
+  --ui-icon-eye-off: url('/icons/eye-off.svg');
+  --ui-icon-calendar: url('/icons/calendar.svg');
+  --ui-icon-pipette: url('/icons/pipette.svg');
+  --ui-icon-star: url('/icons/star.svg');
+}
