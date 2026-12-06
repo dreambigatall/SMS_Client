@@ -31,5 +31,8 @@ Ant Design for Table, Form (layout and rules), Descriptions, Steps, Empty, Skele
 - The look for ui-sdk parts is in `design/components.css`, styled by `data-slot` and state
   attributes. Every button is a pill: `<Button variant="primary|secondary|quiet|danger" size="sm|md|lg">`.
 - ui-sdk's icons are files in `public/icons` (not `data:` URLs), ready for a strict CSP. Keep them.
-- See every piece at `/design-system` while `npm run dev` runs (dev only).
+- See every piece at `/design-system` while `npm run dev` runs (dev only), and the signed-in frame
+  with a sample account at `/design-system/shell?as=staff|parent|student&path=/dashboard/...`.
+- The signed-in layout is `AppFrame` (`components/dashboard/app-frame.tsx`, styles in `shell.css`);
+  `DashboardShell` only checks the session around it. The menu comes from `nav-config.tsx`.
 - Run `npm test` after changing `components/ui` or `design/`.

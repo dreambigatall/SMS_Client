@@ -77,6 +77,19 @@
   --elevation-pop: 0 24px 60px rgb(18 32 64 / 24%);
   --focus-ring: var(--secondary);
 
+  /* App frame (components/dashboard): one bordered panel, a tinted sidebar and the work area. */
+  --frame-gap: 12px;
+  --frame: rgb(255 255 255 / 55%);
+  --frame-line: #dbe5ef;
+  --corner-frame: 24px;
+  --elevation-frame: 0 1px 2px rgb(25 28 30 / 4%), 0 24px 48px -24px rgb(28 61 114 / 18%);
+  --sidebar-width: 260px;
+  --rail-width: 76px;
+  --sidebar-fill: linear-gradient(180deg, #f3fafe 0%, var(--sidebar) 100%);
+  --shell-backdrop:
+    radial-gradient(60rem 30rem at 100% 0%, rgb(75 184 250 / 14%), transparent 70%),
+    radial-gradient(40rem 24rem at 0% 100%, rgb(44 94 173 / 8%), transparent 70%), #eef4f9;
+
   /* ui-sdk theme, pointed at the palette above */
   --ui-background: var(--white);
   --ui-foreground: var(--text);

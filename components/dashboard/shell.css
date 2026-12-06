@@ -1,0 +1,616 @@
+/* The signed-in app frame: one bordered panel with a tinted sidebar and the work area. */
+
+.app-shell {
+  min-height: 100dvh;
+  padding: var(--frame-gap);
+  background: var(--shell-backdrop);
+  background-attachment: fixed;
+}
+
+.app-skip-link {
+  position: fixed;
+  top: var(--space-2);
+  left: var(--space-2);
+  z-index: 200;
+  padding: var(--space-2) var(--space-3);
+  color: var(--primary-strong);
+  font-weight: 700;
+  background: var(--white);
+  border-radius: var(--corner);
+  box-shadow: var(--elevation-card);
+  transform: translateY(-200%);
+
+  &:focus {
+    transform: none;
+  }
+}
+
+.app-frame {
+  display: grid;
+  grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+  min-height: calc(100dvh - 2 * var(--frame-gap));
+  background: var(--frame);
+  border: 1px solid var(--frame-line);
+  border-radius: var(--corner-frame);
+  box-shadow: var(--elevation-frame);
+
+  &[data-rail] {
+    grid-template-columns: var(--rail-width) minmax(0, 1fr);
+  }
+}
+
+/* Sidebar */
+.app-aside {
+  position: sticky;
+  top: var(--frame-gap);
+  height: calc(100dvh - 2 * var(--frame-gap));
+  background: var(--sidebar-fill);
+  border-right: 1px solid var(--frame-line);
+  border-radius: var(--corner-frame) 0 0 var(--corner-frame);
+}
+
+.app-sidebar {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: var(--space-5) var(--space-3) var(--space-3);
+  color: var(--text);
+
+  &[data-rail] {
+    align-items: center;
+    padding-inline: var(--space-2);
+  }
+}
+
+.app-brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 0 var(--space-2);
+  color: var(--primary);
+  text-decoration: none;
+  border-radius: var(--corner);
+}
+
+.app-sidebar[data-rail] .app-brand {
+  padding: 0;
+}
+
+.app-brand-mark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--control-md);
+  height: var(--control-md);
+  color: var(--white);
+  background: var(--primary);
+  border-radius: var(--corner-lg);
+  box-shadow: 0 4px 12px -4px rgb(44 94 173 / 55%);
+}
+
+.app-brand-text {
+  display: grid;
+  min-width: 0;
+  line-height: 1.2;
+}
+
+.app-brand-name {
+  font-size: var(--type-lg);
+  font-weight: 700;
+}
+
+.app-brand-school {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: var(--type-sm);
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.app-nav {
+  flex: 1;
+  min-height: 0;
+  align-self: stretch;
+  margin-top: var(--space-5);
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--frame-line) transparent;
+
+  & ul {
+    display: grid;
+    gap: 2px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+}
+
+.app-nav-block + .app-nav-block {
+  margin-top: var(--space-4);
+}
+
+.app-sidebar[data-rail] .app-nav-block + .app-nav-block {
+  margin-top: 0;
+}
+
+.app-nav-heading {
+  margin: 0 var(--space-3) var(--space-1);
+  color: var(--muted);
+  font-size: var(--type-xs);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.app-nav-separator {
+  margin: var(--space-2) var(--space-3);
+  border-color: var(--frame-line);
+}
+
+/* Links and group buttons: pills. The current page is a white pill with a blue icon. */
+.app-nav-link {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: var(--control-md);
+  padding: 0 var(--space-3);
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--type-sm);
+  font-weight: 600;
+  text-align: start;
+  text-decoration: none;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--corner-pill);
+  cursor: pointer;
+
+  &:hover {
+    color: var(--text);
+    background: rgb(255 255 255 / 70%);
+  }
+
+  &[aria-current='page'] {
+    color: var(--text);
+    font-weight: 700;
+    background: var(--white);
+    border-color: var(--frame-line);
+    box-shadow: 0 1px 2px rgb(25 28 30 / 8%);
+
+    & .anticon {
+      color: var(--primary);
+    }
+  }
+
+  /* A group holding the current page, so it can be found while closed. */
+  &[data-current] {
+    color: var(--text);
+
+    & .anticon {
+      color: var(--primary);
+    }
+  }
+
+  &[data-open],
+  &[data-slot='menu-trigger'][data-open] {
+    color: var(--text);
+  }
+}
+
+.app-nav-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* The group's chevron (drawn by ui-sdk) turns as it opens. */
+.app-nav-group[data-slot='collapsible-trigger']::after {
+  flex: none;
+  color: var(--muted);
+}
+
+.app-nav-sub ul {
+  margin-top: 2px;
+  margin-inline-start: calc(var(--space-3) + 8px);
+  padding-inline-start: var(--space-3);
+  border-inline-start: 1px solid var(--frame-line);
+}
+
+.app-nav-sub .app-nav-link {
+  min-height: var(--control-sm);
+  font-weight: 500;
+}
+
+/* Icon rail: square buttons, centred. */
+.app-sidebar[data-rail] .app-nav-link {
+  justify-content: center;
+  width: var(--control-md);
+  padding: 0;
+  margin-inline: auto;
+}
+
+.app-tooltip {
+  padding: var(--space-1) var(--space-2);
+  color: var(--white);
+  font-size: var(--type-sm);
+  font-weight: 600;
+  background: var(--text);
+  border-radius: var(--corner);
+}
+
+/* Account card and the collapse button at the foot of the sidebar. */
+.app-sidebar-foot {
+  display: grid;
+  gap: var(--space-1);
+  align-self: stretch;
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--frame-line);
+}
+
+.app-sidebar[data-rail] .app-sidebar-foot {
+  justify-items: center;
+}
+
+.app-account {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  padding: var(--space-2) var(--space-3) var(--space-2) var(--space-2);
+  color: var(--text);
+  font: inherit;
+  text-align: start;
+  background: var(--white);
+  border: 1px solid var(--frame-line);
+  border-radius: var(--corner-lg);
+  box-shadow: 0 1px 2px rgb(25 28 30 / 6%);
+  cursor: pointer;
+
+  &:hover,
+  &[data-open] {
+    border-color: var(--line-strong);
+  }
+
+  /* The ui-sdk chevron, pointing up to where the menu opens. */
+  &::after {
+    content: '';
+    flex: none;
+    width: 14px;
+    height: 14px;
+    background: var(--muted);
+    mask: var(--ui-icon-chevron) center / contain no-repeat;
+    rotate: 180deg;
+  }
+}
+
+.app-sidebar[data-rail] .app-account {
+  justify-content: center;
+  width: auto;
+  padding: var(--space-1);
+  border-radius: 50%;
+
+  &::after {
+    content: none;
+  }
+}
+
+.app-avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--control-md);
+  height: var(--control-md);
+  color: var(--white);
+  font-size: var(--type-sm);
+  font-weight: 700;
+  background: linear-gradient(135deg, var(--secondary), var(--primary-strong));
+  border-radius: 50%;
+}
+
+.app-account-text {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  line-height: 1.25;
+}
+
+.app-account-name {
+  overflow: hidden;
+  font-weight: 700;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.app-account-role {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: var(--type-sm);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.app-collapse[data-slot='button'] {
+  justify-content: flex-start;
+  gap: var(--space-3);
+  width: 100%;
+  padding-inline: var(--space-3);
+  color: var(--muted);
+  font-size: var(--type-sm);
+  font-weight: 600;
+}
+
+.app-sidebar[data-rail] .app-collapse[data-slot='button'] {
+  justify-content: center;
+  width: var(--control-md);
+  padding: 0;
+}
+
+/* Menus from the sidebar: the rail's groups and the account menu. */
+.app-menu {
+  min-width: 220px;
+  padding: var(--space-1);
+  background: var(--white);
+  border: 1px solid var(--frame-line);
+  border-radius: var(--corner-lg);
+  box-shadow: var(--elevation-pop);
+}
+
+.app-menu-label {
+  padding: var(--space-2) var(--space-3) var(--space-1);
+  color: var(--muted);
+  font-size: var(--type-xs);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.app-menu-who {
+  display: grid;
+  padding: var(--space-2) var(--space-3);
+  line-height: 1.3;
+
+  & strong {
+    color: var(--text);
+  }
+
+  & span {
+    color: var(--muted);
+    font-size: var(--type-sm);
+  }
+}
+
+.app-menu-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--control-sm);
+  padding: 0 var(--space-3);
+  color: var(--text);
+  font-size: var(--type-sm);
+  font-weight: 600;
+  text-decoration: none;
+  border-radius: var(--corner);
+
+  &[data-highlighted] {
+    background: var(--subtle);
+  }
+
+  &[aria-current='page'] {
+    color: var(--primary);
+  }
+
+  &[data-destructive] {
+    color: var(--error);
+  }
+
+  &[data-highlighted][data-destructive] {
+    background: var(--error-pale);
+  }
+}
+
+.app-icon {
+  display: inline-flex;
+  flex: none;
+  font-size: 16px;
+}
+
+/* Work area */
+.app-main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.app-topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  min-height: 72px;
+  padding: var(--space-3) var(--space-5);
+  border-bottom: 1px solid var(--frame-line);
+}
+
+.app-topbar-start {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.app-breadcrumb ol {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  white-space: nowrap;
+}
+
+.app-breadcrumb-section {
+  color: var(--muted);
+
+  &::after {
+    content: '/';
+    margin-inline-start: var(--space-2);
+    color: var(--line-strong);
+  }
+}
+
+.app-breadcrumb [aria-current='page'] {
+  overflow: hidden;
+  color: var(--text);
+  font-size: var(--type-lg);
+  font-weight: 700;
+  text-overflow: ellipsis;
+}
+
+.app-date,
+.app-menu-button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-sm);
+  margin: 0;
+  padding: 0 calc(var(--control-sm) / 2);
+  color: var(--text);
+  font-size: var(--type-sm);
+  font-weight: 600;
+  background: var(--white);
+  border: 1px solid var(--frame-line);
+  border-radius: var(--corner-pill);
+
+  & .anticon {
+    color: var(--primary);
+  }
+}
+
+.app-menu-button {
+  font: inherit;
+  font-size: var(--type-sm);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.app-workspace {
+  flex: 1;
+  min-width: 0;
+  padding: var(--space-5);
+  outline: 0;
+}
+
+/* Phone: the menu lives in a drawer from the left. */
+.app-drawer {
+  width: min(var(--sidebar-width), 86vw);
+  height: 100%;
+  background: var(--sidebar-fill);
+  border-radius: 0 var(--corner-frame) var(--corner-frame) 0;
+  box-shadow: var(--elevation-pop);
+}
+
+.app-drawer-backdrop {
+  background: rgb(25 28 30 / 35%);
+}
+
+/* Shown while the session is checked. */
+.app-checking {
+  display: grid;
+  place-items: center;
+}
+
+.app-checking-card {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+  padding: var(--space-5) var(--space-6);
+  color: var(--muted);
+  font-weight: 600;
+  background: var(--white);
+  border: 1px solid var(--frame-line);
+  border-radius: var(--corner-card);
+  box-shadow: var(--elevation-card);
+}
+
+.app-spinner {
+  width: 20px;
+  height: 20px;
+  border: 2.5px solid var(--light);
+  border-top-color: var(--primary);
+  border-radius: 50%;
+  animation: app-spin 0.8s linear infinite;
+}
+
+@keyframes app-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+
+:is(.app-brand, .app-nav-link, .app-account, .app-menu-button):focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+@media (max-width: 767px) {
+  .app-shell {
+    padding: 0;
+  }
+
+  .app-frame {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 100dvh;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .app-topbar {
+    min-height: 60px;
+    padding: var(--space-2) var(--space-3);
+  }
+
+  .app-breadcrumb-section,
+  .app-date {
+    display: none;
+  }
+
+  .app-workspace {
+    padding: var(--space-4);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-spinner {
+    animation-duration: 2.4s;
+  }
+}
+
+@media print {
+  .app-shell,
+  .app-frame {
+    min-height: 0;
+    padding: 0;
+    background: none;
+    border: 0;
+    box-shadow: none;
+  }
+
+  .app-frame,
+  .app-frame[data-rail] {
+    display: block;
+  }
+
+  .app-workspace {
+    padding: 0;
+  }
+}
