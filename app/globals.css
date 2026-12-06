@@ -1,53 +1,48 @@
+@import "@ui-sdk/core/layer.css";
 @import "tailwindcss";
+@import "@ui-sdk/core/web.css" layer(components);
+@import "../design/tokens.css";
+@import "../design/components.css";
 
+/* Older names used across the app, now pointed at design/tokens.css. */
 :root {
-  --background: #f7f9fb;
-  --foreground: #191c1e;
+  --background: var(--page);
+  --foreground: var(--text);
   /* Calibri where installed; Carlito (same metrics) otherwise. See lib/theme.ts. */
-  --font-geist-sans: Calibri, var(--font-carlito, "Carlito"), "Segoe UI", ui-sans-serif, system-ui, sans-serif;
+  --font-geist-sans: var(--body);
   --font-geist-mono: "Cascadia Code", "Consolas", monospace;
 
-  /* Brand palette, primary -> tertiary (mirrors lib/theme.ts). */
-  --ds-primary: #2c5ead;
-  --ds-primary-strong: #234b8a;
-  --ds-secondary: #1591dc;
-  --ds-tertiary: #4bb8fa;
-  --ds-light: #c4e2f5;
-  --ds-subtle: #eef6fc;
+  --ds-primary: var(--primary);
+  --ds-primary-strong: var(--primary-strong);
+  --ds-secondary: var(--secondary);
+  --ds-tertiary: var(--tertiary);
+  --ds-light: var(--light);
+  --ds-subtle: var(--subtle);
 
-  --ds-surface: #f7f9fb;
-  --ds-surface-container-lowest: #ffffff;
+  --ds-surface: var(--page);
+  --ds-surface-container-lowest: var(--white);
   --ds-surface-container-low: #f2f4f6;
-  --ds-on-surface: #191c1e;
-  --ds-on-surface-variant: #45474c;
+  --ds-on-surface: var(--text);
+  --ds-on-surface-variant: var(--muted);
   --ds-outline-variant: #c5c6cd;
   --ds-primary-container: var(--ds-primary-strong);
   --ds-on-primary: #ffffff;
   --ds-secondary-container: var(--ds-light);
-  --ds-sidebar-width: 260px;
-  --ds-sidebar-active-bg: var(--ds-light);
-  /* Sidebar: the tertiary blue at 10% on white. */
-  --ds-sidebar-bg: #edf8fe;
-  --ds-sidebar-border: #d6ecfa;
-  --ds-header-height: 72px;
   --ds-radius-sm: 4px;
   --ds-radius-md: 8px;
   --ds-radius-button: 8px;
-  --ds-border: #e2e8f0;
+  --ds-border: var(--line);
   --ds-table-header-bg: #f8fafc;
 
-  /*
-   * Type scale: 16px x 1.2^n (minor third), rounded. Every font size in the
-   * app should be one of these steps.
-   */
-  --ds-text-xs: 11px; /* n = -2: sidebar section headings only */
-  --ds-text-sm: 13px; /* n = -1: labels, captions, hints, sidebar links */
-  --ds-text-base: 16px; /* n = 0: body, menus, tables */
-  --ds-text-lg: 19px; /* n = 1: section titles */
-  --ds-text-xl: 23px; /* n = 2: page titles */
-  --ds-text-2xl: 28px; /* n = 3: key numbers */
-  --ds-text-3xl: 33px; /* n = 4 */
-  --ds-text-4xl: 40px; /* n = 5: hero */
+  /* Type scale steps: see design/tokens.css. */
+  --ds-text-xs: var(--type-xs); /* sidebar section headings only */
+  --ds-text-sm: var(--type-sm); /* labels, captions, hints, sidebar links */
+  --ds-text-base: var(--type-base); /* body, menus, tables */
+  --ds-text-lg: var(--type-lg); /* section titles */
+  --ds-text-xl: var(--type-xl); /* page titles */
+  --ds-text-2xl: var(--type-2xl); /* key numbers */
+  --ds-text-3xl: var(--type-3xl);
+  --ds-text-4xl: var(--type-4xl); /* hero */
 }
 
 @theme inline {
@@ -189,282 +184,6 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-geist-sans);
-}
-
-/* Dashboard shell (see DESIGN.md: Navigation Sidebar) */
-.ds-sidebar,
-.ds-sidebar-drawer .ant-drawer-content {
-  background: var(--ds-sidebar-bg) !important;
-  border-right: 1px solid var(--ds-sidebar-border) !important;
-}
-
-.ds-sidebar .ant-layout-sider-children,
-.ds-sidebar-inner {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-}
-
-.ds-sidebar-drawer .ant-drawer-body {
-  display: flex;
-  flex-direction: column;
-}
-
-/* Brand: the one bold element, a navy mark next to the product name. */
-.ds-brand {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  height: var(--ds-header-height);
-  padding: 0 20px;
-  flex-shrink: 0;
-  border-bottom: 1px solid var(--ds-sidebar-border);
-  color: var(--ds-primary);
-  text-decoration: none;
-}
-
-.ds-brand--collapsed {
-  justify-content: center;
-  padding: 0;
-}
-
-.ds-brand__mark {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  flex-shrink: 0;
-  border-radius: var(--ds-radius-md);
-  background: var(--ds-primary);
-  color: var(--ds-on-primary);
-}
-
-.ds-brand__text {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  line-height: 1.25;
-}
-
-.ds-brand__name {
-  font-size: var(--ds-text-lg);
-  font-weight: 700;
-  letter-spacing: -0.01em;
-  color: var(--ds-primary);
-}
-
-.ds-brand__school {
-  font-size: var(--ds-text-sm);
-  color: var(--ds-on-surface-variant);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.ds-brand:focus-visible,
-.ds-user-chip:focus-visible,
-.ds-collapse-btn:focus-visible {
-  outline: 2px solid var(--ds-primary);
-  outline-offset: 2px;
-}
-
-.ds-sidebar-nav-scroll {
-  flex: 1;
-  min-height: 0;
-  overflow-x: hidden;
-  overflow-y: auto;
-  padding: 8px 0 12px;
-  scrollbar-width: thin;
-  scrollbar-color: var(--ds-outline-variant) transparent;
-}
-
-.ds-sidebar-menu.ant-menu {
-  background: transparent;
-  border-inline-end: none !important;
-  border-right: none !important;
-}
-
-/* Section headings: small and quiet, sentence case (type step -2). */
-.ds-sidebar-menu .ant-menu-item-group-title {
-  padding: 18px 24px 6px !important;
-  font-size: var(--ds-text-xs);
-  font-weight: 400;
-  line-height: 16px;
-  color: var(--ds-on-surface-variant);
-}
-
-/* Links and group titles: one step below body text. */
-.ds-sidebar-menu .ant-menu-item,
-.ds-sidebar-menu .ant-menu-submenu-title {
-  position: relative;
-  margin-inline: 12px !important;
-  width: calc(100% - 24px) !important;
-  border-radius: var(--ds-radius-button);
-  font-size: var(--ds-text-sm);
-  font-weight: 600;
-  color: var(--ds-on-surface);
-}
-
-.ds-sidebar-menu .ant-menu-item .ant-menu-item-icon,
-.ds-sidebar-menu .ant-menu-submenu-title .ant-menu-item-icon {
-  font-size: 16px;
-}
-
-/* Links inside an expanded group: lighter, so the group title leads. */
-.ds-sidebar-menu .ant-menu-sub .ant-menu-item {
-  font-weight: 400;
-  color: var(--ds-on-surface-variant);
-}
-
-/* Current page: brand blue and bold (no fill, like the reference). The group
-   holding it turns blue too, so it is findable when collapsed. */
-.ds-sidebar-menu.ant-menu .ant-menu-item.ant-menu-item-selected,
-.ds-sidebar-menu.ant-menu .ant-menu-submenu-selected > .ant-menu-submenu-title {
-  color: var(--ds-primary);
-  font-weight: 700;
-}
-
-.ds-sidebar-menu .ant-menu-title-content {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.ds-sidebar-menu .ant-menu-submenu-arrow {
-  color: var(--ds-on-surface-variant);
-}
-
-.ds-sidebar-menu.ant-menu-inline-collapsed .ant-menu-item,
-.ds-sidebar-menu.ant-menu-inline-collapsed .ant-menu-submenu-title {
-  margin-inline: 12px !important;
-  width: calc(100% - 24px) !important;
-  padding-inline: calc(50% - 9px) !important;
-}
-
-.ds-sidebar-menu .ant-menu-item-divider {
-  margin: 8px 16px !important;
-  border-color: var(--ds-sidebar-border) !important;
-}
-
-.ds-sidebar-footer {
-  flex-shrink: 0;
-  padding: 8px 12px 12px;
-  border-top: 1px solid var(--ds-sidebar-border);
-}
-
-.ds-collapse-btn.ant-btn {
-  justify-content: flex-start;
-  height: 40px;
-  padding-inline: 16px;
-  color: var(--ds-on-surface-variant);
-}
-
-.ant-layout-sider-collapsed .ds-collapse-btn.ant-btn {
-  justify-content: center;
-  padding-inline: 0;
-}
-
-/* Header: where you are on the left, who you are on the right. */
-.ds-workspace-header.ant-layout-header {
-  position: sticky;
-  top: 0;
-  z-index: 99;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  height: var(--ds-header-height);
-  padding: 0 24px;
-  line-height: normal;
-  background: var(--ds-surface-container-lowest);
-  border-bottom: 1px solid var(--ds-border);
-}
-
-.ds-header-left {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-}
-
-.ds-breadcrumb {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  font-size: var(--ds-text-base);
-  white-space: nowrap;
-}
-
-.ds-breadcrumb__section {
-  color: var(--ds-on-surface-variant);
-}
-
-.ds-breadcrumb__sep {
-  color: var(--ds-outline-variant);
-}
-
-.ds-breadcrumb__page {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  font-weight: 600;
-  color: var(--ds-on-surface);
-}
-
-.ds-user-chip {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 4px 10px 4px 4px;
-  border: 1px solid var(--ds-border);
-  border-radius: 999px;
-  background: var(--ds-surface-container-lowest);
-  cursor: pointer;
-  transition: background-color 0.15s ease;
-}
-
-.ds-user-chip:hover {
-  background: var(--ds-surface-container-low);
-}
-
-.ds-user-chip__avatar.ant-avatar {
-  background: var(--ds-primary);
-  color: var(--ds-on-primary);
-  font-size: var(--ds-text-sm);
-  font-weight: 600;
-}
-
-.ds-user-chip__text {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  line-height: 1.2;
-  text-align: left;
-}
-
-.ds-user-chip__name.ant-typography {
-  font-size: var(--ds-text-base);
-  color: var(--ds-on-surface);
-}
-
-.ds-user-chip__role {
-  font-size: var(--ds-text-sm);
-  color: var(--ds-on-surface-variant);
-}
-
-.ds-user-chip__caret {
-  font-size: 10px;
-  color: var(--ds-on-surface-variant);
-}
-
-.ds-user-menu-who.ant-dropdown-menu-item-disabled {
-  cursor: default !important;
-}
-
-.ds-page-surface {
-  background: var(--ds-surface);
-  min-height: calc(100vh - var(--ds-header-height));
-  padding: 24px;
 }
 
 /* Page header */
@@ -671,23 +390,7 @@ body {
   box-shadow: 0 0 0 3px var(--ds-light);
 }
 
-@media (max-width: 767px) {
-  .ds-workspace-header.ant-layout-header {
-    padding: 0 12px;
-  }
-
-  .ds-page-surface {
-    padding: 16px;
-  }
-
-  .ds-breadcrumb__section,
-  .ds-breadcrumb__sep {
-    display: none;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .ds-user-chip,
   .ds-metric {
     transition: none;
   }
@@ -832,7 +535,6 @@ body {
     background: #fff !important;
   }
 
-  .ds-sidebar,
   .ant-layout-header,
   .no-print {
     display: none !important;

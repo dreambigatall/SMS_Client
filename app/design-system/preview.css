@@ -1,0 +1,140 @@
+/* The design system preview page (dev only). */
+.dsp {
+  display: grid;
+  gap: var(--space-6);
+  max-width: 1100px;
+  margin-inline: auto;
+  padding: var(--space-6) var(--space-5) var(--space-7);
+  color: var(--text);
+}
+
+.dsp-head h1 {
+  margin: 0 0 var(--space-2);
+  font-size: var(--type-2xl);
+}
+
+.dsp-head p,
+.dsp-note {
+  color: var(--muted);
+}
+
+.dsp-section {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: var(--corner-card);
+
+  & h2 {
+    margin: 0;
+    font-size: var(--type-lg);
+  }
+}
+
+.dsp-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.dsp-stack {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.dsp-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: var(--space-4);
+}
+
+.dsp-form {
+  max-width: 420px;
+}
+
+.dsp-ant {
+  width: 240px;
+}
+
+.dsp-fill {
+  width: 100%;
+}
+
+.dsp-dialog {
+  display: grid;
+  gap: var(--space-4);
+  width: min(440px, 100% - 2rem);
+}
+
+.dsp-swatches {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  & li {
+    display: grid;
+    gap: 2px;
+    font-size: var(--type-sm);
+  }
+}
+
+.dsp-swatch {
+  height: 56px;
+  margin-bottom: var(--space-1);
+  background: var(--swatch);
+  border: 1px solid var(--line);
+  border-radius: var(--corner);
+}
+
+.dsp-type {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  & li {
+    display: grid;
+    grid-template-columns: 1fr 180px 180px;
+    align-items: baseline;
+    gap: var(--space-3);
+    color: var(--muted);
+    font-size: var(--type-sm);
+  }
+}
+
+.dsp-type-sample {
+  color: var(--text);
+  font-size: var(--size);
+  line-height: 1.2;
+}
+
+/* One rule per token, so the page needs no inline styles. */
+.dsp-swatch[data-token='primary'] { --swatch: var(--primary); }
+.dsp-swatch[data-token='primary-strong'] { --swatch: var(--primary-strong); }
+.dsp-swatch[data-token='secondary'] { --swatch: var(--secondary); }
+.dsp-swatch[data-token='tertiary'] { --swatch: var(--tertiary); }
+.dsp-swatch[data-token='light'] { --swatch: var(--light); }
+.dsp-swatch[data-token='subtle'] { --swatch: var(--subtle); }
+.dsp-swatch[data-token='sidebar'] { --swatch: var(--sidebar); }
+.dsp-swatch[data-token='page'] { --swatch: var(--page); }
+.dsp-swatch[data-token='text'] { --swatch: var(--text); }
+.dsp-swatch[data-token='muted'] { --swatch: var(--muted); }
+.dsp-swatch[data-token='line'] { --swatch: var(--line); }
+.dsp-swatch[data-token='line-strong'] { --swatch: var(--line-strong); }
+.dsp-swatch[data-token='success'] { --swatch: var(--success); }
+.dsp-swatch[data-token='warning'] { --swatch: var(--warning); }
+.dsp-swatch[data-token='error'] { --swatch: var(--error); }
+.dsp-type-sample[data-token='type-xs'] { --size: var(--type-xs); }
+.dsp-type-sample[data-token='type-sm'] { --size: var(--type-sm); }
+.dsp-type-sample[data-token='type-base'] { --size: var(--type-base); }
+.dsp-type-sample[data-token='type-lg'] { --size: var(--type-lg); }
+.dsp-type-sample[data-token='type-xl'] { --size: var(--type-xl); }
+.dsp-type-sample[data-token='type-2xl'] { --size: var(--type-2xl); }
+.dsp-type-sample[data-token='type-3xl'] { --size: var(--type-3xl); }
+.dsp-type-sample[data-token='type-4xl'] { --size: var(--type-4xl); }

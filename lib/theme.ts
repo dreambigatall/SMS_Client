@@ -1,8 +1,9 @@
 import type { ThemeConfig } from "antd";
 
 /**
- * Brand palette, in order of emphasis. CSS mirrors these as --ds-* variables
- * in app/globals.css; keep the two in sync.
+ * Brand palette, in order of emphasis. design/tokens.css holds the same values
+ * as CSS variables for ui-sdk and our own CSS; design/tokens.test.ts fails when
+ * the two drift apart.
  *
  * Contrast on white: primary 6.3:1 (any text), secondary 3.4:1 (icons, focus
  * rings, large text only), tertiary 2.2:1 (decoration only). Primary text on
@@ -26,6 +27,11 @@ export const palette = {
   onSurface: "#191C1E",
   onSurfaceVariant: "#45474C",
   border: "#E2E8F0",
+  /** Control edges (inputs, checkboxes): 3.7:1 on white. */
+  lineStrong: "#7B8794",
+  error: "#B3261E",
+  success: "#16794C",
+  warning: "#8A5A00",
 } as const;
 
 /** Calibri where installed (Windows, Office); Carlito has the same metrics. */
