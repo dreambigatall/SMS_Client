@@ -1,5 +1,6 @@
 "use client";
 
+import { toast } from "@/components/ui";
 import { BRAND_NAME } from "@/lib/constants";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { schoolKeys } from "@/store/serverstate/server/school/queries";
@@ -19,7 +20,6 @@ import {
 } from "@ant-design/icons";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  App,
   Button,
   Card,
   Empty,
@@ -45,7 +45,6 @@ type SchoolRow = {
 };
 
 export default function PlatformAdminPage() {
-  const { message } = App.useApp();
   const qc = useQueryClient();
   const [adminKeyInput, setAdminKeyInput] = useState("");
   const [authenticated, setAuthenticated] = useState(false);
@@ -65,7 +64,7 @@ export default function PlatformAdminPage() {
 
   const handleAuthenticate = () => {
     if (!adminKeyInput.trim()) {
-      message.error("Enter the platform admin key.");
+      toast.error("Enter the platform admin key.");
       return;
     }
     setPlatformAdminSessionKey(adminKeyInput.trim());
@@ -287,10 +286,10 @@ export default function PlatformAdminPage() {
                                   schoolId: row.id,
                                   body: { status: "ACTIVE" },
                                 });
-                                message.success("School approved.");
+                                toast.success("School approved.");
                                 void refetch();
                               } catch (e) {
-                                message.error(
+                                toast.error(
                                   getApiErrorMessage(e, "Approval failed."),
                                 );
                               }

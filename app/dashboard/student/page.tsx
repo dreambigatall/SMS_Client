@@ -1,15 +1,14 @@
 "use client";
 
-import { DashboardPageHeader } from "@/components/dashboard/page-header";
 import { StudentExamList } from "@/components/dashboard/student/student-exam-list";
+import { Descriptions, Notice, PageHeader, Panel, Skeleton } from "@/components/ui";
 import {
   formatSection,
   studentPortalMeQueryOptions,
 } from "@/store/serverstate/server/student-portal/queries";
 import { getSessionUser } from "@/store/uistate/user-session";
-import { DashboardOutlined } from "@ant-design/icons";
+import { DashboardOutlined, FormOutlined, IdcardOutlined } from "@ant-design/icons";
 import { useQuery } from "@tanstack/react-query";
-import { Button, Card, Col, Descriptions, Row, Skeleton } from "antd";
 import Link from "next/link";
 
 export default function StudentHomePage() {
@@ -19,50 +18,46 @@ export default function StudentHomePage() {
 
   return (
     <div>
-      <DashboardPageHeader
+      <PageHeader
         icon={<DashboardOutlined />}
         title={firstName ? `Hello, ${firstName}` : "My dashboard"}
         description="Your class and upcoming exams."
       />
-      <Row gutter={[16, 16]}>
-        <Col xs={24} lg={8}>
-          <Card title="About me" variant="outlined">
-            {meQuery.isPending ? (
-              <Skeleton active />
-            ) : me ? (
-              <Descriptions column={1} size="small">
-                <Descriptions.Item label="Name">
-                  {me.student.firstName} {me.student.lastName}
-                </Descriptions.Item>
-                <Descriptions.Item label="Admission no.">
-                  {me.student.admissionNumber}
-                </Descriptions.Item>
-                <Descriptions.Item label="Class">
-                  {formatSection(me.currentEnrollment)}
-                </Descriptions.Item>
-                <Descriptions.Item label="Academic year">
-                  {me.currentEnrollment?.academicYear?.name ?? "—"}
-                </Descriptions.Item>
-              </Descriptions>
-            ) : (
-              "Your student record could not be loaded."
-            )}
-          </Card>
-        </Col>
-        <Col xs={24} lg={16}>
-          <Card
-            title="Exams"
-            variant="outlined"
-            extra={
-              <Link href="/dashboard/student/exams">
-                <Button type="link">See all</Button>
-              </Link>
-            }
-          >
-            <StudentExamList limit={4} />
-          </Card>
-        </Col>
-      </Row>
+      <div className="ui-split">
+        <Panel title="About me" icon={<IdcardOutlined />}>
+          {meQuery.isPending ? (
+            <Skeleton active paragraph={{ rows: 3 }} />
+          ) : me ? (
+            <Descriptions
+              column={1}
+              size="small"
+              items={[
+                { key: "name", label: "Name", children: `${me.student.firstName} ${me.student.lastName}` },
+                { key: "admission", label: "Admission no.", children: me.student.admissionNumber },
+                { key: "class", label: "Class", children: formatSection(me.currentEnrollment) },
+                {
+                  key: "year",
+                  label: "Academic year",
+                  children: me.currentEnrollment?.academicYear?.name ?? "—",
+                },
+              ]}
+            />
+          ) : (
+            <Notice tone="danger">Your student record could not be loaded. Try again later.</Notice>
+          )}
+        </Panel>
+        <Panel
+          title="Exams"
+          icon={<FormOutlined />}
+          actions={
+            <Link href="/dashboard/student/exams" className="ui-text-link">
+              See all exams
+            </Link>
+          }
+        >
+          <StudentExamList limit={4} />
+        </Panel>
+      </div>
     </div>
   );
 }

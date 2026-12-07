@@ -1,6 +1,6 @@
 "use client";
 
-import { DashboardPageHeader } from "@/components/dashboard/page-header";
+import { Avatar, Badge, Button, Empty, PageHeader, Pager, Panel, Skeleton, toast } from "@/components/ui";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { usePatchUser } from "@/store/serverstate/server/users/mutation";
 import {
@@ -8,18 +8,7 @@ import {
   usersPendingQueryOptions,
 } from "@/store/serverstate/server/users/queries";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { CheckCircleOutlined, UserOutlined } from "@ant-design/icons";
-import {
-  App,
-  Avatar,
-  Button,
-  Card,
-  Empty,
-  Pagination,
-  Space,
-  Spin,
-  Typography,
-} from "antd";
+import { UserOutlined } from "@ant-design/icons";
 import { useMemo, useState } from "react";
 
 type PendingUser = {
@@ -30,11 +19,16 @@ type PendingUser = {
   profileType?: string;
 };
 
+function profileLabel(type: string) {
+  const lower = type.toLowerCase();
+  return lower.charAt(0).toUpperCase() + lower.slice(1);
+}
+
 export default function DashboardApprovalsPage() {
-  const { message } = App.useApp();
   const qc = useQueryClient();
   const patchUser = usePatchUser();
   const [page, setPage] = useState(1);
+  const [approvingId, setApprovingId] = useState<string | null>(null);
   const pageSize = 10;
 
   const pendingQuery = useQuery({
@@ -48,92 +42,73 @@ export default function DashboardApprovalsPage() {
 
   return (
     <div>
-      <DashboardPageHeader
+      <PageHeader
         icon={<UserOutlined />}
         title="Pending approvals"
-        description="Activate users who registered with an invite code."
+        description="People who signed up with an invite code. Approve them so they can sign in."
       />
 
-      {pendingQuery.isPending ? (
-        <div className="flex justify-center py-16">
-          <Spin size="large" tip="Loading pending users…" />
-        </div>
-      ) : rows.length === 0 ? (
-        <Card
-          variant="outlined"
-          className="border-brand/10 bg-white/90 shadow-md shadow-brand/5"
-        >
-          <Empty
-            image={Empty.PRESENTED_IMAGE_SIMPLE}
-            description="No pending users right now"
-          />
-        </Card>
-      ) : (
-        <Space direction="vertical" size="middle" className="w-full">
-          {rows.map((u) => (
-            <Card
-              key={u.id}
-              variant="outlined"
-              size="small"
-              className="border-brand/10 bg-white/90 shadow-sm shadow-brand/5 transition-shadow hover:shadow-md"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-4">
-                <Space size="middle">
-                  <Avatar size={52} className="bg-brand text-base shadow-md">
-                    {(u.firstName?.[0] ?? "?") + (u.lastName?.[0] ?? "")}
-                  </Avatar>
-                  <div>
-                    <Typography.Text
-                      strong
-                      className="text-base text-neutral-900"
-                    >
-                      {u.firstName} {u.lastName}
-                    </Typography.Text>
-                    <br />
-                    <Typography.Text type="secondary" className="text-[13px]">
-                      {u.email} ·{" "}
-                      <Typography.Text className="capitalize">
-                        {u.profileType ?? "—"}
-                      </Typography.Text>
-                    </Typography.Text>
-                  </div>
-                </Space>
-                <Button
-                  type="primary"
-                  icon={<CheckCircleOutlined />}
-                  loading={patchUser.isPending}
-                  onClick={async () => {
-                    try {
-                      await patchUser.mutateAsync({
-                        userId: u.id,
-                        body: { status: "ACTIVE" },
-                      });
-                      message.success("User activated.");
-                      void qc.invalidateQueries({ queryKey: userKeys.all });
-                    } catch (e) {
-                      message.error(getApiErrorMessage(e, "Update failed."));
-                    }
-                  }}
-                >
-                  Approve
-                </Button>
-              </div>
-            </Card>
-          ))}
-          <div className="flex justify-end">
-            <Pagination
-              current={page}
-              pageSize={pageSize}
-              total={pendingQuery.data?.meta?.total ?? 0}
-              showSizeChanger={false}
-              showTotal={(total, range) =>
-                `${range[0]}-${range[1]} of ${total} pending users`
-              }
-              onChange={setPage}
-            />
+      <Panel title="Waiting for approval" flush>
+        {pendingQuery.isPending ? (
+          <div className="px-5 pb-5" aria-busy="true">
+            <Skeleton active avatar paragraph={{ rows: 1 }} />
+            <Skeleton active avatar paragraph={{ rows: 1 }} />
           </div>
-        </Space>
-      )}
+        ) : rows.length === 0 ? (
+          <div className="pb-6">
+            <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No one is waiting for approval." />
+          </div>
+        ) : (
+          <ul className="ui-person-list">
+            {rows.map((u) => {
+              const name = `${u.firstName ?? ""} ${u.lastName ?? ""}`.trim() || (u.email ?? "New user");
+              return (
+                <li key={u.id} className="ui-person-row">
+                  <Avatar name={name} />
+                  <div className="ui-person">
+                    <p className="ui-person-name">{name}</p>
+                    <p className="ui-person-meta">
+                      {u.email}
+                      {u.profileType ? <Badge tone="info">{profileLabel(u.profileType)}</Badge> : null}
+                    </p>
+                  </div>
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    disabled={approvingId !== null}
+                    aria-label={`Approve ${name}`}
+                    onClick={async () => {
+                      setApprovingId(u.id);
+                      try {
+                        await patchUser.mutateAsync({
+                          userId: u.id,
+                          body: { status: "ACTIVE" },
+                        });
+                        toast.success(`${name} can now sign in.`);
+                        void qc.invalidateQueries({ queryKey: userKeys.all });
+                      } catch (e) {
+                        toast.error(getApiErrorMessage(e, "Could not approve this user."));
+                      } finally {
+                        setApprovingId(null);
+                      }
+                    }}
+                  >
+                    {approvingId === u.id ? "Approving…" : "Approve"}
+                  </Button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </Panel>
+      <Pager
+        label="Pending users pages"
+        noun="pending users"
+        page={page}
+        pageSize={pageSize}
+        total={pendingQuery.data?.meta?.total ?? 0}
+        onPageChange={setPage}
+      />
     </div>
   );
 }

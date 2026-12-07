@@ -414,12 +414,6 @@
   align-items: center;
   justify-content: flex-end;
   gap: 8px;
-  opacity: 0;
-  transition: opacity 0.15s;
-}
-
-.users-page__table tbody tr:hover .users-page__row-actions {
-  opacity: 1;
 }
 
 .users-page__action-btn {

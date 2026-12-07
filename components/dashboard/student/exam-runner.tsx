@@ -1,5 +1,6 @@
 "use client";
 
+import { toast } from "@/components/ui";
 import { getApiErrorCode, getApiErrorMessage } from "@/lib/api-error";
 import {
   fetchAttemptStatus,
@@ -22,7 +23,6 @@ import {
 } from "@ant-design/icons";
 import {
   Alert,
-  App,
   Button,
   Card,
   Checkbox,
@@ -70,7 +70,6 @@ export function ExamRunner({
   view: StudentAttemptView;
   onFinished: () => void;
 }) {
-  const { message } = App.useApp();
   const attemptId = view.attempt.id;
   const questions = view.questions;
   const submitAttempt = useSubmitAttempt();
@@ -116,7 +115,7 @@ export function ExamRunner({
       pending.current = {};
       try {
         await submitAsync(attemptId);
-        message.success(
+        toast.success(
           reason === "timeout"
             ? "Time is up — your exam was submitted."
             : "Exam submitted.",
@@ -124,13 +123,13 @@ export function ExamRunner({
       } catch (e) {
         if (!FINISHED_CODES.has(getApiErrorCode(e) ?? "")) {
           finishing.current = false;
-          message.error(getApiErrorMessage(e, "Could not submit. Try again."));
+          toast.error(getApiErrorMessage(e, "Could not submit. Try again."));
           return;
         }
       }
       onFinished();
     },
-    [attemptId, message, onFinished, submitAsync],
+    [attemptId, onFinished, submitAsync],
   );
 
   const flushOne = useCallback(
@@ -146,7 +145,7 @@ export function ExamRunner({
         setSaveState((s) => ({ ...s, [questionId]: "saved" }));
       } catch (e) {
         if (FINISHED_CODES.has(getApiErrorCode(e) ?? "")) {
-          message.warning("Time is up — your exam was submitted.");
+          toast.warning("Time is up — your exam was submitted.");
           finishing.current = true;
           onFinished();
           return;
@@ -155,7 +154,7 @@ export function ExamRunner({
         setSaveState((s) => ({ ...s, [questionId]: "error" }));
       }
     },
-    [attemptId, message, onFinished],
+    [attemptId, onFinished],
   );
 
   const setAnswer = (questionId: string, answer: AnswerValue, debounceMs = 0) => {
@@ -176,14 +175,14 @@ export function ExamRunner({
         const status = await fetchAttemptStatus(attemptId);
         if (status.status !== "IN_PROGRESS") {
           finishing.current = true;
-          message.info("Your exam has been submitted.");
+          toast.info("Your exam has been submitted.");
           onFinished();
           return;
         }
         const next = new Date(status.deadlineAt).getTime();
         const current = deadlineRef.current;
         if (next > current + 1000) {
-          message.success(
+          toast.success(
             `Your teacher gave you ${Math.round((next - current) / 60_000)} more minute(s).`,
           );
         }
@@ -194,7 +193,7 @@ export function ExamRunner({
       }
     }, 30_000);
     return () => clearInterval(poll);
-  }, [attemptId, message, onFinished]);
+  }, [attemptId, onFinished]);
 
   // Countdown and auto-submit.
   useEffect(() => {

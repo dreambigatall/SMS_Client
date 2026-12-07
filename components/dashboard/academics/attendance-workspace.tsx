@@ -1,5 +1,6 @@
 "use client";
 
+import { toast } from "@/components/ui";
 import "./attendance-workspace.css";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { PERMISSIONS } from "@/lib/constants";
@@ -27,7 +28,7 @@ import {
   SaveOutlined,
 } from "@ant-design/icons";
 import { useQuery } from "@tanstack/react-query";
-import { App, DatePicker, Popconfirm, Select, Spin } from "antd";
+import { DatePicker, Popconfirm, Select, Spin } from "antd";
 import dayjs, { type Dayjs } from "dayjs";
 import { startTransition, useEffect, useMemo, useState } from "react";
 
@@ -126,7 +127,6 @@ function AttendanceSegmentedControl({
 }
 
 export function AttendanceWorkspace() {
-  const { message } = App.useApp();
   const [selectedSectionKey, setSelectedSectionKey] = useState<string>();
   const [date, setDate] = useState<Dayjs>(dayjs());
   const [reportRange, setReportRange] = useState<[Dayjs, Dayjs]>([
@@ -252,9 +252,9 @@ export function AttendanceWorkspace() {
           attendanceStatus: statusByStudent[enrollment.studentId] ?? "PRESENT",
         })),
       });
-      message.success("Attendance saved.");
+      toast.success("Attendance saved.");
     } catch (error) {
-      message.error(getApiErrorMessage(error, "Could not save attendance."));
+      toast.error(getApiErrorMessage(error, "Could not save attendance."));
     }
   };
 
@@ -267,9 +267,9 @@ export function AttendanceWorkspace() {
         academicTermId: selectedSection.academicTermId ?? undefined,
         attendanceDate: date.format("YYYY-MM-DD"),
       });
-      message.success("All students marked present and saved.");
+      toast.success("All students marked present and saved.");
     } catch (error) {
-      message.error(
+      toast.error(
         getApiErrorMessage(error, "Could not mark all students present."),
       );
     }
@@ -284,9 +284,9 @@ export function AttendanceWorkspace() {
         academicTermId: selectedSection.academicTermId ?? undefined,
         attendanceDate: date.format("YYYY-MM-DD"),
       });
-      message.success("Attendance sheet locked.");
+      toast.success("Attendance sheet locked.");
     } catch (error) {
-      message.error(getApiErrorMessage(error, "Could not lock attendance."));
+      toast.error(getApiErrorMessage(error, "Could not lock attendance."));
     }
   };
 

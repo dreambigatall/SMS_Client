@@ -1,0 +1,31 @@
+/* Parent pages: the child picker in the page header, and the selected child's summary. */
+.parent-child-picker {
+  width: min(100%, 18rem);
+}
+
+.parent-child-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.parent-child-name {
+  margin: 0;
+  color: var(--text);
+  font-size: var(--type-lg);
+  font-weight: 700;
+}
+
+.parent-child-meta {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--type-sm);
+}
+
+.parent-footnote {
+  max-width: 68ch;
+  margin-top: var(--space-4);
+  color: var(--muted);
+  font-size: var(--type-sm);
+}

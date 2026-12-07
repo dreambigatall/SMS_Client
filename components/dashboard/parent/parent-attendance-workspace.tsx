@@ -1,36 +1,61 @@
 "use client";
 
-import { DashboardPageHeader } from "@/components/dashboard/page-header";
+import "./parent.css";
 import {
   childDisplayName,
   ParentChildPicker,
   useSelectedChild,
 } from "@/components/dashboard/parent/parent-child-picker";
 import {
+  Badge,
+  DataTable,
+  DateRangeField,
+  Empty,
+  MetricCard,
+  MetricGrid,
+  Notice,
+  PageHeader,
+  Panel,
+  SelectField,
+  type DateRange,
+  type MetricTone,
+  type Tone,
+} from "@/components/ui";
+import {
   parentAttendanceQueryOptions,
   parentEnrollmentsQueryOptions,
 } from "@/store/serverstate/server/parent-portal/queries";
 import { CalendarOutlined } from "@ant-design/icons";
 import { useQuery } from "@tanstack/react-query";
-import { Card, DatePicker, Empty, Select, Space, Statistic, Table, Tag } from "antd";
-import dayjs, { type Dayjs } from "dayjs";
+import dayjs from "dayjs";
 import { useMemo, useState } from "react";
 
-const { RangePicker } = DatePicker;
+const STATUSES = ["PRESENT", "ABSENT", "LATE", "EXCUSED"] as const;
 
-function statusColor(status: string) {
-  if (status === "PRESENT") return "success";
-  if (status === "ABSENT") return "error";
-  if (status === "LATE") return "warning";
-  return "default";
+const STATUS_TONE: Record<string, Tone> = {
+  PRESENT: "success",
+  ABSENT: "danger",
+  LATE: "warning",
+  EXCUSED: "info",
+};
+
+const METRIC_TONE: Record<(typeof STATUSES)[number], MetricTone> = {
+  PRESENT: "green",
+  ABSENT: "red",
+  LATE: "amber",
+  EXCUSED: "blue",
+};
+
+function statusLabel(status: string) {
+  return status.charAt(0) + status.slice(1).toLowerCase();
 }
 
 export function ParentAttendanceWorkspace() {
   const { selectedChild, selectedChildId, selectChild } = useSelectedChild();
   const [academicYearId, setAcademicYearId] = useState<string>();
-  const [range, setRange] = useState<[Dayjs, Dayjs]>([
-    dayjs().startOf("month"),
-    dayjs(),
+  const [range, setRange] = useState<DateRange>(() => [
+    dayjs().startOf("month").format("YYYY-MM-DD"),
+    dayjs().format("YYYY-MM-DD"),
   ]);
 
   const enrollmentsQuery = useQuery(
@@ -52,8 +77,8 @@ export function ParentAttendanceWorkspace() {
     parentAttendanceQueryOptions({
       studentId: selectedChildId ?? "",
       academicYearId: activeYearId ?? "",
-      dateFrom: range[0].format("YYYY-MM-DD"),
-      dateTo: range[1].format("YYYY-MM-DD"),
+      dateFrom: range[0],
+      dateTo: range[1],
     }),
   );
 
@@ -61,11 +86,11 @@ export function ParentAttendanceWorkspace() {
 
   return (
     <div>
-      <DashboardPageHeader
+      <PageHeader
         icon={<CalendarOutlined />}
         title="Attendance"
         description={`Attendance records for ${childDisplayName(selectedChild)}.`}
-        extra={
+        actions={
           <ParentChildPicker
             value={selectedChildId}
             onChange={selectChild}
@@ -73,70 +98,71 @@ export function ParentAttendanceWorkspace() {
         }
       />
 
-      <Card className="mb-4">
-        <Space wrap size="middle">
-          <Select
-            placeholder="Academic year"
-            style={{ minWidth: 200 }}
-            loading={enrollmentsQuery.isPending}
-            value={activeYearId}
-            options={enrollmentOptions}
-            onChange={setAcademicYearId}
-          />
-          <RangePicker
-            value={range}
-            onChange={(values) => {
-              if (values?.[0] && values[1]) setRange([values[0], values[1]]);
-            }}
-          />
-        </Space>
-      </Card>
-
       {!selectedChildId ? (
-        <Empty description="Select a child to view attendance." />
-      ) : attendanceQuery.isError ? (
-        <Empty description="Could not load attendance for this period." />
+        <Panel>
+          <Empty description="Choose a child to see their attendance." />
+        </Panel>
       ) : (
         <>
-          <div className="mb-4 grid gap-4 md:grid-cols-4">
-            {(["PRESENT", "ABSENT", "LATE", "EXCUSED"] as const).map((key) => (
-              <Card key={key}>
-                <Statistic
-                  title={key.charAt(0) + key.slice(1).toLowerCase()}
-                  value={report?.totals?.[key] ?? 0}
-                  loading={attendanceQuery.isPending}
-                />
-              </Card>
-            ))}
-          </div>
+          <Panel className="mb-4">
+            <div className="ui-toolbar">
+              <SelectField
+                label="Academic year"
+                placeholder={enrollmentsQuery.isPending ? "Loading years…" : "Choose a year"}
+                value={activeYearId ?? null}
+                options={enrollmentOptions}
+                onValueChange={(next) => setAcademicYearId(next ?? undefined)}
+              />
+              <DateRangeField label="Dates" value={range} onValueChange={setRange} />
+            </div>
+          </Panel>
 
-          <Card title="Daily records">
-            <Table
-              rowKey="id"
-              loading={attendanceQuery.isPending}
-              dataSource={report?.records ?? []}
-              pagination={{ pageSize: 20 }}
-              columns={[
-                {
-                  title: "Date",
-                  dataIndex: "attendanceDate",
-                  render: (value: string) => dayjs(value).format("MMM D, YYYY"),
-                },
-                {
-                  title: "Status",
-                  dataIndex: "attendanceStatus",
-                  render: (value: string) => (
-                    <Tag color={statusColor(value)}>{value}</Tag>
-                  ),
-                },
-                {
-                  title: "Note",
-                  dataIndex: "note",
-                  render: (value?: string | null) => value || "—",
-                },
-              ]}
-            />
-          </Card>
+          {attendanceQuery.isError ? (
+            <Notice tone="danger">Attendance for these dates could not be loaded. Try again later.</Notice>
+          ) : (
+            <>
+              <MetricGrid label="Totals for these dates" className="mb-4">
+                {STATUSES.map((key) => (
+                  <MetricCard
+                    key={key}
+                    label={statusLabel(key)}
+                    value={report?.totals?.[key] ?? 0}
+                    tone={METRIC_TONE[key]}
+                    loading={attendanceQuery.isPending}
+                  />
+                ))}
+              </MetricGrid>
+
+              <Panel title="Daily records" flush>
+                <DataTable
+                  rowKey="id"
+                  loading={attendanceQuery.isPending}
+                  dataSource={report?.records ?? []}
+                  emptyText="No attendance records for these dates."
+                  pagination={{ pageSize: 20, hideOnSinglePage: true }}
+                  columns={[
+                    {
+                      title: "Date",
+                      dataIndex: "attendanceDate",
+                      render: (value: string) => dayjs(value).format("ddd, MMM D, YYYY"),
+                    },
+                    {
+                      title: "Status",
+                      dataIndex: "attendanceStatus",
+                      render: (value: string) => (
+                        <Badge tone={STATUS_TONE[value] ?? "neutral"}>{statusLabel(value)}</Badge>
+                      ),
+                    },
+                    {
+                      title: "Note",
+                      dataIndex: "note",
+                      render: (value?: string | null) => value || "—",
+                    },
+                  ]}
+                />
+              </Panel>
+            </>
+          )}
         </>
       )}
     </div>

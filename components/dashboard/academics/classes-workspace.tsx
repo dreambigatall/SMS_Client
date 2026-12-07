@@ -1,6 +1,6 @@
 "use client";
 
-import { DirectoryTable } from "@/components/dashboard/styled-directory-table";
+import { confirm, DataTable, toast } from "@/components/ui";
 import { getApiErrorCode, getApiErrorMessage } from "@/lib/api-error";
 import {
   useCreateAcademicStream,
@@ -21,7 +21,7 @@ import type {
 } from "@/store/serverstate/server/academics/types";
 import { DeleteOutlined, EditOutlined } from "@ant-design/icons";
 import { useQuery } from "@tanstack/react-query";
-import { App, Button, Form, Input, Modal, Select, Space } from "antd";
+import { Button, Form, Input, Modal, Select, Space } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import { useCallback, useMemo, useState } from "react";
 import {
@@ -107,7 +107,6 @@ function buildBaseSectionColumns(
 }
 
 export function ClassesWorkspace() {
-  const { message, modal } = App.useApp();
   const ctx = useAcademicsContextBar();
   const [levelForm] = Form.useForm();
   const [streamForm] = Form.useForm();
@@ -183,7 +182,7 @@ export function ClassesWorkspace() {
   const { slice } = paginateSlice(rows, tablePage, ACADEMICS_PAGE_SIZE);
 
   const onError = (error: unknown) =>
-    message.error(getApiErrorMessage(error, "Request failed."));
+    toast.error(getApiErrorMessage(error, "Request failed."));
 
   const resetPage = () => setTablePage(1);
 
@@ -227,35 +226,35 @@ export function ClassesWorkspace() {
   }, []);
 
   const confirmRemoveLevel = (level: ClassLevel) => {
-    modal.confirm({
+    void confirm({
       title: `Delete "${level.name}"?`,
-      content:
+      description:
         "This cannot be undone. Class levels with sections, streams, enrollments, or gradebook records cannot be deleted.",
-      okText: "Delete",
-      okButtonProps: { danger: true },
-      onOk: () => removeLevel(level),
+      confirmLabel: "Delete",
+      danger: true,
+      action: () => removeLevel(level),
     });
   };
 
   const confirmRemoveStream = (stream: AcademicStream) => {
-    modal.confirm({
+    void confirm({
       title: `Delete "${stream.name}"?`,
-      content:
+      description:
         "This cannot be undone. Streams that still have sections assigned cannot be deleted.",
-      okText: "Delete",
-      okButtonProps: { danger: true },
-      onOk: () => removeStream(stream),
+      confirmLabel: "Delete",
+      danger: true,
+      action: () => removeStream(stream),
     });
   };
 
   const confirmRemoveSection = (section: Section) => {
-    modal.confirm({
+    void confirm({
       title: `Delete "${section.name}"?`,
-      content:
+      description:
         "This cannot be undone. Sections with enrollments, staffing, gradebook, or attendance records cannot be deleted.",
-      okText: "Delete",
-      okButtonProps: { danger: true },
-      onOk: () => removeSection(section),
+      confirmLabel: "Delete",
+      danger: true,
+      action: () => removeSection(section),
     });
   };
 
@@ -265,10 +264,10 @@ export function ClassesWorkspace() {
       if (selectedClassLevelId === level.id) {
         setSelectedClassLevelId(undefined);
       }
-      message.success("Class level deleted.");
+      toast.success("Class level deleted.");
     } catch (error) {
       if (getApiErrorCode(error) === "DEPENDENCY_EXISTS") {
-        message.error(
+        toast.error(
           getApiErrorMessage(
             error,
             "Cannot delete this class level — it has sections, streams, or other linked records.",
@@ -283,10 +282,10 @@ export function ClassesWorkspace() {
   const removeStream = async (stream: AcademicStream) => {
     try {
       await deleteStream.mutateAsync(stream.id);
-      message.success("Stream deleted.");
+      toast.success("Stream deleted.");
     } catch (error) {
       if (getApiErrorCode(error) === "DEPENDENCY_EXISTS") {
-        message.error(
+        toast.error(
           getApiErrorMessage(
             error,
             "Cannot delete this stream — sections are still assigned to it.",
@@ -301,10 +300,10 @@ export function ClassesWorkspace() {
   const removeSection = async (section: Section) => {
     try {
       await deleteSection.mutateAsync(section.id);
-      message.success("Section deleted.");
+      toast.success("Section deleted.");
     } catch (error) {
       if (getApiErrorCode(error) === "DEPENDENCY_EXISTS") {
-        message.error(
+        toast.error(
           getApiErrorMessage(
             error,
             "Cannot delete this section — it has enrollments, assignments, gradebook, or other linked records.",
@@ -504,16 +503,14 @@ export function ClassesWorkspace() {
       >
         <AcademicsTableWrap>
           {activeTab === "levels" ? (
-            <DirectoryTable<ClassLevel>
-              variant="academics"
+            <DataTable<ClassLevel>
               rowKey="id"
               columns={levelTableColumns}
               dataSource={slice as ClassLevel[]}
               locale={{ emptyText: "No records to display." }}
             />
           ) : activeTab === "streams" ? (
-            <DirectoryTable<AcademicStream>
-              variant="academics"
+            <DataTable<AcademicStream>
               rowKey="id"
               columns={streamTableColumns}
               dataSource={slice as AcademicStream[]}
@@ -521,8 +518,7 @@ export function ClassesWorkspace() {
               locale={{ emptyText: "No records to display." }}
             />
           ) : (
-            <DirectoryTable<Section>
-              variant="academics"
+            <DataTable<Section>
               rowKey="id"
               columns={sectionTableColumns}
               dataSource={slice as Section[]}
@@ -557,10 +553,10 @@ export function ClassesWorkspace() {
                   id: editingLevel.id,
                   name: values.name as string,
                 });
-                message.success("Class level updated.");
+                toast.success("Class level updated.");
               } else {
                 await createLevel.mutateAsync(values);
-                message.success("Class level created.");
+                toast.success("Class level created.");
               }
               closeLevelModal();
             } catch (error) {
@@ -615,10 +611,10 @@ export function ClassesWorkspace() {
                   id: editingStream.id,
                   ...payload,
                 });
-                message.success("Stream updated.");
+                toast.success("Stream updated.");
               } else {
                 await createStream.mutateAsync(payload);
-                message.success("Stream created.");
+                toast.success("Stream created.");
               }
               closeStreamModal();
             } catch (error) {
@@ -691,7 +687,7 @@ export function ClassesWorkspace() {
                   id: editingSection.id,
                   ...payload,
                 });
-                message.success("Section updated.");
+                toast.success("Section updated.");
               } else {
                 await createSection.mutateAsync({
                   name: payload.name,
@@ -699,7 +695,7 @@ export function ClassesWorkspace() {
                   roomNumber: payload.roomNumber,
                   ...(payload.streamId ? { streamId: payload.streamId } : {}),
                 });
-                message.success("Section created.");
+                toast.success("Section created.");
               }
               closeSectionModal();
             } catch (error) {

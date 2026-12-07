@@ -1,5 +1,6 @@
 "use client";
 
+import { toast } from "@/components/ui";
 import { getApiErrorMessage } from "@/lib/api-error";
 import {
   downloadSebConfig,
@@ -12,7 +13,6 @@ import type {
 import { DownloadOutlined, ThunderboltOutlined } from "@ant-design/icons";
 import {
   Alert,
-  App,
   Button,
   Card,
   Checkbox,
@@ -34,7 +34,6 @@ export function SebAutoGenerateCard({
   seb: SebSettings;
   locked: boolean;
 }) {
-  const { message } = App.useApp();
   const generate = useGenerateSebConfig();
   const previous = seb.configFile?.generatorOptions;
   const [options, setOptions] = useState<SebGeneratorOptions>({
@@ -127,11 +126,11 @@ export function SebAutoGenerateCard({
                 options,
                 requireSeb: !seb.sebRequired && requireSeb,
               });
-              message.success(
+              toast.success(
                 generated ? "New .seb file created." : ".seb file created.",
               );
             } catch (e) {
-              message.error(getApiErrorMessage(e, "Could not create the file."));
+              toast.error(getApiErrorMessage(e, "Could not create the file."));
             }
           }}
         >
@@ -143,7 +142,7 @@ export function SebAutoGenerateCard({
             onClick={() =>
               void downloadSebConfig(seb.examId, seb.configFile!.fileName).catch(
                 (e: unknown) =>
-                  message.error(getApiErrorMessage(e, "Download failed.")),
+                  toast.error(getApiErrorMessage(e, "Download failed.")),
               )
             }
           >

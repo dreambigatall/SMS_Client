@@ -1,5 +1,6 @@
 "use client";
 
+import { toast } from "@/components/ui";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { examPeriodsQueryOptions } from "@/store/serverstate/server/academics/queries";
 import { usePushScores } from "@/store/serverstate/server/online-exams/mutation";
@@ -14,7 +15,6 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import {
   Alert,
-  App,
   Form,
   List,
   Modal,
@@ -52,7 +52,6 @@ export function PushScoresModal({
   open: boolean;
   onClose: () => void;
 }) {
-  const { message } = App.useApp();
   const [form] = Form.useForm<Values>();
   const target = Form.useWatch("target", form);
   const [result, setResult] = useState<PushScoresResult | null>(null);
@@ -150,7 +149,7 @@ export function PushScoresModal({
               });
               setResult(data);
             } catch (e) {
-              message.error(getApiErrorMessage(e, "Could not send scores."));
+              toast.error(getApiErrorMessage(e, "Could not send scores."));
             }
           }}
         >

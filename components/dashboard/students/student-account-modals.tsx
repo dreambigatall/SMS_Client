@@ -1,5 +1,6 @@
 "use client";
 
+import { toast } from "@/components/ui";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { sectionsQueryOptions } from "@/store/serverstate/server/academics/queries";
 import {
@@ -13,7 +14,6 @@ import { CopyOutlined, PrinterOutlined } from "@ant-design/icons";
 import { useQuery } from "@tanstack/react-query";
 import {
   Alert,
-  App,
   Button,
   Descriptions,
   Form,
@@ -56,7 +56,6 @@ export function CredentialsModal({
   slips: CredentialSlip[];
   onClose: () => void;
 }) {
-  const { message } = App.useApp();
   const asText = slips
     .map(
       (s) =>
@@ -76,7 +75,7 @@ export function CredentialsModal({
           icon={<CopyOutlined />}
           onClick={async () => {
             await navigator.clipboard.writeText(asText);
-            message.success("Copied.");
+            toast.success("Copied.");
           }}
         >
           Copy all
@@ -145,7 +144,6 @@ export function StudentAccountModal({
   onClose: () => void;
   onCredentials: (slips: CredentialSlip[]) => void;
 }) {
-  const { message } = App.useApp();
   const [form] = Form.useForm<{ email?: string }>();
   const accountQuery = useQuery({
     ...studentAccountQueryOptions(student?.id ?? ""),
@@ -168,9 +166,9 @@ export function StudentAccountModal({
     if (!student) return;
     try {
       await updateStatus.mutateAsync({ studentId: student.id, status });
-      message.success(done);
+      toast.success(done);
     } catch (e) {
-      message.error(getApiErrorMessage(e, "Could not update the login."));
+      toast.error(getApiErrorMessage(e, "Could not update the login."));
     }
   };
 
@@ -216,7 +214,7 @@ export function StudentAccountModal({
                   }
                   onClose();
                 } catch (e) {
-                  message.error(
+                  toast.error(
                     getApiErrorMessage(e, "Could not reset the password."),
                   );
                 }
@@ -258,10 +256,10 @@ export function StudentAccountModal({
               if (result.temporaryPassword) {
                 onCredentials([toSlip(result.temporaryPassword)]);
               }
-              message.success("Login created.");
+              toast.success("Login created.");
               onClose();
             } catch (e) {
-              message.error(getApiErrorMessage(e, "Could not create the login."));
+              toast.error(getApiErrorMessage(e, "Could not create the login."));
             }
           }}
         >
@@ -301,7 +299,6 @@ export function BulkStudentAccountsModal({
   onCredentials: (slips: CredentialSlip[]) => void;
   nameForStudent: (studentId: string) => string | undefined;
 }) {
-  const { message } = App.useApp();
   const [sectionId, setSectionId] = useState<string>();
   const sectionsQuery = useQuery({ ...sectionsQueryOptions(), enabled: open });
   const bulkCreate = useBulkCreateStudentAccounts();
@@ -329,7 +326,7 @@ export function BulkStudentAccountsModal({
         try {
           const data = await bulkCreate.mutateAsync({ sectionId });
           if (data.skipped.length) {
-            message.warning(
+            toast.warning(
               `${data.skipped.length} student(s) were skipped (${[
                 ...new Set(data.skipped.map((s) => s.reason)),
               ].join(", ")}).`,
@@ -344,11 +341,11 @@ export function BulkStudentAccountsModal({
               })),
             );
           } else if (!data.skipped.length) {
-            message.info("Everyone in this section already has a login.");
+            toast.info("Everyone in this section already has a login.");
           }
           onClose();
         } catch (e) {
-          message.error(getApiErrorMessage(e, "Could not create logins."));
+          toast.error(getApiErrorMessage(e, "Could not create logins."));
         }
       }}
       destroyOnHidden

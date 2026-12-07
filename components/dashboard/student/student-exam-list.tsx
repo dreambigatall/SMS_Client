@@ -1,5 +1,6 @@
 "use client";
 
+import { toast } from "@/components/ui";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { useStartAttempt } from "@/store/serverstate/server/online-exams/mutation";
 import { studentExamsQueryOptions } from "@/store/serverstate/server/online-exams/queries";
@@ -7,7 +8,6 @@ import type { StudentExamListItem } from "@/store/serverstate/server/online-exam
 import { ClockCircleOutlined, FileDoneOutlined } from "@ant-design/icons";
 import { useQuery } from "@tanstack/react-query";
 import {
-  App,
   Button,
   Card,
   Empty,
@@ -140,7 +140,6 @@ export function StudentExamList({
   limit?: number;
   highlightExamId?: string;
 }) {
-  const { message } = App.useApp();
   const openAttempt = useOpenAttempt();
   const examsQuery = useQuery(studentExamsQueryOptions());
   const startAttempt = useStartAttempt();
@@ -202,7 +201,7 @@ export function StudentExamList({
             setConfirming(null);
             openAttempt(view.attempt.id);
           } catch (e) {
-            message.error(getApiErrorMessage(e, "Could not start the exam."));
+            toast.error(getApiErrorMessage(e, "Could not start the exam."));
           }
         }}
       >

@@ -1,7 +1,7 @@
 "use client";
 
+import { confirm, DataTable, toast } from "@/components/ui";
 import "./staffing-workspace.css";
-import { DirectoryTable } from "@/components/dashboard/styled-directory-table";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { PERMISSIONS } from "@/lib/constants";
 import {
@@ -38,7 +38,7 @@ import {
   RightOutlined,
 } from "@ant-design/icons";
 import { useQuery } from "@tanstack/react-query";
-import { App, Button, Form, Modal, Select } from "antd";
+import { Button, Form, Modal, Select } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -144,7 +144,6 @@ function NameCell({ name, muted }: { name: string; muted?: boolean }) {
 }
 
 export function StaffingWorkspace() {
-  const { message, modal } = App.useApp();
   const [teacherAssignForm] = Form.useForm();
   const [homeroomAssignForm] = Form.useForm();
   const [selectedYearId, setSelectedYearId] = useState<string>();
@@ -370,7 +369,7 @@ export function StaffingWorkspace() {
       : homeroomAssignmentsQuery.isFetching;
 
   const onError = (error: unknown) =>
-    message.error(getApiErrorMessage(error, "Request failed."));
+    toast.error(getApiErrorMessage(error, "Request failed."));
 
   const closeTeacherModal = () => {
     setTeacherModalOpen(false);
@@ -405,16 +404,16 @@ export function StaffingWorkspace() {
   }, []);
 
   const confirmRemoveTeacherAssignment = (assignment: TeacherAssignment) => {
-    modal.confirm({
+    void confirm({
       title: "Remove this subject teacher assignment?",
-      content:
+      description:
         "This only removes the assignment record. It does not delete the teacher, class level, section, or subject.",
-      okText: "Remove",
-      okButtonProps: { danger: true },
-      onOk: async () => {
+      confirmLabel: "Remove",
+      danger: true,
+      action: async () => {
         try {
           await deleteTeacherAssignment.mutateAsync(assignment.id);
-          message.success("Assignment removed.");
+          toast.success("Assignment removed.");
         } catch (error) {
           onError(error);
         }
@@ -423,16 +422,16 @@ export function StaffingWorkspace() {
   };
 
   const confirmRemoveHomeroomAssignment = (assignment: HomeroomAssignment) => {
-    modal.confirm({
+    void confirm({
       title: "Remove this homeroom assignment?",
-      content:
+      description:
         "This only removes the assignment record. It does not delete the teacher, class level, or section.",
-      okText: "Remove",
-      okButtonProps: { danger: true },
-      onOk: async () => {
+      confirmLabel: "Remove",
+      danger: true,
+      action: async () => {
         try {
           await deleteHomeroomAssignment.mutateAsync(assignment.id);
-          message.success("Homeroom assignment removed.");
+          toast.success("Homeroom assignment removed.");
         } catch (error) {
           onError(error);
         }
@@ -740,8 +739,7 @@ export function StaffingWorkspace() {
       <section className="staffing-page__table-card">
         <div className="staffing-page__table-wrap">
           {activeTab === "teachers" ? (
-            <DirectoryTable<TeacherAssignment>
-              variant="staffing"
+            <DataTable<TeacherAssignment>
               rowKey="id"
               columns={teacherColumns}
               dataSource={paginatedRows as TeacherAssignment[]}
@@ -750,8 +748,7 @@ export function StaffingWorkspace() {
               scroll={{ x: "max-content" }}
             />
           ) : (
-            <DirectoryTable<HomeroomAssignment>
-              variant="staffing"
+            <DataTable<HomeroomAssignment>
               rowKey="id"
               columns={homeroomColumns}
               dataSource={paginatedRows as HomeroomAssignment[]}
@@ -832,10 +829,10 @@ export function StaffingWorkspace() {
                   id: editingTeacherAssignment.id,
                   ...payload,
                 });
-                message.success("Assignment updated.");
+                toast.success("Assignment updated.");
               } else {
                 await createTeacherAssignment.mutateAsync(payload);
-                message.success("Subject teacher assigned.");
+                toast.success("Subject teacher assigned.");
               }
               closeTeacherModal();
             } catch (error) {
@@ -964,10 +961,10 @@ export function StaffingWorkspace() {
                   id: editingHomeroomAssignment.id,
                   ...payload,
                 });
-                message.success("Homeroom assignment updated.");
+                toast.success("Homeroom assignment updated.");
               } else {
                 await createHomeroomAssignment.mutateAsync(payload);
-                message.success("Homeroom teacher assigned.");
+                toast.success("Homeroom teacher assigned.");
               }
               closeHomeroomModal();
             } catch (error) {

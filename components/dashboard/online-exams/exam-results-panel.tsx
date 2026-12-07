@@ -1,5 +1,6 @@
 "use client";
 
+import { toast } from "@/components/ui";
 import { getApiErrorMessage } from "@/lib/api-error";
 import {
   useExtendAttempt,
@@ -23,7 +24,6 @@ import {
 } from "@ant-design/icons";
 import { useQuery } from "@tanstack/react-query";
 import {
-  App,
   Button,
   Card,
   Drawer,
@@ -84,7 +84,6 @@ function AttemptDrawer({
   attemptId: string | null;
   onClose: () => void;
 }) {
-  const { message } = App.useApp();
   const detailQuery = useQuery({
     ...onlineExamAttemptDetailQueryOptions(examId, attemptId ?? ""),
     enabled: Boolean(attemptId),
@@ -131,9 +130,9 @@ function AttemptDrawer({
               try {
                 await gradeAttempt.mutateAsync({ examId, attemptId: attemptId!, grades });
                 setDraft({});
-                message.success("Marks saved.");
+                toast.success("Marks saved.");
               } catch (e) {
-                message.error(getApiErrorMessage(e, "Could not save marks."));
+                toast.error(getApiErrorMessage(e, "Could not save marks."));
               }
             }}
           >
@@ -309,7 +308,6 @@ function ExtendTimeButton({
   examId: string;
   attemptId: string;
 }) {
-  const { message } = App.useApp();
   const extend = useExtendAttempt();
   const [open, setOpen] = useState(false);
   const [minutes, setMinutes] = useState(10);
@@ -349,12 +347,12 @@ function ExtendTimeButton({
                   minutes,
                   reason: reason || undefined,
                 });
-                message.success(
+                toast.success(
                   `New deadline ${dayjs(res.deadlineAt).format("HH:mm:ss")}`,
                 );
                 setOpen(false);
               } catch (e) {
-                message.error(getApiErrorMessage(e, "Could not extend time."));
+                toast.error(getApiErrorMessage(e, "Could not extend time."));
               }
             }}
           >

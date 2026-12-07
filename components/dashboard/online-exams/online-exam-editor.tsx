@@ -1,5 +1,6 @@
 "use client";
 
+import { PageHeader, toast } from "@/components/ui";
 import { getApiErrorMessage } from "@/lib/api-error";
 import {
   useDeleteOnlineExam,
@@ -20,7 +21,6 @@ import { ArrowLeftOutlined, FormOutlined, SaveOutlined } from "@ant-design/icons
 import { useQuery } from "@tanstack/react-query";
 import {
   Alert,
-  App,
   Button,
   Card,
   Descriptions,
@@ -38,7 +38,6 @@ import dayjs from "dayjs";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
-import { DashboardPageHeader } from "@/components/dashboard/page-header";
 import { ExamResultsPanel } from "./exam-results-panel";
 import {
   OnlineExamFormFields,
@@ -68,7 +67,6 @@ function toFormValues(exam: OnlineExamDetail): OnlineExamFormValues {
 }
 
 function StatusActions({ exam }: { exam: OnlineExamDetail }) {
-  const { message } = App.useApp();
   const router = useRouter();
   const updateStatus = useUpdateOnlineExamStatus();
   const deleteExam = useDeleteOnlineExam();
@@ -76,9 +74,9 @@ function StatusActions({ exam }: { exam: OnlineExamDetail }) {
   const go = async (status: OnlineExamStatus, done: string) => {
     try {
       await updateStatus.mutateAsync({ examId: exam.id, status });
-      message.success(done);
+      toast.success(done);
     } catch (e) {
-      message.error(getApiErrorMessage(e, "Could not change the status."));
+      toast.error(getApiErrorMessage(e, "Could not change the status."));
     }
   };
   const loading = updateStatus.isPending;
@@ -102,10 +100,10 @@ function StatusActions({ exam }: { exam: OnlineExamDetail }) {
               onConfirm={async () => {
                 try {
                   await deleteExam.mutateAsync(exam.id);
-                  message.success("Deleted.");
+                  toast.success("Deleted.");
                   router.replace("/dashboard/academics/online-exams");
                 } catch (e) {
-                  message.error(getApiErrorMessage(e, "Could not delete."));
+                  toast.error(getApiErrorMessage(e, "Could not delete."));
                 }
               }}
             >
@@ -149,7 +147,6 @@ function StatusActions({ exam }: { exam: OnlineExamDetail }) {
 }
 
 export function OnlineExamEditor({ examId }: { examId: string }) {
-  const { message } = App.useApp();
   const examQuery = useQuery(onlineExamDetailQueryOptions(examId));
   const exam = examQuery.data;
   const updateExam = useUpdateOnlineExam();
@@ -203,7 +200,7 @@ export function OnlineExamEditor({ examId }: { examId: string }) {
       >
         <ArrowLeftOutlined /> All online exams
       </Link>
-      <DashboardPageHeader
+      <PageHeader
         icon={<FormOutlined />}
         title={exam.title}
         description={
@@ -220,7 +217,7 @@ export function OnlineExamEditor({ examId }: { examId: string }) {
             ) : null}
           </span>
         }
-        extra={<StatusActions exam={exam} />}
+        actions={<StatusActions exam={exam} />}
       />
 
       <Tabs
@@ -270,7 +267,7 @@ export function OnlineExamEditor({ examId }: { examId: string }) {
                         const res = await saveToBank.mutateAsync({
                           examId: exam.id,
                         });
-                        message.success(
+                        toast.success(
                           `Saved ${res.saved} question(s) to the bank${
                             res.duplicates
                               ? `, ${res.duplicates} already there`
@@ -278,7 +275,7 @@ export function OnlineExamEditor({ examId }: { examId: string }) {
                           }.`,
                         );
                       } catch (e) {
-                        message.error(
+                        toast.error(
                           getApiErrorMessage(e, "Could not save to the bank."),
                         );
                       }
@@ -321,9 +318,9 @@ export function OnlineExamEditor({ examId }: { examId: string }) {
                               questions,
                             });
                             setDraftQuestions(null);
-                            message.success("Questions saved.");
+                            toast.success("Questions saved.");
                           } catch (e) {
-                            message.error(
+                            toast.error(
                               getApiErrorMessage(e, "Could not save questions."),
                             );
                           }
@@ -383,9 +380,9 @@ export function OnlineExamEditor({ examId }: { examId: string }) {
                           };
                     try {
                       await updateExam.mutateAsync({ examId: exam.id, body });
-                      message.success("Settings saved.");
+                      toast.success("Settings saved.");
                     } catch (e) {
-                      message.error(getApiErrorMessage(e, "Could not save settings."));
+                      toast.error(getApiErrorMessage(e, "Could not save settings."));
                     }
                   }}
                 >

@@ -1,0 +1,635 @@
+/*
+  Page-level pieces from components/ui that aren't ui-sdk parts: the page header,
+  metric cards and the DataTable frame. Colours, type and spacing come from tokens.css.
+*/
+
+/* Page header */
+.ui-page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: var(--space-5);
+}
+
+.ui-page-header-main {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  min-width: 0;
+  flex: 1 1 22rem;
+}
+
+.ui-page-icon,
+.ui-page-back {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: var(--control-md);
+  height: var(--control-md);
+  font-size: var(--type-lg);
+}
+
+.ui-page-icon {
+  color: var(--primary);
+  background: var(--light);
+  border-radius: var(--corner-lg);
+}
+
+.ui-page-back {
+  color: var(--text);
+  background: var(--white);
+  border: 1px solid var(--frame-line);
+  border-radius: var(--corner-pill);
+  transition: background-color 0.15s ease;
+
+  &:hover {
+    color: var(--primary);
+    background: var(--subtle);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+}
+
+.ui-page-heading {
+  min-width: 0;
+}
+
+.ui-page-title {
+  margin: 0;
+  color: var(--text);
+  font-family: var(--display);
+  font-size: var(--type-2xl);
+  font-weight: 700;
+  line-height: 1.15;
+  overflow-wrap: break-word;
+}
+
+.ui-page-note {
+  max-width: 68ch;
+  margin: var(--space-1) 0 0;
+  color: var(--muted);
+  font-size: var(--type-base);
+  line-height: 1.5;
+}
+
+.ui-page-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: 100%;
+
+  /* Ant Design Space rows wrap too, instead of running off a narrow screen. */
+  & .ant-space {
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 767px) {
+  .ui-page-title {
+    font-size: var(--type-xl);
+  }
+
+  .ui-page-actions {
+    width: 100%;
+  }
+}
+
+/* Metric cards: a soft fill each, an icon in a white circle, a big number. */
+.ui-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ui-metric {
+  --metric-fill: var(--fill-calm);
+  min-width: 0;
+
+  &[data-tone='blue'] {
+    --metric-fill: var(--fill-blue);
+  }
+
+  &[data-tone='sky'] {
+    --metric-fill: var(--fill-sky);
+  }
+
+  &[data-tone='green'] {
+    --metric-fill: var(--fill-green);
+  }
+
+  &[data-tone='amber'] {
+    --metric-fill: var(--fill-amber);
+  }
+
+  &[data-tone='red'] {
+    --metric-fill: var(--fill-red);
+  }
+
+  &[data-tone='violet'] {
+    --metric-fill: var(--fill-violet);
+  }
+}
+
+.ui-metric-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  height: 100%;
+  padding: var(--space-5);
+  color: var(--text);
+  background: var(--metric-fill);
+  border-radius: var(--corner-card);
+  text-decoration: none;
+}
+
+a.ui-metric-body {
+  transition: box-shadow 0.15s ease, transform 0.15s ease;
+
+  &:hover {
+    color: var(--text);
+    box-shadow: var(--elevation-card);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+}
+
+.ui-metric-icon {
+  display: inline-grid;
+  place-items: center;
+  width: var(--control-md);
+  height: var(--control-md);
+  margin-bottom: var(--space-2);
+  color: var(--primary-pressed);
+  font-size: var(--type-lg);
+  background: rgb(255 255 255 / 65%);
+  border-radius: var(--corner-pill);
+}
+
+.ui-metric-label {
+  color: var(--primary-pressed);
+  font-size: var(--type-sm);
+  font-weight: 700;
+}
+
+.ui-metric-value {
+  color: var(--text);
+  font-family: var(--display);
+  font-size: var(--type-3xl);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+
+  &[data-loading] {
+    display: block;
+    width: 4ch;
+    height: 1.15em;
+    background: rgb(255 255 255 / 60%);
+    border-radius: var(--corner);
+    animation: ui-metric-pulse 1.2s ease-in-out infinite alternate;
+  }
+}
+
+.ui-metric-hint {
+  color: var(--muted);
+  font-size: var(--type-sm);
+  line-height: 1.4;
+}
+
+@keyframes ui-metric-pulse {
+  to {
+    opacity: 0.45;
+  }
+}
+
+@media (max-width: 560px) {
+  .ui-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-2);
+  }
+
+  .ui-metric-body {
+    padding: var(--space-3);
+  }
+
+  .ui-metric-icon {
+    width: var(--control-sm);
+    height: var(--control-sm);
+    margin-bottom: 0;
+  }
+
+  .ui-metric-value {
+    font-size: var(--type-xl);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  a.ui-metric-body,
+  .ui-metric-value[data-loading] {
+    transition: none;
+    animation: none;
+  }
+}
+
+/* DataTable: header text and the framed panel. Colours and row lines are antd tokens. */
+.ui-table.ant-table-wrapper .ant-table-thead > tr > th {
+  font-size: var(--type-sm);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.ui-table.ant-table-wrapper .ant-table-tbody > tr:last-child > td {
+  border-bottom: 0;
+}
+
+.ui-table-framed.ant-table-wrapper .ant-table {
+  overflow: hidden;
+  border: 1px solid var(--frame-line);
+  border-radius: var(--corner-card);
+}
+
+/* Panel: a white, bordered section (instead of Ant Design's Card). */
+.ui-panel {
+  min-width: 0;
+  background: var(--white);
+  border: 1px solid var(--frame-line);
+  border-radius: var(--corner-card);
+
+  & + & {
+    margin-top: var(--space-4);
+  }
+}
+
+.ui-panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-4) var(--space-5) 0;
+}
+
+.ui-panel-heading {
+  min-width: 0;
+}
+
+.ui-panel-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--text);
+  font-size: var(--type-lg);
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.ui-panel-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  color: var(--primary);
+  font-size: var(--type-base);
+  background: var(--subtle);
+  border-radius: var(--corner-pill);
+}
+
+.ui-panel-note {
+  margin: var(--space-1) 0 0;
+  color: var(--muted);
+  font-size: var(--type-sm);
+}
+
+.ui-panel-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.ui-panel-body {
+  padding: var(--space-4) var(--space-5) var(--space-5);
+}
+
+.ui-panel[data-flush] > .ui-panel-body {
+  padding: var(--space-3) 0 0;
+  overflow: hidden;
+  border-radius: 0 0 var(--corner-card) var(--corner-card);
+}
+
+.ui-panel[data-flush]:not(:has(> .ui-panel-head)) > .ui-panel-body {
+  padding: 0;
+  border-radius: var(--corner-card);
+}
+
+/* A row of filters above a list. */
+.ui-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3) var(--space-4);
+
+  & > [data-slot='field'] {
+    min-width: min(100%, 14rem);
+  }
+}
+
+@media (max-width: 767px) {
+  .ui-panel-head {
+    padding: var(--space-3) var(--space-4) 0;
+  }
+
+  .ui-panel-body {
+    padding: var(--space-3) var(--space-4) var(--space-4);
+  }
+}
+
+/* Pager */
+.ui-pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  margin-top: var(--space-4);
+
+  & [data-slot='pagination'] ol,
+  & ol {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+}
+
+.ui-pager-count {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--type-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+:is([data-slot='pagination-link'], [data-slot='pagination-previous'], [data-slot='pagination-next']) {
+  display: inline-grid;
+  place-items: center;
+  min-width: var(--control-sm);
+  height: var(--control-sm);
+  padding: 0 var(--space-2);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--type-sm);
+  font-weight: 600;
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: var(--corner-pill);
+  cursor: pointer;
+
+  &:hover:not([data-disabled]) {
+    background: var(--subtle);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+
+  &[data-current] {
+    color: var(--white);
+    background: var(--primary);
+    border-color: var(--primary);
+  }
+
+  &[data-disabled] {
+    color: var(--line-strong);
+    cursor: default;
+  }
+}
+
+/* Avatar (initials or photo) */
+.ui-avatar {
+  --avatar-size: var(--control-md);
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: var(--avatar-size);
+  height: var(--avatar-size);
+  overflow: hidden;
+  color: var(--primary-pressed);
+  font-size: calc(var(--avatar-size) * 0.38);
+  font-weight: 700;
+  background: var(--light);
+  border-radius: var(--corner-pill);
+
+  &[data-size='sm'] {
+    --avatar-size: var(--control-sm);
+  }
+
+  &[data-size='lg'] {
+    --avatar-size: var(--control-lg);
+  }
+
+  & img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+/* Quick links */
+.ui-quick-links {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ui-quick-link {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  height: 100%;
+  padding: var(--space-3);
+  color: inherit;
+  text-decoration: none;
+  border-radius: var(--corner-lg);
+
+  &:hover {
+    color: inherit;
+    background: var(--subtle);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+}
+
+.ui-quick-link-icon {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  color: var(--primary);
+  background: var(--subtle);
+  border-radius: var(--corner-pill);
+}
+
+.ui-quick-link:hover .ui-quick-link-icon {
+  background: var(--light);
+}
+
+.ui-quick-link-text {
+  min-width: 0;
+}
+
+.ui-quick-link-label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--text);
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.ui-quick-link-note {
+  display: block;
+  color: var(--muted);
+  font-size: var(--type-sm);
+  line-height: 1.4;
+}
+
+/* Date range */
+.ui-date-range {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.ui-date-range-label {
+  color: var(--text);
+  font-size: var(--type-sm);
+  font-weight: 600;
+}
+
+.ui-date-range-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+
+  /* ui-sdk lets the inputs share the row (flex: 1 1 0) and tucks the trigger into the end input. */
+  & [data-slot='date-picker-input'] {
+    flex: none;
+    width: 10.5rem;
+    min-width: 0;
+  }
+
+  & [data-slot='date-picker-input']:not(:last-of-type) {
+    width: 8.5rem;
+    padding-inline-end: var(--space-3);
+  }
+
+  /* On a phone the two dates share the row. */
+  @media (max-width: 560px) {
+    & [data-slot='date-picker-input'],
+    & [data-slot='date-picker-input']:not(:last-of-type) {
+      flex: 1 1 0;
+      width: auto;
+    }
+  }
+}
+
+/* Description lists inside a panel read as label / value rows. */
+.ui-panel .ant-descriptions-item-label {
+  color: var(--muted);
+}
+
+/* A list of people, each with an action (e.g. approvals). */
+.ui-person-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ui-person-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-5);
+  border-top: 1px solid var(--line);
+}
+
+.ui-person {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+
+.ui-person-name {
+  margin: 0;
+  color: var(--text);
+  font-weight: 700;
+}
+
+.ui-person-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--type-sm);
+  overflow-wrap: anywhere;
+}
+
+/* Two columns on a laptop (narrow beside wide), one on smaller screens. */
+.ui-split {
+  display: grid;
+  gap: var(--space-4);
+  align-items: start;
+
+  & > .ui-panel + .ui-panel {
+    margin-top: 0;
+  }
+
+  @media (min-width: 992px) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  }
+}
+
+/* A link that reads as text, e.g. "See all" in a panel's header. */
+.ui-text-link {
+  color: var(--primary);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+
+  &:hover {
+    color: var(--primary-strong);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+    border-radius: var(--corner-sm);
+  }
+}

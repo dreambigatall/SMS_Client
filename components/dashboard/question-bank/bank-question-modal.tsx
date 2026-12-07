@@ -1,5 +1,6 @@
 "use client";
 
+import { toast } from "@/components/ui";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { classLevelsQueryOptions } from "@/store/serverstate/server/academics/queries";
 import {
@@ -15,7 +16,7 @@ import {
   type OnlineQuestionType,
 } from "@/store/serverstate/server/online-exams/types";
 import { useQuery } from "@tanstack/react-query";
-import { Alert, App, Form, Modal, Select } from "antd";
+import { Alert, Form, Modal, Select } from "antd";
 import { useState } from "react";
 import {
   blankQuestion,
@@ -48,7 +49,6 @@ export function BankQuestionModal({
   defaultSubjectId?: string;
   onClose: () => void;
 }) {
-  const { message } = App.useApp();
   const subjects = useAuthorSubjects();
   const levelsQuery = useQuery({ ...classLevelsQueryOptions(), enabled: open });
   const save = useSaveBankQuestion();
@@ -94,10 +94,10 @@ export function BankQuestionModal({
             subjectId,
             question: { ...question, classLevelId: classLevelId ?? null, difficulty: difficulty ?? null, tags },
           });
-          message.success(item ? "Question updated." : "Question added to the bank.");
+          toast.success(item ? "Question updated." : "Question added to the bank.");
           onClose();
         } catch (e) {
-          message.error(getApiErrorMessage(e, "Could not save the question."));
+          toast.error(getApiErrorMessage(e, "Could not save the question."));
         }
       }}
       destroyOnHidden

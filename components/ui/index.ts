@@ -17,11 +17,26 @@ export {
   FormCheckbox,
   FormInput,
   FormNumberInput,
+  FormPassword,
   FormSelect,
   FormSwitch,
   FormTextarea,
 } from "./form-controls";
 export { Badge, Notice, type Tone } from "./feedback";
+
+// Page-level pieces: one header per page, metric cards, and Ant Design's Table themed.
+export { PageHeader, type PageHeaderProps } from "./page-header";
+export { MetricCard, MetricGrid, type MetricCardProps, type MetricTone } from "./metric-card";
+export { DataTable, type DataTableProps } from "./data-table";
+export { Panel, type PanelProps } from "./panel";
+export { Pager, type PagerProps } from "./pager";
+export { Avatar, initialsOf, type AvatarProps } from "./avatar";
+export { QuickLinks, type QuickLink } from "./quick-links";
+export { Segmented, type SegmentedOption, type SegmentedProps } from "./segmented";
+export { DateRangeField, type DateRange, type DateRangeFieldProps } from "./date-range-field";
+
+// The Ant Design parts we keep (see AGENTS.md). Screens take them from here too.
+export { Descriptions, Empty, Form, Result, Skeleton, Steps } from "antd";
 
 // Feedback from anywhere: toast.success("Saved"), await confirm({ title: "Delete?", danger: true }).
 // AppOverlays in app/providers.tsx renders both.

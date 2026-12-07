@@ -1,5 +1,6 @@
 "use client";
 
+import { toast } from "@/components/ui";
 import "./exams-workspace.css";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { PERMISSIONS } from "@/lib/constants";
@@ -32,7 +33,6 @@ import {
 } from "@ant-design/icons";
 import { useQuery } from "@tanstack/react-query";
 import {
-  App,
   DatePicker,
   Form,
   Input,
@@ -130,7 +130,6 @@ function toNumber(value: number | string | null | undefined) {
 }
 
 export function ExamsWorkspace() {
-  const { message } = App.useApp();
   const [form] = Form.useForm<ExamPeriodFormValues>();
   const [selectedPeriodId, setSelectedPeriodId] = useState<string>();
   const [selectedAssignmentKey, setSelectedAssignmentKey] = useState<string>();
@@ -289,7 +288,7 @@ export function ExamsWorkspace() {
         examStatus: "OPEN",
         sectionIds: values.sectionIds,
       });
-      message.success("Exam period created.");
+      toast.success("Exam period created.");
       startTransition(() => {
         setSelectedPeriodId(period.id);
         setIsPeriodModalOpen(false);
@@ -297,7 +296,7 @@ export function ExamsWorkspace() {
       form.resetFields();
     } catch (error) {
       if (error && typeof error === "object" && "errorFields" in error) return;
-      message.error(getApiErrorMessage(error, "Could not create exam period."));
+      toast.error(getApiErrorMessage(error, "Could not create exam period."));
     }
   };
 
@@ -308,9 +307,9 @@ export function ExamsWorkspace() {
         examPeriodId: selectedPeriod.id,
         examStatus,
       });
-      message.success(`Exam period marked ${examStatus.toLowerCase()}.`);
+      toast.success(`Exam period marked ${examStatus.toLowerCase()}.`);
     } catch (error) {
-      message.error(getApiErrorMessage(error, "Could not update exam period."));
+      toast.error(getApiErrorMessage(error, "Could not update exam period."));
     }
   };
 
@@ -338,9 +337,9 @@ export function ExamsWorkspace() {
             : { studentId: enrollment.studentId };
         }),
       });
-      message.success("Exam scores saved.");
+      toast.success("Exam scores saved.");
     } catch (error) {
-      message.error(getApiErrorMessage(error, "Could not save exam scores."));
+      toast.error(getApiErrorMessage(error, "Could not save exam scores."));
     }
   };
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { DirectoryTable } from "@/components/dashboard/styled-directory-table";
+import { confirm, DataTable, toast } from "@/components/ui";
 import { getApiErrorCode, getApiErrorMessage } from "@/lib/api-error";
 import {
   useCreateSubject,
@@ -12,7 +12,6 @@ import type { Subject } from "@/store/serverstate/server/academics/types";
 import { DeleteOutlined, EditOutlined } from "@ant-design/icons";
 import { useQuery } from "@tanstack/react-query";
 import {
-  App,
   Button,
   Form,
   Input,
@@ -54,7 +53,6 @@ const baseSubjectColumns: ColumnsType<Subject> = [
 ];
 
 export function SubjectsWorkspace() {
-  const { message, modal } = App.useApp();
   const ctx = useAcademicsContextBar();
   const [subjectForm] = Form.useForm();
   const [subjectModalOpen, setSubjectModalOpen] = useState(false);
@@ -76,7 +74,7 @@ export function SubjectsWorkspace() {
   const { slice } = paginateSlice(subjects, tablePage, ACADEMICS_PAGE_SIZE);
 
   const onError = (error: unknown) =>
-    message.error(getApiErrorMessage(error, "Request failed."));
+    toast.error(getApiErrorMessage(error, "Request failed."));
 
   const closeSubjectModal = () => {
     setSubjectModalOpen(false);
@@ -90,23 +88,23 @@ export function SubjectsWorkspace() {
   }, []);
 
   const confirmRemoveSubject = (subject: Subject) => {
-    modal.confirm({
+    void confirm({
       title: `Delete "${subject.name}"?`,
-      content:
+      description:
         "This cannot be undone. Subjects used by teacher assignments, gradebook, exams, or result formulas cannot be deleted.",
-      okText: "Delete",
-      okButtonProps: { danger: true },
-      onOk: () => removeSubject(subject),
+      confirmLabel: "Delete",
+      danger: true,
+      action: () => removeSubject(subject),
     });
   };
 
   const removeSubject = async (subject: Subject) => {
     try {
       await deleteSubject.mutateAsync(subject.id);
-      message.success("Subject deleted.");
+      toast.success("Subject deleted.");
     } catch (error) {
       if (getApiErrorCode(error) === "DEPENDENCY_EXISTS") {
-        message.error(
+        toast.error(
           getApiErrorMessage(
             error,
             "Cannot delete this subject — it is used by teacher assignments, gradebook, exams, or result formulas.",
@@ -190,8 +188,7 @@ export function SubjectsWorkspace() {
         }
       >
         <AcademicsTableWrap>
-          <DirectoryTable<Subject>
-            variant="academics"
+          <DataTable<Subject>
             rowKey="id"
             columns={subjectTableColumns}
             dataSource={slice}
@@ -236,10 +233,10 @@ export function SubjectsWorkspace() {
                   id: editingSubject.id,
                   ...payload,
                 });
-                message.success("Subject updated.");
+                toast.success("Subject updated.");
               } else {
                 await createSubject.mutateAsync(payload);
-                message.success("Subject created.");
+                toast.success("Subject created.");
               }
               closeSubjectModal();
             } catch (error) {

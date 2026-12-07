@@ -28,6 +28,15 @@ Ant Design for Table, Form (layout and rules), Descriptions, Steps, Empty, Skele
   variables; don't write raw hex colours in screens.
 - Token names avoid Tailwind's theme names: type sizes are `--type-xs` to `--type-4xl`, corners
   `--corner-*`, shadows `--elevation-*`, control heights `--control-sm|md|lg`.
+- Page pieces: `PageHeader` (the page's one h1, note, actions, optional back link),
+  `MetricGrid` + `MetricCard` (numbers on soft fills), and `DataTable` (Ant Design's Table, themed
+  by the `Table` tokens in `lib/theme.ts`, no pagination unless passed). Their CSS is in
+  `design/patterns.css`. For deletes, `confirm({ …, danger: true, action: () => remove(row) })`
+  keeps the dialog busy while `action` runs.
+- Screen recipe: `PageHeader`, then `Panel`s (not antd `Card`) with `ui-toolbar` filter rows,
+  `MetricGrid`, `DataTable`, `QuickLinks`, `Pager`, `Segmented`, `DateRangeField`, `Avatar`;
+  `Badge` instead of `Tag`, `Notice` instead of `Alert`. Take the kept antd parts (`Form`,
+  `Descriptions`, `Empty`, `Skeleton`, `Result`, `Steps`) from `components/ui` too.
 - The look for ui-sdk parts is in `design/components.css`, styled by `data-slot` and state
   attributes. Every button is a pill: `<Button variant="primary|secondary|quiet|danger" size="sm|md|lg">`.
 - ui-sdk's icons are files in `public/icons` (not `data:` URLs), ready for a strict CSP. Keep them.

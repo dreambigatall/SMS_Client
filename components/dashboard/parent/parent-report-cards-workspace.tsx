@@ -1,6 +1,17 @@
 "use client";
 
-import { DashboardPageHeader } from "@/components/dashboard/page-header";
+import "./parent.css";
+import {
+  Badge,
+  Button,
+  DataTable,
+  Descriptions,
+  Empty,
+  PageHeader,
+  Panel,
+  SelectField,
+  Skeleton,
+} from "@/components/ui";
 import {
   childDisplayName,
   ParentChildPicker,
@@ -17,17 +28,6 @@ import {
 import { FileTextOutlined, PrinterOutlined } from "@ant-design/icons";
 import { useQuery } from "@tanstack/react-query";
 import {
-  Button,
-  Card,
-  Descriptions,
-  Empty,
-  Select,
-  Space,
-  Table,
-  Tag,
-  Typography,
-} from "antd";
-import {
   formatGradeLabel,
   formatScore,
   subjectRowKey,
@@ -35,6 +35,11 @@ import {
 } from "@/components/dashboard/parent/report-card-utils";
 import dayjs from "dayjs";
 import { useMemo, useState } from "react";
+
+function statusLabel(status: string) {
+  const lower = status.toLowerCase().replace(/_/g, " ");
+  return lower.charAt(0).toUpperCase() + lower.slice(1);
+}
 
 export function ParentReportCardsWorkspace() {
   const { selectedChild, selectedChildId, selectChild } = useSelectedChild();
@@ -46,7 +51,7 @@ export function ParentReportCardsWorkspace() {
     }),
   );
 
-  const reports = reportCardsQuery.data ?? [];
+  const reports = useMemo(() => reportCardsQuery.data ?? [], [reportCardsQuery.data]);
 
   const selectedReport = useMemo(() => {
     if (selectedReportId) {
@@ -72,11 +77,11 @@ export function ParentReportCardsWorkspace() {
 
   return (
     <div>
-      <DashboardPageHeader
+      <PageHeader
         icon={<FileTextOutlined />}
         title="Report cards"
         description={`Published report cards for ${childDisplayName(selectedChild)}.`}
-        extra={
+        actions={
           <ParentChildPicker
             value={selectedChildId}
             onChange={selectChild}
@@ -85,67 +90,75 @@ export function ParentReportCardsWorkspace() {
       />
 
       {!selectedChildId ? (
-        <Empty description="Select a child to view report cards." />
+        <Panel>
+          <Empty description="Choose a child to see their report cards." />
+        </Panel>
       ) : reports.length === 0 && !reportCardsQuery.isPending ? (
-        <Card>
-          <Empty description="No published report cards yet for this child." />
-        </Card>
+        <Panel>
+          <Empty description="No report cards have been published for this child yet." />
+        </Panel>
       ) : (
         <>
-          <Card className="mb-4 no-print">
-            <Space wrap>
-              <Select
-                placeholder="Choose report card"
-                style={{ minWidth: 280 }}
-                loading={reportCardsQuery.isPending}
-                value={selectedReport?.id}
+          <Panel className="mb-4 no-print">
+            <div className="ui-toolbar">
+              <SelectField
+                label="Report card"
+                placeholder={reportCardsQuery.isPending ? "Loading report cards…" : "Choose a report card"}
+                value={selectedReport?.id ?? null}
                 options={reports.map((report) => ({
                   value: report.id,
-                  label: [
-                    report.academicYear?.name,
-                    report.academicTerm?.name,
-                  ]
-                    .filter(Boolean)
-                    .join(" · "),
+                  label:
+                    [report.academicYear?.name, report.academicTerm?.name].filter(Boolean).join(" · ") ||
+                    "Report card",
                 }))}
-                onChange={setSelectedReportId}
+                onValueChange={(next) => setSelectedReportId(next ?? undefined)}
               />
-              {selectedReport ? (
-                <Tag color="blue">{selectedReport.reportStatus}</Tag>
-              ) : null}
+              {selectedReport ? <Badge tone="info">{statusLabel(selectedReport.reportStatus)}</Badge> : null}
               {publishedQuery.data ? (
-                <Button
-                  icon={<PrinterOutlined />}
-                  onClick={printReportCard}
-                >
-                  Print / Save as PDF
+                <Button onClick={printReportCard}>
+                  <PrinterOutlined aria-hidden="true" />
+                  Print or save as PDF
                 </Button>
               ) : null}
-            </Space>
-          </Card>
+            </div>
+          </Panel>
+
+          {selectedReport && publishedQuery.isPending ? (
+            <Panel className="no-print">
+              <Skeleton active paragraph={{ rows: 4 }} />
+            </Panel>
+          ) : null}
 
           {selectedReport && publishedQuery.data ? (
             <>
-              <Card loading={publishedQuery.isPending} className="no-print mb-4 print:hidden">
-                <Descriptions bordered size="small" column={1} className="mb-4">
-                  <Descriptions.Item label="Average score">
-                    {publishedQuery.data?.averageScore ?? "—"}
-                  </Descriptions.Item>
-                  <Descriptions.Item label="Published">
-                    {selectedReport.publishedAt
-                      ? dayjs(selectedReport.publishedAt).format("MMM D, YYYY")
-                      : "—"}
-                  </Descriptions.Item>
-                  <Descriptions.Item label="Section">
-                    {selectedReport.section?.name ?? "—"}
-                  </Descriptions.Item>
-                </Descriptions>
+              <Panel title="Summary" className="no-print mb-4">
+                <Descriptions
+                  bordered
+                  size="small"
+                  column={1}
+                  items={[
+                    {
+                      key: "average",
+                      label: "Average score",
+                      children: publishedQuery.data.averageScore ?? "—",
+                    },
+                    {
+                      key: "published",
+                      label: "Published",
+                      children: selectedReport.publishedAt
+                        ? dayjs(selectedReport.publishedAt).format("MMM D, YYYY")
+                        : "—",
+                    },
+                    { key: "section", label: "Section", children: selectedReport.section?.name ?? "—" },
+                  ]}
+                />
+              </Panel>
 
-                <Typography.Title level={5}>Subjects</Typography.Title>
-                <Table<ReportCardSubjectRow>
+              <Panel title="Subjects" flush className="no-print">
+                <DataTable<ReportCardSubjectRow>
                   rowKey={subjectRowKey}
-                  pagination={false}
                   dataSource={snapshot?.subjects ?? []}
+                  emptyText="No subject scores on this report card."
                   columns={[
                     {
                       title: "Subject",
@@ -155,6 +168,7 @@ export function ParentReportCardsWorkspace() {
                     {
                       title: "Score",
                       key: "score",
+                      align: "right",
                       render: (_, row) => formatScore(row.finalScore),
                     },
                     {
@@ -164,7 +178,7 @@ export function ParentReportCardsWorkspace() {
                     },
                   ]}
                 />
-              </Card>
+              </Panel>
 
               <div className="report-card-print-only">
                 <ReportCardPrintView report={publishedQuery.data} />

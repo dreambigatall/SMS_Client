@@ -3,6 +3,11 @@
 import { Checkbox, CheckboxIndicator } from "@ui-sdk/react/checkbox";
 import { Input } from "@ui-sdk/react/input";
 import {
+  PasswordInput,
+  PasswordInputControl,
+  PasswordInputToggle,
+} from "@ui-sdk/react/password-input";
+import {
   NumberInput,
   NumberInputControl,
   NumberInputDecrement,
@@ -40,6 +45,43 @@ export type FormInputProps = Controlled<string> &
 
 export function FormInput({ value, onChange, ...props }: FormInputProps) {
   return <Input value={value ?? ""} onValueChange={(next) => onChange?.(next)} {...props} />;
+}
+
+export type FormPasswordProps = Controlled<string> &
+  ItemAria & {
+    /** Names the show/hide button, e.g. "Show new password". */
+    toggleLabel?: string;
+    autoComplete?: "current-password" | "new-password" | "off";
+    placeholder?: string;
+    disabled?: boolean;
+    name?: string;
+  };
+
+/** A password box with a show/hide button, for <Form.Item>. */
+export function FormPassword({
+  value,
+  onChange,
+  toggleLabel = "Show password",
+  autoComplete,
+  placeholder,
+  disabled,
+  name,
+  id,
+  ...aria
+}: FormPasswordProps) {
+  return (
+    <PasswordInput
+      value={value ?? ""}
+      onValueChange={(next: string) => onChange?.(next)}
+      autoComplete={autoComplete}
+      disabled={disabled}
+      name={name}
+      className="ui-fill"
+    >
+      <PasswordInputControl id={id} placeholder={placeholder} {...aria} />
+      <PasswordInputToggle aria-label={toggleLabel} />
+    </PasswordInput>
+  );
 }
 
 export type FormTextareaProps = Controlled<string> &

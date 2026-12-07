@@ -1,6 +1,6 @@
 "use client";
 
-import { DashboardPageHeader } from "@/components/dashboard/page-header";
+import { PageHeader, toast } from "@/components/ui";
 import { PERMISSIONS } from "@/lib/constants";
 import { getApiErrorMessage } from "@/lib/api-error";
 import {
@@ -27,7 +27,6 @@ import {
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { IdcardOutlined, KeyOutlined, PlusOutlined } from "@ant-design/icons";
 import {
-  App,
   Button,
   Card,
   DatePicker,
@@ -60,7 +59,6 @@ type StudentRow = {
 };
 
 export default function DashboardStudentsPage() {
-  const { message } = App.useApp();
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
   const [form] = Form.useForm();
@@ -132,11 +130,11 @@ export default function DashboardStudentsPage() {
 
   return (
     <div>
-      <DashboardPageHeader
+      <PageHeader
         icon={<IdcardOutlined />}
         title="Students"
         description="Directory for your school — admission numbers, enrollment, and guardian-ready records."
-        extra={
+        actions={
           canCreate || canManageAccounts ? (
             <Space>
               {canManageAccounts ? (
@@ -257,10 +255,10 @@ export default function DashboardStudentsPage() {
                   onConfirm={async () => {
                     try {
                       await deleteStudent.mutateAsync(row.id);
-                      message.success("Removed.");
+                      toast.success("Removed.");
                       void qc.invalidateQueries({ queryKey: studentKeys.all });
                     } catch (e) {
-                      message.error(getApiErrorMessage(e, "Could not delete."));
+                      toast.error(getApiErrorMessage(e, "Could not delete."));
                     }
                   }}
                 >
@@ -309,12 +307,12 @@ export default function DashboardStudentsPage() {
                 entryClassLevelId: values.entryClassLevelId,
                 entryStreamId: values.entryStreamId,
               });
-              message.success("Student added.");
+              toast.success("Student added.");
               setOpen(false);
               form.resetFields();
               void qc.invalidateQueries({ queryKey: studentKeys.all });
             } catch (e) {
-              message.error(getApiErrorMessage(e, "Could not create student."));
+              toast.error(getApiErrorMessage(e, "Could not create student."));
             }
           }}
         >
@@ -355,9 +353,9 @@ export default function DashboardStudentsPage() {
                         "admissionNumber",
                         result.admissionNumber,
                       );
-                      message.success("Admission number generated.");
+                      toast.success("Admission number generated.");
                     } catch (e) {
-                      message.error(
+                      toast.error(
                         getApiErrorMessage(
                           e,
                           "Could not generate admission number.",
