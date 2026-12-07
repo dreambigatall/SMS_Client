@@ -1,6 +1,6 @@
 "use client";
 
-import { MetricCard, MetricGrid, PageHeader, type MetricTone } from "@/components/ui";
+import { MetricCard, MetricGrid, PageHeader, Panel, QuickLinks, type MetricTone, type QuickLink } from "@/components/ui";
 import { PERMISSIONS } from "@/lib/constants";
 import type { SessionUser } from "@/lib/session-user";
 import { sectionsQueryOptions } from "@/store/serverstate/server/academics/queries";
@@ -20,7 +20,6 @@ import {
   UserAddOutlined,
 } from "@ant-design/icons";
 import { useQuery } from "@tanstack/react-query";
-import Link from "next/link";
 import { startTransition, useEffect, useState, type ReactNode } from "react";
 
 type Metric = {
@@ -32,13 +31,6 @@ type Metric = {
   hint: string;
   icon: ReactNode;
   tone: MetricTone;
-};
-
-type QuickLink = {
-  href: string;
-  label: string;
-  description: string;
-  icon: ReactNode;
 };
 
 export default function DashboardOverviewPage() {
@@ -192,28 +184,9 @@ export default function DashboardOverviewPage() {
       ) : null}
 
       {links.length ? (
-        <section className="ds-card mt-6 p-5" aria-labelledby="quick-links-title">
-          <h2 id="quick-links-title" className="ds-section-title">
-            Common tasks
-          </h2>
-          <ul className="ds-quick-links">
-            {links.map((link) => (
-              <li key={link.label}>
-                <Link href={link.href} className="ds-quick-link">
-                  <span className="ds-quick-link__icon" aria-hidden>
-                    {link.icon}
-                  </span>
-                  <span className="min-w-0">
-                    <span className="ds-quick-link__label">{link.label}</span>
-                    <span className="ds-quick-link__description">
-                      {link.description}
-                    </span>
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
+        <Panel title="Common tasks" className="mt-6">
+          <QuickLinks links={links} />
+        </Panel>
       ) : null}
     </div>
   );

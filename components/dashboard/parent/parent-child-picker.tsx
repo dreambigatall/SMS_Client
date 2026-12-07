@@ -1,10 +1,10 @@
 "use client";
 
+import { SelectField } from "@/components/ui";
 import type { LinkedChild } from "@/lib/session-user";
 import { getSessionUser } from "@/store/uistate/user-session";
 import { parentChildrenQueryOptions } from "@/store/serverstate/server/parent-portal/queries";
 import { useQuery } from "@tanstack/react-query";
-import { Select } from "antd";
 import { startTransition, useEffect, useMemo, useState } from "react";
 
 const STORAGE_KEY = "parent-portal:selected-child-id";
@@ -76,29 +76,29 @@ export function useSelectedChild() {
 export function ParentChildPicker({
   value,
   onChange,
-  className,
 }: {
   value?: string;
   onChange: (childId: string) => void;
-  className?: string;
 }) {
   const { children, isLoading } = useSelectedChild();
 
   if (children.length <= 1) return null;
 
   return (
-    <Select
-      className={className}
-      loading={isLoading}
-      value={value}
-      placeholder="Select child"
-      options={children.map((child) => ({
-        value: child.id,
-        label: childLabel(child),
-      }))}
-      onChange={onChange}
-      style={{ minWidth: 240 }}
-    />
+    <div className="parent-child-picker">
+      <SelectField
+        label="Child"
+        placeholder={isLoading ? "Loading children…" : "Choose a child"}
+        value={value ?? null}
+        options={children.map((child) => ({
+          value: child.id,
+          label: childLabel(child),
+        }))}
+        onValueChange={(next) => {
+          if (next) onChange(next);
+        }}
+      />
+    </div>
   );
 }
 

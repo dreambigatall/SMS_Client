@@ -43,7 +43,8 @@
 }
 
 /* Inside an Ant Design Form.Item, the item marks a failed rule with aria-invalid. */
-:is([data-slot='input'], [data-slot='textarea'], [data-slot='select-trigger'], [data-slot='password-input'])[aria-invalid='true'] {
+:is([data-slot='input'], [data-slot='textarea'], [data-slot='select-trigger'], [data-slot='password-input'])[aria-invalid='true'],
+[data-slot='password-input']:has([aria-invalid='true']) {
   border-color: var(--error);
 }
 
@@ -305,5 +306,70 @@
     --badge-fill: var(--error-pale);
     --notice-text: var(--error);
     --notice-fill: var(--error-pale);
+  }
+}
+
+/* Segmented control: a pill track with the picked item as a white pill. */
+[data-slot='segmented-control'] {
+  padding: 3px;
+  background: var(--subtle);
+  border: 1px solid var(--line);
+  border-radius: var(--corner-pill);
+}
+
+[data-slot='segmented-control-indicator'] {
+  background: var(--white);
+  border-radius: var(--corner-pill);
+  box-shadow: 0 1px 2px rgb(25 28 30 / 12%), 0 0 0 1px var(--line);
+}
+
+[data-slot='segmented-control-item'] {
+  min-height: calc(var(--control-sm) - 8px);
+  padding-inline: var(--space-3);
+  color: var(--muted);
+  font-size: var(--type-sm);
+  font-weight: 600;
+  border-radius: var(--corner-pill);
+
+  &[data-checked] {
+    color: var(--primary-pressed);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 1px;
+  }
+}
+
+/* Date picker calendar: a white panel; month and arrows on one row. */
+[data-slot='date-picker-content'] {
+  padding: var(--space-3);
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: var(--corner-lg);
+  box-shadow: var(--elevation-pop);
+
+  & > div:first-child:has([data-slot='calendar-heading']) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    margin-bottom: var(--space-2);
+  }
+}
+
+[data-slot='calendar-heading'] {
+  margin: 0;
+  font-size: var(--type-base);
+  font-weight: 700;
+}
+
+/* The month arrows carry a text arrow ("‹") as well as the icon: show only the icon. */
+:is([data-slot='calendar-previous'], [data-slot='calendar-next']) {
+  font-size: 0;
+
+  &::before {
+    width: 16px;
+    height: 16px;
   }
 }

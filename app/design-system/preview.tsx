@@ -1,11 +1,13 @@
 "use client";
 
 import {
+  Avatar,
   Badge,
   Button,
   CheckboxField,
   confirm,
   DataTable,
+  DateRangeField,
   Dialog,
   DialogBackdrop,
   DialogClose,
@@ -16,13 +18,18 @@ import {
   FormCheckbox,
   FormInput,
   FormNumberInput,
+  FormPassword,
   FormSelect,
   FormSwitch,
   MetricCard,
   MetricGrid,
   Notice,
   PageHeader,
+  Pager,
+  Panel,
   PasswordField,
+  QuickLinks,
+  Segmented,
   SelectField,
   SwitchField,
   Tabs,
@@ -33,6 +40,7 @@ import {
   TextField,
   toast,
   type ButtonVariant,
+  type DateRange,
   type Tone,
 } from "@/components/ui";
 import {
@@ -43,6 +51,7 @@ import {
   IdcardOutlined,
 } from "@ant-design/icons";
 import { Button as AntButton, Form, Input as AntInput, Select as AntSelect } from "antd";
+import { useState } from "react";
 import "./preview.css";
 
 const COLORS = [
@@ -102,6 +111,58 @@ type SampleForm = {
   active: boolean;
 };
 
+function ScreenPiecesSample() {
+  const [page, setPage] = useState(2);
+  const [filter, setFilter] = useState<"all" | "unread">("all");
+  const [range, setRange] = useState<DateRange>(["2026-12-01", "2026-12-07"]);
+  return (
+    <div className="dsp-stack">
+      <Panel
+        title="Absence alerts"
+        icon={<AuditOutlined />}
+        description="A titled panel with actions in its header."
+        actions={
+          <Segmented
+            label="Show"
+            value={filter}
+            onValueChange={setFilter}
+            options={[
+              { value: "all", label: "All alerts" },
+              { value: "unread", label: "Unread (2)" },
+            ]}
+          />
+        }
+      >
+        <div className="ui-toolbar">
+          <DateRangeField label="Dates" value={range} onValueChange={setRange} />
+        </div>
+        <Pager label="Alert pages" noun="alerts" page={page} pageSize={10} total={74} onPageChange={setPage} />
+      </Panel>
+      <Panel title="Go to">
+        <QuickLinks
+          links={[
+            {
+              href: "/design-system",
+              label: "Absence alerts",
+              description: "See when your child was marked absent.",
+              icon: <AuditOutlined />,
+              badge: <Badge tone="warning">2 new</Badge>,
+            },
+            { href: "/design-system", label: "Report cards", description: "Print or save as PDF.", icon: <BookOutlined /> },
+          ]}
+        />
+      </Panel>
+      <Panel>
+        <div className="dsp-row">
+          <Avatar name="Hana Bekele" size="sm" />
+          <Avatar name="Hana Bekele" />
+          <Avatar name="Liya Tesfaye" size="lg" />
+        </div>
+      </Panel>
+    </div>
+  );
+}
+
 function AntdFormSample() {
   const [form] = Form.useForm<SampleForm>();
   return (
@@ -118,6 +179,9 @@ function AntdFormSample() {
       </Form.Item>
       <Form.Item label="Class" name="classId" rules={[{ required: true, message: "Choose a class" }]}>
         <FormSelect options={CLASS_OPTIONS} placeholder="Choose a class" />
+      </Form.Item>
+      <Form.Item label="Password" name="password" rules={[{ required: true, message: "Enter a password" }]}>
+        <FormPassword autoComplete="new-password" toggleLabel="Show password" />
       </Form.Item>
       <Form.Item label="Seats" name="seats">
         <FormNumberInput min={1} max={60} />
@@ -315,6 +379,11 @@ export function DesignSystemPreview() {
             columns={[{ title: "Subject", dataIndex: "name", key: "name" }]}
           />
         </div>
+      </section>
+
+      <section className="dsp-section" aria-labelledby="dsp-screen-pieces">
+        <h2 id="dsp-screen-pieces">Panels, filters and paging</h2>
+        <ScreenPiecesSample />
       </section>
 
       <section className="dsp-section" aria-labelledby="dsp-overlays">

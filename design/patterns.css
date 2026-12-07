@@ -260,3 +260,376 @@ a.ui-metric-body {
   border: 1px solid var(--frame-line);
   border-radius: var(--corner-card);
 }
+
+/* Panel: a white, bordered section (instead of Ant Design's Card). */
+.ui-panel {
+  min-width: 0;
+  background: var(--white);
+  border: 1px solid var(--frame-line);
+  border-radius: var(--corner-card);
+
+  & + & {
+    margin-top: var(--space-4);
+  }
+}
+
+.ui-panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-4) var(--space-5) 0;
+}
+
+.ui-panel-heading {
+  min-width: 0;
+}
+
+.ui-panel-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--text);
+  font-size: var(--type-lg);
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.ui-panel-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  color: var(--primary);
+  font-size: var(--type-base);
+  background: var(--subtle);
+  border-radius: var(--corner-pill);
+}
+
+.ui-panel-note {
+  margin: var(--space-1) 0 0;
+  color: var(--muted);
+  font-size: var(--type-sm);
+}
+
+.ui-panel-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.ui-panel-body {
+  padding: var(--space-4) var(--space-5) var(--space-5);
+}
+
+.ui-panel[data-flush] > .ui-panel-body {
+  padding: var(--space-3) 0 0;
+  overflow: hidden;
+  border-radius: 0 0 var(--corner-card) var(--corner-card);
+}
+
+.ui-panel[data-flush]:not(:has(> .ui-panel-head)) > .ui-panel-body {
+  padding: 0;
+  border-radius: var(--corner-card);
+}
+
+/* A row of filters above a list. */
+.ui-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3) var(--space-4);
+
+  & > [data-slot='field'] {
+    min-width: min(100%, 14rem);
+  }
+}
+
+@media (max-width: 767px) {
+  .ui-panel-head {
+    padding: var(--space-3) var(--space-4) 0;
+  }
+
+  .ui-panel-body {
+    padding: var(--space-3) var(--space-4) var(--space-4);
+  }
+}
+
+/* Pager */
+.ui-pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  margin-top: var(--space-4);
+
+  & [data-slot='pagination'] ol,
+  & ol {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+}
+
+.ui-pager-count {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--type-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+:is([data-slot='pagination-link'], [data-slot='pagination-previous'], [data-slot='pagination-next']) {
+  display: inline-grid;
+  place-items: center;
+  min-width: var(--control-sm);
+  height: var(--control-sm);
+  padding: 0 var(--space-2);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--type-sm);
+  font-weight: 600;
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: var(--corner-pill);
+  cursor: pointer;
+
+  &:hover:not([data-disabled]) {
+    background: var(--subtle);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+
+  &[data-current] {
+    color: var(--white);
+    background: var(--primary);
+    border-color: var(--primary);
+  }
+
+  &[data-disabled] {
+    color: var(--line-strong);
+    cursor: default;
+  }
+}
+
+/* Avatar (initials or photo) */
+.ui-avatar {
+  --avatar-size: var(--control-md);
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: var(--avatar-size);
+  height: var(--avatar-size);
+  overflow: hidden;
+  color: var(--primary-pressed);
+  font-size: calc(var(--avatar-size) * 0.38);
+  font-weight: 700;
+  background: var(--light);
+  border-radius: var(--corner-pill);
+
+  &[data-size='sm'] {
+    --avatar-size: var(--control-sm);
+  }
+
+  &[data-size='lg'] {
+    --avatar-size: var(--control-lg);
+  }
+
+  & img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+/* Quick links */
+.ui-quick-links {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ui-quick-link {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  height: 100%;
+  padding: var(--space-3);
+  color: inherit;
+  text-decoration: none;
+  border-radius: var(--corner-lg);
+
+  &:hover {
+    color: inherit;
+    background: var(--subtle);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+}
+
+.ui-quick-link-icon {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  color: var(--primary);
+  background: var(--subtle);
+  border-radius: var(--corner-pill);
+}
+
+.ui-quick-link:hover .ui-quick-link-icon {
+  background: var(--light);
+}
+
+.ui-quick-link-text {
+  min-width: 0;
+}
+
+.ui-quick-link-label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--text);
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.ui-quick-link-note {
+  display: block;
+  color: var(--muted);
+  font-size: var(--type-sm);
+  line-height: 1.4;
+}
+
+/* Date range */
+.ui-date-range {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.ui-date-range-label {
+  color: var(--text);
+  font-size: var(--type-sm);
+  font-weight: 600;
+}
+
+.ui-date-range-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+
+  /* ui-sdk lets the inputs share the row (flex: 1 1 0) and tucks the trigger into the end input. */
+  & [data-slot='date-picker-input'] {
+    flex: none;
+    width: 10.5rem;
+    min-width: 0;
+  }
+
+  & [data-slot='date-picker-input']:not(:last-of-type) {
+    width: 8.5rem;
+    padding-inline-end: var(--space-3);
+  }
+
+  /* On a phone the two dates share the row. */
+  @media (max-width: 560px) {
+    & [data-slot='date-picker-input'],
+    & [data-slot='date-picker-input']:not(:last-of-type) {
+      flex: 1 1 0;
+      width: auto;
+    }
+  }
+}
+
+/* Description lists inside a panel read as label / value rows. */
+.ui-panel .ant-descriptions-item-label {
+  color: var(--muted);
+}
+
+/* A list of people, each with an action (e.g. approvals). */
+.ui-person-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ui-person-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-5);
+  border-top: 1px solid var(--line);
+}
+
+.ui-person {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+
+.ui-person-name {
+  margin: 0;
+  color: var(--text);
+  font-weight: 700;
+}
+
+.ui-person-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--type-sm);
+  overflow-wrap: anywhere;
+}
+
+/* Two columns on a laptop (narrow beside wide), one on smaller screens. */
+.ui-split {
+  display: grid;
+  gap: var(--space-4);
+  align-items: start;
+
+  & > .ui-panel + .ui-panel {
+    margin-top: 0;
+  }
+
+  @media (min-width: 992px) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  }
+}
+
+/* A link that reads as text, e.g. "See all" in a panel's header. */
+.ui-text-link {
+  color: var(--primary);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+
+  &:hover {
+    color: var(--primary-strong);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+    border-radius: var(--corner-sm);
+  }
+}

@@ -33,6 +33,10 @@ Ant Design for Table, Form (layout and rules), Descriptions, Steps, Empty, Skele
   by the `Table` tokens in `lib/theme.ts`, no pagination unless passed). Their CSS is in
   `design/patterns.css`. For deletes, `confirm({ …, danger: true, action: () => remove(row) })`
   keeps the dialog busy while `action` runs.
+- Screen recipe: `PageHeader`, then `Panel`s (not antd `Card`) with `ui-toolbar` filter rows,
+  `MetricGrid`, `DataTable`, `QuickLinks`, `Pager`, `Segmented`, `DateRangeField`, `Avatar`;
+  `Badge` instead of `Tag`, `Notice` instead of `Alert`. Take the kept antd parts (`Form`,
+  `Descriptions`, `Empty`, `Skeleton`, `Result`, `Steps`) from `components/ui` too.
 - The look for ui-sdk parts is in `design/components.css`, styled by `data-slot` and state
   attributes. Every button is a pill: `<Button variant="primary|secondary|quiet|danger" size="sm|md|lg">`.
 - ui-sdk's icons are files in `public/icons` (not `data:` URLs), ready for a strict CSP. Keep them.

@@ -1,30 +1,25 @@
 "use client";
 
-import { PageHeader, toast } from "@/components/ui";
+import {
+  Button,
+  Descriptions,
+  Form,
+  FormInput,
+  FormNumberInput,
+  FormSelect,
+  Notice,
+  PageHeader,
+  Panel,
+  toast,
+} from "@/components/ui";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { PERMISSIONS } from "@/lib/constants";
 import type { SessionUser } from "@/lib/session-user";
 import { useUpdateAdmissionNumberSettings } from "@/store/serverstate/server/students/mutation";
 import { admissionNumberSettingsQueryOptions } from "@/store/serverstate/server/students/queries";
 import { getSessionUser } from "@/store/uistate/user-session";
-import {
-  IdcardOutlined,
-  MailOutlined,
-  NumberOutlined,
-  SettingOutlined,
-} from "@ant-design/icons";
+import { IdcardOutlined, NumberOutlined, SettingOutlined } from "@ant-design/icons";
 import { useQuery } from "@tanstack/react-query";
-import {
-  Alert,
-  Button,
-  Card,
-  Form,
-  Input,
-  InputNumber,
-  Select,
-  Space,
-  Typography,
-} from "antd";
 import { startTransition, useEffect, useMemo, useState } from "react";
 
 type AdmissionNumberFormValues = {
@@ -87,46 +82,28 @@ export default function DashboardSettingsPage() {
         description="Manage your account and school-level operating rules."
       />
 
-      <Card
-        variant="outlined"
-        className="border-brand/10 bg-white/90 shadow-md shadow-brand/5"
-        title={
-          <span className="flex items-center gap-2 font-semibold">
-            <IdcardOutlined className="text-brand" />
-            Session
-          </span>
-        }
-      >
-        <Space direction="vertical" size={4} className="w-full">
-          <div className="flex flex-wrap items-center gap-2">
-            <Typography.Text type="secondary">Signed in as</Typography.Text>
-            <Typography.Text strong className="text-base text-neutral-900">
-              {user?.firstName} {user?.lastName}
-            </Typography.Text>
-          </div>
-          <Typography.Paragraph className="!mb-0 flex items-start gap-2 text-neutral-600">
-            <MailOutlined className="mt-0.5 text-brand" />
-            <span>{user?.email}</span>
-          </Typography.Paragraph>
-        </Space>
-      </Card>
+      <Panel title="Your account" icon={<IdcardOutlined />}>
+        <Descriptions
+          column={1}
+          size="small"
+          items={[
+            {
+              key: "name",
+              label: "Signed in as",
+              children: `${user?.firstName ?? ""} ${user?.lastName ?? ""}`.trim() || "—",
+            },
+            { key: "email", label: "Email", children: user?.email ?? "—" },
+          ]}
+        />
+      </Panel>
 
-      <Card
-        variant="outlined"
-        className="mt-6 border-brand/10 bg-white/90 shadow-md shadow-brand/5"
-        title={
-          <span className="flex items-center gap-2 font-semibold">
-            <NumberOutlined className="text-brand" />
-            Admission number settings
-          </span>
-        }
+      <Panel
+        title="Admission numbers"
+        icon={<NumberOutlined />}
+        description="How the Generate admission number button builds numbers when you register a student."
       >
         {!canEditAdmissionNumbers ? (
-          <Alert
-            type="warning"
-            showIcon
-            message="You do not have permission to edit admission number settings."
-          />
+          <Notice tone="warning">You don&apos;t have permission to change admission number settings.</Notice>
         ) : (
           <Form<AdmissionNumberFormValues>
             form={form}
@@ -160,35 +137,30 @@ export default function DashboardSettingsPage() {
               }
             }}
           >
-            <Alert
-              className="mb-4"
-              type="info"
-              showIcon
-              message={`Current preview: ${
-                admissionSettingsQuery.data?.preview ?? "ADM-2026-0001"
-              }`}
-              description="This controls the Generate Admission Number button during student registration. Existing manually entered admission numbers are still allowed if unique."
-            />
+            <Notice tone="info" className="mb-4">
+              Next number: <strong>{admissionSettingsQuery.data?.preview ?? "ADM-2026-0001"}</strong>. You can
+              still type a number by hand, as long as no other student has it.
+            </Notice>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid gap-x-3 sm:grid-cols-2">
               <Form.Item
                 name="prefix"
                 label="Prefix"
-                rules={[{ required: true }]}
+                rules={[{ required: true, message: "Enter a prefix" }]}
               >
-                <Input placeholder="ADM" maxLength={20} />
+                <FormInput placeholder="ADM" maxLength={20} />
               </Form.Item>
               <Form.Item name="separator" label="Separator">
-                <Input placeholder="-" maxLength={3} />
+                <FormInput placeholder="-" maxLength={3} />
               </Form.Item>
             </div>
 
             <Form.Item
               name="yearMode"
               label="Year part"
-              rules={[{ required: true }]}
+              rules={[{ required: true, message: "Choose the year part" }]}
             >
-              <Select
+              <FormSelect
                 options={[
                   { value: "CALENDAR_YEAR", label: "Calendar year" },
                   { value: "ACADEMIC_YEAR", label: "Academic year" },
@@ -197,29 +169,29 @@ export default function DashboardSettingsPage() {
               />
             </Form.Item>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid gap-x-3 sm:grid-cols-2">
               <Form.Item
                 name="sequencePadding"
                 label="Sequence digits"
-                rules={[{ required: true }]}
+                rules={[{ required: true, message: "Enter how many digits" }]}
               >
-                <InputNumber className="w-full" min={1} max={10} />
+                <FormNumberInput min={1} max={10} />
               </Form.Item>
               <Form.Item
                 name="nextSequence"
                 label="Next sequence"
-                rules={[{ required: true }]}
+                rules={[{ required: true, message: "Enter the next sequence number" }]}
               >
-                <InputNumber className="w-full" min={1} />
+                <FormNumberInput min={1} />
               </Form.Item>
             </div>
 
             <Form.Item
               name="resetPolicy"
               label="Reset sequence"
-              rules={[{ required: true }]}
+              rules={[{ required: true, message: "Choose when the sequence resets" }]}
             >
-              <Select
+              <FormSelect
                 options={[
                   { value: "CALENDAR_YEAR", label: "Every calendar year" },
                   { value: "ACADEMIC_YEAR", label: "Every academic year" },
@@ -229,19 +201,15 @@ export default function DashboardSettingsPage() {
             </Form.Item>
 
             <Button
-              type="primary"
-              htmlType="submit"
-              loading={
-                updateAdmissionSettings.isPending ||
-                admissionSettingsQuery.isFetching
-              }
-              size="large"
+              variant="primary"
+              type="submit"
+              disabled={updateAdmissionSettings.isPending || admissionSettingsQuery.isFetching}
             >
-              Save admission settings
+              {updateAdmissionSettings.isPending ? "Saving…" : "Save admission settings"}
             </Button>
           </Form>
         )}
-      </Card>
+      </Panel>
     </div>
   );
 }
