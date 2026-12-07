@@ -1,6 +1,6 @@
 "use client";
 
-import { DashboardPageHeader } from "@/components/dashboard/page-header";
+import { MetricCard, MetricGrid, PageHeader, type MetricTone } from "@/components/ui";
 import { PERMISSIONS } from "@/lib/constants";
 import type { SessionUser } from "@/lib/session-user";
 import { sectionsQueryOptions } from "@/store/serverstate/server/academics/queries";
@@ -20,7 +20,6 @@ import {
   UserAddOutlined,
 } from "@ant-design/icons";
 import { useQuery } from "@tanstack/react-query";
-import { Skeleton } from "antd";
 import Link from "next/link";
 import { startTransition, useEffect, useState, type ReactNode } from "react";
 
@@ -31,6 +30,8 @@ type Metric = {
   loading: boolean;
   href: string;
   hint: string;
+  icon: ReactNode;
+  tone: MetricTone;
 };
 
 type QuickLink = {
@@ -39,20 +40,6 @@ type QuickLink = {
   description: string;
   icon: ReactNode;
 };
-
-function MetricCard({ metric }: { metric: Metric }) {
-  return (
-    <Link href={metric.href} className="ds-metric">
-      <span className="ds-metric__label">{metric.label}</span>
-      {metric.loading ? (
-        <Skeleton.Input active size="small" className="!mt-2 !w-16 !min-w-0" />
-      ) : (
-        <span className="ds-metric__value">{metric.value ?? "—"}</span>
-      )}
-      <span className="ds-metric__hint">{metric.hint}</span>
-    </Link>
-  );
-}
 
 export default function DashboardOverviewPage() {
   const [user, setUser] = useState<SessionUser | null>(null);
@@ -96,6 +83,8 @@ export default function DashboardOverviewPage() {
             loading: studentsQuery.isPending,
             href: "/dashboard/students",
             hint: "In your school's directory",
+            icon: <IdcardOutlined />,
+            tone: "blue" as const,
           },
         ]
       : []),
@@ -108,6 +97,8 @@ export default function DashboardOverviewPage() {
             loading: sectionsQuery.isPending,
             href: "/dashboard/academics/classes",
             hint: "Sections across all grades",
+            icon: <ApartmentOutlined />,
+            tone: "green" as const,
           },
         ]
       : []),
@@ -120,6 +111,8 @@ export default function DashboardOverviewPage() {
             loading: examsQuery.isPending,
             href: "/dashboard/academics/online-exams",
             hint: "Visible to students now",
+            icon: <FormOutlined />,
+            tone: "violet" as const,
           },
         ]
       : []),
@@ -132,6 +125,8 @@ export default function DashboardOverviewPage() {
             loading: pendingQuery.isPending,
             href: "/dashboard/approvals",
             hint: "New staff and parent sign-ups",
+            icon: <AuditOutlined />,
+            tone: (pendingQuery.data ? "amber" : "calm") as MetricTone,
           },
         ]
       : []),
@@ -169,7 +164,7 @@ export default function DashboardOverviewPage() {
 
   return (
     <div>
-      <DashboardPageHeader
+      <PageHeader
         icon={<DashboardOutlined />}
         title={firstName ? `Welcome back, ${firstName}` : "Dashboard"}
         description={
@@ -180,11 +175,20 @@ export default function DashboardOverviewPage() {
       />
 
       {metrics.length ? (
-        <section aria-label="Key numbers" className="ds-metric-grid">
+        <MetricGrid label="Key numbers">
           {metrics.map((m) => (
-            <MetricCard key={m.key} metric={m} />
+            <MetricCard
+              key={m.key}
+              label={m.label}
+              value={m.value}
+              hint={m.hint}
+              href={m.href}
+              loading={m.loading}
+              icon={m.icon}
+              tone={m.tone}
+            />
           ))}
-        </section>
+        </MetricGrid>
       ) : null}
 
       {links.length ? (

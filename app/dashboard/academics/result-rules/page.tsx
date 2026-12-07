@@ -1,6 +1,6 @@
 "use client";
 
-import { DashboardPageHeader } from "@/components/dashboard/page-header";
+import { PageHeader, toast } from "@/components/ui";
 import { getApiErrorCode, getApiErrorMessage } from "@/lib/api-error";
 import { PERMISSIONS } from "@/lib/constants";
 import {
@@ -34,7 +34,6 @@ import {
 } from "@ant-design/icons";
 import { useQuery } from "@tanstack/react-query";
 import {
-  App,
   Alert,
   Button,
   Card,
@@ -99,7 +98,6 @@ function componentLabel(componentType: string) {
 }
 
 export default function ResultRulesPage() {
-  const { message } = App.useApp();
   const [scaleForm] = Form.useForm<ScaleFormValues>();
   const [formulaForm] = Form.useForm<FormulaFormValues>();
   const [isScaleModalOpen, setIsScaleModalOpen] = useState(false);
@@ -233,19 +231,19 @@ export default function ResultRulesPage() {
           isDefault: values.isDefault,
           bands,
         });
-        message.success("Grading scale updated.");
+        toast.success("Grading scale updated.");
       } else {
         await createScale.mutateAsync({
           name: values.name,
           isDefault: values.isDefault,
           bands,
         });
-        message.success("Grading scale created.");
+        toast.success("Grading scale created.");
       }
       closeScaleModal();
     } catch (error) {
       if (error && typeof error === "object" && "errorFields" in error) return;
-      message.error(
+      toast.error(
         getApiErrorMessage(
           error,
           editingScale
@@ -281,7 +279,7 @@ export default function ResultRulesPage() {
           isDefault: values.isDefault,
           components,
         });
-        message.success("Result formula updated.");
+        toast.success("Result formula updated.");
       } else {
         await createFormula.mutateAsync({
           name: values.name,
@@ -293,12 +291,12 @@ export default function ResultRulesPage() {
           isDefault: values.isDefault,
           components,
         });
-        message.success("Result formula created.");
+        toast.success("Result formula created.");
       }
       closeFormulaModal();
     } catch (error) {
       if (error && typeof error === "object" && "errorFields" in error) return;
-      message.error(
+      toast.error(
         getApiErrorMessage(
           error,
           editingFormula
@@ -312,15 +310,15 @@ export default function ResultRulesPage() {
   const removeScale = async (scale: GradingScale) => {
     try {
       await deleteScale.mutateAsync(scale.id);
-      message.success("Grading scale deleted.");
+      toast.success("Grading scale deleted.");
     } catch (error) {
       if (getApiErrorCode(error) === "DEPENDENCY_EXISTS") {
-        message.error(
+        toast.error(
           "Cannot delete this grading scale because result formulas still use it.",
         );
         return;
       }
-      message.error(
+      toast.error(
         getApiErrorMessage(error, "Could not delete grading scale."),
       );
     }
@@ -329,9 +327,9 @@ export default function ResultRulesPage() {
   const removeFormula = async (formula: ResultFormula) => {
     try {
       await deleteFormula.mutateAsync(formula.id);
-      message.success("Result formula deleted.");
+      toast.success("Result formula deleted.");
     } catch (error) {
-      message.error(
+      toast.error(
         getApiErrorMessage(error, "Could not delete result formula."),
       );
     }
@@ -342,11 +340,11 @@ export default function ResultRulesPage() {
 
   return (
     <div>
-      <DashboardPageHeader
+      <PageHeader
         icon={<SlidersOutlined />}
         title="Result rules"
         description="Configure grading scales and weighted result formulas. Report cards will use these configs instead of hardcoded rules."
-        extra={
+        actions={
           canManageRules ? (
             <Space wrap>
               <Button

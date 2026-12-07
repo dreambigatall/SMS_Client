@@ -1,5 +1,6 @@
 "use client";
 
+import { toast } from "@/components/ui";
 import { getApiErrorMessage } from "@/lib/api-error";
 import {
   questionBankQueryOptions,
@@ -13,7 +14,7 @@ import {
   type OnlineQuestionType,
 } from "@/store/serverstate/server/online-exams/types";
 import { useQuery } from "@tanstack/react-query";
-import { App, Input, Modal, Select, Space, Table, Typography } from "antd";
+import { Input, Modal, Select, Space, Table, Typography } from "antd";
 import { useState } from "react";
 import { BankQuestionSummary } from "./question-bank-workspace";
 
@@ -31,7 +32,6 @@ export function ImportFromBankModal({
   subjectName: string | null;
   onClose: () => void;
 }) {
-  const { message } = App.useApp();
   const [query, setQuery] = useState<BankQuery>({ subjectId, page: 1, limit: 10 });
   const [selected, setSelected] = useState<string[]>([]);
   const listQuery = useQuery({ ...questionBankQueryOptions(query), enabled: open });
@@ -55,11 +55,11 @@ export function ImportFromBankModal({
       onOk={async () => {
         try {
           await importQuestions.mutateAsync({ examId, bankItemIds: selected });
-          message.success(`${selected.length} question(s) added to the exam.`);
+          toast.success(`${selected.length} question(s) added to the exam.`);
           setSelected([]);
           onClose();
         } catch (e) {
-          message.error(getApiErrorMessage(e, "Could not add the questions."));
+          toast.error(getApiErrorMessage(e, "Could not add the questions."));
         }
       }}
       destroyOnHidden

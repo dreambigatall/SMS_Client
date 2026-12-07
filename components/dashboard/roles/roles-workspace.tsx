@@ -1,7 +1,7 @@
 "use client";
 
+import { confirm, DataTable, toast } from "@/components/ui";
 import "./roles-page.css";
-import { DirectoryTable } from "@/components/dashboard/styled-directory-table";
 import { getApiErrorMessage } from "@/lib/api-error";
 import {
   buildPermissionModuleRows,
@@ -43,7 +43,6 @@ import {
 } from "@ant-design/icons";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  App,
   Button,
   Checkbox,
   Form,
@@ -212,7 +211,6 @@ function RolePermissionFields({
 }
 
 export function RolesWorkspace() {
-  const { message, modal } = App.useApp();
   const qc = useQueryClient();
   const [createOpen, setCreateOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
@@ -306,25 +304,25 @@ export function RolesWorkspace() {
 
   const confirmDelete = (role: RoleRow) => {
     if (isProtectedRole(role)) {
-      message.warning("This role cannot be deleted.");
+      toast.warning("This role cannot be deleted.");
       return;
     }
 
-    modal.confirm({
+    void confirm({
       title: "Delete this role?",
-      content: `Remove "${role.name}" and unassign it from users who have it.`,
-      okText: "Delete",
-      okType: "danger",
-      cancelText: "Cancel",
-      onOk: async () => {
+      description: `Remove "${role.name}" and unassign it from users who have it.`,
+      confirmLabel: "Delete",
+      danger: true,
+      cancelLabel: "Cancel",
+      action: async () => {
         try {
           await deleteRole.mutateAsync(role.id);
-          message.success("Role removed.");
+          toast.success("Role removed.");
           setEditOpen(false);
           void qc.invalidateQueries({ queryKey: roleKeys.all });
           void qc.invalidateQueries({ queryKey: permissionKeys.catalog });
         } catch (error) {
-          message.error(getApiErrorMessage(error, "Could not delete."));
+          toast.error(getApiErrorMessage(error, "Could not delete."));
         }
       },
     });
@@ -473,9 +471,8 @@ export function RolesWorkspace() {
                       No permissions assigned to this role yet.
                     </p>
                   ) : (
-                    <DirectoryTable<PermissionModuleRow>
+                    <DataTable<PermissionModuleRow>
                       className="roles-page__matrix"
-                      variant="academics"
                       rowKey="id"
                       columns={matrixColumns}
                       dataSource={matrixRows}
@@ -510,7 +507,7 @@ export function RolesWorkspace() {
             onFinish={async (values) => {
               const permissionIds = values.permissionIds ?? [];
               if (!permissionIds.length) {
-                message.error("Select at least one permission.");
+                toast.error("Select at least one permission.");
                 return;
               }
               try {
@@ -519,13 +516,13 @@ export function RolesWorkspace() {
                   description: values.description,
                   permissionIds,
                 });
-                message.success("Role created.");
+                toast.success("Role created.");
                 createForm.resetFields();
                 setCreateOpen(false);
                 void qc.invalidateQueries({ queryKey: roleKeys.all });
                 void qc.invalidateQueries({ queryKey: permissionKeys.catalog });
               } catch (error) {
-                message.error(
+                toast.error(
                   getApiErrorMessage(error, "Could not create role."),
                 );
               }
@@ -570,7 +567,7 @@ export function RolesWorkspace() {
             onFinish={async (values) => {
               const permissionIds = values.permissionIds ?? [];
               if (!permissionIds.length) {
-                message.error("Select at least one permission.");
+                toast.error("Select at least one permission.");
                 return;
               }
               try {
@@ -582,7 +579,7 @@ export function RolesWorkspace() {
                     permissionIds,
                   },
                 });
-                message.success("Role updated.");
+                toast.success("Role updated.");
                 setEditOpen(false);
                 void qc.invalidateQueries({ queryKey: roleKeys.all });
                 void qc.invalidateQueries({
@@ -590,7 +587,7 @@ export function RolesWorkspace() {
                 });
                 void qc.invalidateQueries({ queryKey: permissionKeys.catalog });
               } catch (error) {
-                message.error(
+                toast.error(
                   getApiErrorMessage(error, "Could not update role."),
                 );
               }

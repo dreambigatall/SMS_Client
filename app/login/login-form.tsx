@@ -1,5 +1,6 @@
 "use client";
 
+import { toast } from "@/components/ui";
 import {
   useLogin,
   useStudentLogin,
@@ -7,7 +8,7 @@ import {
 } from "@/store/serverstate/server/auth/mutation";
 import { getApiErrorCode, getApiErrorMessage } from "@/lib/api-error";
 import { KeyOutlined } from "@ant-design/icons";
-import { App, Alert, Button, Card, Form, Input, Tabs, Typography } from "antd";
+import { Alert, Button, Card, Form, Input, Tabs, Typography } from "antd";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
@@ -54,7 +55,6 @@ function LoginStatusAlert({ code }: { code: string | null }) {
 }
 
 export function LoginForm() {
-  const { message } = App.useApp();
   const router = useRouter();
   const searchParams = useSearchParams();
   const nextPath = searchParams.get("next") ?? "/dashboard";
@@ -76,17 +76,17 @@ export function LoginForm() {
   useEffect(() => {
     if (reason !== "session-invalidated") return;
 
-    message.warning(
+    toast.warning(
       "Your session was refreshed because your role, permissions, or account status changed. Please sign in again.",
     );
-  }, [message, reason]);
+  }, [reason]);
 
   const submit = async (run: () => Promise<LoginResponse>) => {
     setLoading(true);
     setLoginErrorCode(null);
     try {
       const data = await run();
-      message.success("Welcome back.");
+      toast.success("Welcome back.");
       const safeNext =
         nextPath.startsWith("/") && !nextPath.startsWith("//") ? nextPath : null;
       if (data.user?.mustChangePassword) {
@@ -113,7 +113,7 @@ export function LoginForm() {
       ) {
         setLoginErrorCode(code);
       } else {
-        message.error(getApiErrorMessage(e, "Login failed."));
+        toast.error(getApiErrorMessage(e, "Login failed."));
       }
     } finally {
       setLoading(false);

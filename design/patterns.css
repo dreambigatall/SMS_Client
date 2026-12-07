@@ -1,0 +1,262 @@
+/*
+  Page-level pieces from components/ui that aren't ui-sdk parts: the page header,
+  metric cards and the DataTable frame. Colours, type and spacing come from tokens.css.
+*/
+
+/* Page header */
+.ui-page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: var(--space-5);
+}
+
+.ui-page-header-main {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  min-width: 0;
+  flex: 1 1 22rem;
+}
+
+.ui-page-icon,
+.ui-page-back {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: var(--control-md);
+  height: var(--control-md);
+  font-size: var(--type-lg);
+}
+
+.ui-page-icon {
+  color: var(--primary);
+  background: var(--light);
+  border-radius: var(--corner-lg);
+}
+
+.ui-page-back {
+  color: var(--text);
+  background: var(--white);
+  border: 1px solid var(--frame-line);
+  border-radius: var(--corner-pill);
+  transition: background-color 0.15s ease;
+
+  &:hover {
+    color: var(--primary);
+    background: var(--subtle);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+}
+
+.ui-page-heading {
+  min-width: 0;
+}
+
+.ui-page-title {
+  margin: 0;
+  color: var(--text);
+  font-family: var(--display);
+  font-size: var(--type-2xl);
+  font-weight: 700;
+  line-height: 1.15;
+  overflow-wrap: break-word;
+}
+
+.ui-page-note {
+  max-width: 68ch;
+  margin: var(--space-1) 0 0;
+  color: var(--muted);
+  font-size: var(--type-base);
+  line-height: 1.5;
+}
+
+.ui-page-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: 100%;
+
+  /* Ant Design Space rows wrap too, instead of running off a narrow screen. */
+  & .ant-space {
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 767px) {
+  .ui-page-title {
+    font-size: var(--type-xl);
+  }
+
+  .ui-page-actions {
+    width: 100%;
+  }
+}
+
+/* Metric cards: a soft fill each, an icon in a white circle, a big number. */
+.ui-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ui-metric {
+  --metric-fill: var(--fill-calm);
+  min-width: 0;
+
+  &[data-tone='blue'] {
+    --metric-fill: var(--fill-blue);
+  }
+
+  &[data-tone='sky'] {
+    --metric-fill: var(--fill-sky);
+  }
+
+  &[data-tone='green'] {
+    --metric-fill: var(--fill-green);
+  }
+
+  &[data-tone='amber'] {
+    --metric-fill: var(--fill-amber);
+  }
+
+  &[data-tone='red'] {
+    --metric-fill: var(--fill-red);
+  }
+
+  &[data-tone='violet'] {
+    --metric-fill: var(--fill-violet);
+  }
+}
+
+.ui-metric-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  height: 100%;
+  padding: var(--space-5);
+  color: var(--text);
+  background: var(--metric-fill);
+  border-radius: var(--corner-card);
+  text-decoration: none;
+}
+
+a.ui-metric-body {
+  transition: box-shadow 0.15s ease, transform 0.15s ease;
+
+  &:hover {
+    color: var(--text);
+    box-shadow: var(--elevation-card);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+}
+
+.ui-metric-icon {
+  display: inline-grid;
+  place-items: center;
+  width: var(--control-md);
+  height: var(--control-md);
+  margin-bottom: var(--space-2);
+  color: var(--primary-pressed);
+  font-size: var(--type-lg);
+  background: rgb(255 255 255 / 65%);
+  border-radius: var(--corner-pill);
+}
+
+.ui-metric-label {
+  color: var(--primary-pressed);
+  font-size: var(--type-sm);
+  font-weight: 700;
+}
+
+.ui-metric-value {
+  color: var(--text);
+  font-family: var(--display);
+  font-size: var(--type-3xl);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+
+  &[data-loading] {
+    display: block;
+    width: 4ch;
+    height: 1.15em;
+    background: rgb(255 255 255 / 60%);
+    border-radius: var(--corner);
+    animation: ui-metric-pulse 1.2s ease-in-out infinite alternate;
+  }
+}
+
+.ui-metric-hint {
+  color: var(--muted);
+  font-size: var(--type-sm);
+  line-height: 1.4;
+}
+
+@keyframes ui-metric-pulse {
+  to {
+    opacity: 0.45;
+  }
+}
+
+@media (max-width: 560px) {
+  .ui-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-2);
+  }
+
+  .ui-metric-body {
+    padding: var(--space-3);
+  }
+
+  .ui-metric-icon {
+    width: var(--control-sm);
+    height: var(--control-sm);
+    margin-bottom: 0;
+  }
+
+  .ui-metric-value {
+    font-size: var(--type-xl);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  a.ui-metric-body,
+  .ui-metric-value[data-loading] {
+    transition: none;
+    animation: none;
+  }
+}
+
+/* DataTable: header text and the framed panel. Colours and row lines are antd tokens. */
+.ui-table.ant-table-wrapper .ant-table-thead > tr > th {
+  font-size: var(--type-sm);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.ui-table.ant-table-wrapper .ant-table-tbody > tr:last-child > td {
+  border-bottom: 0;
+}
+
+.ui-table-framed.ant-table-wrapper .ant-table {
+  overflow: hidden;
+  border: 1px solid var(--frame-line);
+  border-radius: var(--corner-card);
+}

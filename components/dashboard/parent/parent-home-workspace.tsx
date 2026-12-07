@@ -1,6 +1,6 @@
 "use client";
 
-import { DashboardPageHeader } from "@/components/dashboard/page-header";
+import { PageHeader } from "@/components/ui";
 import {
   childDisplayName,
   ParentChildPicker,
@@ -57,11 +57,11 @@ export function ParentHomeWorkspace() {
 
   return (
     <div>
-      <DashboardPageHeader
+      <PageHeader
         icon={<TeamOutlined />}
         title="My children"
         description="Quick snapshot of attendance alerts, recent attendance, and report cards."
-        extra={
+        actions={
           <ParentChildPicker
             value={selectedChildId}
             onChange={selectChild}

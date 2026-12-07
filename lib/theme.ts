@@ -93,5 +93,21 @@ export const antdTheme: ThemeConfig = {
       fontWeight: 600,
     },
     Tag: { borderRadiusSM: 6 },
+    // Every table (and DataTable in components/ui): a quiet tinted header, light row
+    // lines and the hover tint, as in the SkyLink admin.
+    Table: {
+      headerBg: palette.surface,
+      headerColor: palette.onSurfaceVariant,
+      headerSplitColor: "transparent",
+      headerSortActiveBg: palette.subtle,
+      headerSortHoverBg: palette.subtle,
+      borderColor: palette.border,
+      rowHoverBg: palette.subtle,
+      cellPaddingBlock: 12,
+      cellPaddingInline: 16,
+      cellPaddingBlockMD: 10,
+      cellPaddingInlineMD: 14,
+      headerBorderRadius: 0,
+    },
   },
 };

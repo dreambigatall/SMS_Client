@@ -1,6 +1,6 @@
 "use client";
 
-import { DashboardPageHeader } from "@/components/dashboard/page-header";
+import { PageHeader, toast } from "@/components/ui";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { PERMISSIONS } from "@/lib/constants";
 import {
@@ -25,7 +25,6 @@ import { getSessionUser } from "@/store/uistate/user-session";
 import { FileTextOutlined } from "@ant-design/icons";
 import { useQuery } from "@tanstack/react-query";
 import {
-  App,
   Alert,
   Button,
   Card,
@@ -73,7 +72,6 @@ function attendanceTotal(totals: AttendanceTotals) {
 }
 
 export default function ReportCardsPage() {
-  const { message } = App.useApp();
   const [selectedStudentId, setSelectedStudentId] = useState<string>();
   const [selectedYearId, setSelectedYearId] = useState<string>();
   const [selectedTermId, setSelectedTermId] = useState<string>();
@@ -153,10 +151,10 @@ export default function ReportCardsPage() {
         academicYearId: selectedYearId,
         academicTermId: selectedTermId ?? undefined,
       });
-      message.success("Report card published.");
+      toast.success("Report card published.");
       startTransition(() => setViewMode("published"));
     } catch (error) {
-      message.error(
+      toast.error(
         getApiErrorMessage(error, "Could not publish report card."),
       );
     }
@@ -166,9 +164,9 @@ export default function ReportCardsPage() {
     if (!publishedReport) return;
     try {
       await lockReport.mutateAsync(publishedReport.id);
-      message.success("Report card locked.");
+      toast.success("Report card locked.");
     } catch (error) {
-      message.error(getApiErrorMessage(error, "Could not lock report card."));
+      toast.error(getApiErrorMessage(error, "Could not lock report card."));
     }
   };
 
@@ -181,11 +179,11 @@ export default function ReportCardsPage() {
         academicTermId: selectedTermId ?? undefined,
         skipIncomplete: true,
       });
-      message.success(
+      toast.success(
         `Published ${result.summary.publishedCount} report cards. Skipped ${result.summary.skippedIncompleteCount} incomplete.`,
       );
     } catch (error) {
-      message.error(
+      toast.error(
         getApiErrorMessage(error, "Could not bulk publish report cards."),
       );
     }
@@ -204,11 +202,11 @@ export default function ReportCardsPage() {
 
   return (
     <div>
-      <DashboardPageHeader
+      <PageHeader
         icon={<FileTextOutlined />}
         title="Report card preview"
         description="Preview calculated student results using configured grading scales, result formulas, gradebook scores, formal exams, and attendance."
-        extra={
+        actions={
           <Space wrap>
             <Select
               size="large"

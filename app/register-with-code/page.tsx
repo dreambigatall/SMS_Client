@@ -1,15 +1,15 @@
 "use client";
 
+import { toast } from "@/components/ui";
 import { useRegisterWithCode } from "@/store/serverstate/server/auth/mutation";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { KeyOutlined } from "@ant-design/icons";
-import { App, Button, Card, Form, Input, Typography } from "antd";
+import { Button, Card, Form, Input, Typography } from "antd";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 export default function RegisterWithCodePage() {
-  const { message } = App.useApp();
   const router = useRouter();
   const register = useRegisterWithCode();
   const [loading, setLoading] = useState(false);
@@ -42,12 +42,12 @@ export default function RegisterWithCodePage() {
             setLoading(true);
             try {
               await register.mutateAsync(values);
-              message.success(
+              toast.success(
                 "Registration submitted. Wait for an admin to approve your account.",
               );
               router.push("/login");
             } catch (e) {
-              message.error(getApiErrorMessage(e, "Could not complete registration."));
+              toast.error(getApiErrorMessage(e, "Could not complete registration."));
             } finally {
               setLoading(false);
             }

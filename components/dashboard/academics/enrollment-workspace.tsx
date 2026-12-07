@@ -1,6 +1,6 @@
 "use client";
 
-import { DirectoryTable } from "@/components/dashboard/styled-directory-table";
+import { confirm, DataTable, toast } from "@/components/ui";
 import { getApiErrorCode, getApiErrorMessage } from "@/lib/api-error";
 import {
   useBulkSectionEnrollment,
@@ -16,7 +16,7 @@ import type {
 } from "@/store/serverstate/server/academics/types";
 import { DeleteOutlined, EditOutlined } from "@ant-design/icons";
 import { useQuery } from "@tanstack/react-query";
-import { App, Button, Form, Input, Modal, Select, Space } from "antd";
+import { Button, Form, Input, Modal, Select, Space } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import { useCallback, useMemo, useState } from "react";
 import {
@@ -33,7 +33,6 @@ import { ACADEMICS_PAGE_SIZE, optionFromName, paginateSlice } from "./academics-
 import { useAcademicsContextBar } from "./use-academics-context-bar";
 
 export function EnrollmentWorkspace() {
-  const { message, modal } = App.useApp();
   const ctx = useAcademicsContextBar();
   const [enrollForm] = Form.useForm();
   const [rosterSectionId, setRosterSectionId] = useState<string>();
@@ -114,7 +113,7 @@ export function EnrollmentWorkspace() {
   const { slice } = paginateSlice(enrollments, tablePage, ACADEMICS_PAGE_SIZE);
 
   const onError = (error: unknown) =>
-    message.error(getApiErrorMessage(error, "Request failed."));
+    toast.error(getApiErrorMessage(error, "Request failed."));
 
   const studentLabel = (enrollment: SectionEnrollment) => {
     if (enrollment.student) {
@@ -142,10 +141,10 @@ export function EnrollmentWorkspace() {
   const removeEnrollment = async (enrollment: SectionEnrollment) => {
     try {
       await deleteEnrollment.mutateAsync(enrollment.id);
-      message.success("Enrollment removed.");
+      toast.success("Enrollment removed.");
     } catch (error) {
       if (getApiErrorCode(error) === "DEPENDENCY_EXISTS") {
-        message.error(
+        toast.error(
           getApiErrorMessage(
             error,
             "Cannot remove this enrollment — the student has attendance, gradebook, exam, or report card records in this section.",
@@ -158,12 +157,12 @@ export function EnrollmentWorkspace() {
   };
 
   const confirmRemoveEnrollment = (enrollment: SectionEnrollment) => {
-    modal.confirm({
+    void confirm({
       title: "Remove this enrollment?",
-      content: `Remove ${studentLabel(enrollment)} from this section roster? This does not delete the student record. Removal is blocked if the student already has academic history in this section.`,
-      okText: "Remove",
-      okButtonProps: { danger: true },
-      onOk: () => removeEnrollment(enrollment),
+      description: `Remove ${studentLabel(enrollment)} from this section roster? This does not delete the student record. Removal is blocked if the student already has academic history in this section.`,
+      confirmLabel: "Remove",
+      danger: true,
+      action: () => removeEnrollment(enrollment),
     });
   };
 
@@ -289,8 +288,7 @@ export function EnrollmentWorkspace() {
               Choose a section and academic year to view the roster.
             </p>
           ) : (
-            <DirectoryTable<SectionEnrollment>
-              variant="academics"
+            <DataTable<SectionEnrollment>
               rowKey="id"
               columns={columns}
               dataSource={slice}
@@ -354,13 +352,13 @@ export function EnrollmentWorkspace() {
                   studentIds: [editingEnrollment.studentId],
                 });
                 setRosterSectionId(values.sectionId as string);
-                message.success("Student transferred to the new section.");
+                toast.success("Student transferred to the new section.");
               } else {
                 const payload = { ...values };
                 delete payload.classLevelId;
                 await bulkEnroll.mutateAsync(payload);
                 setRosterSectionId(payload.sectionId);
-                message.success("Students enrolled.");
+                toast.success("Students enrolled.");
               }
               closeEnrollModal();
             } catch (error) {

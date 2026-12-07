@@ -1,6 +1,6 @@
 "use client";
 
-import { DashboardPageHeader } from "@/components/dashboard/page-header";
+import { PageHeader, toast } from "@/components/ui";
 import {
   childDisplayName,
   ParentChildPicker,
@@ -11,7 +11,7 @@ import { useMarkParentAlertViewed } from "@/store/serverstate/server/parent-port
 import { parentAlertsQueryOptions } from "@/store/serverstate/server/parent-portal/queries";
 import { BellOutlined } from "@ant-design/icons";
 import { useQuery } from "@tanstack/react-query";
-import { App, Badge, Button, Card, Empty, Segmented, Table, Tag } from "antd";
+import { Badge, Button, Card, Empty, Segmented, Table, Tag } from "antd";
 import dayjs from "dayjs";
 import Link from "next/link";
 import { useMemo, useState } from "react";
@@ -19,7 +19,6 @@ import { useMemo, useState } from "react";
 type AlertFilter = "all" | "unread";
 
 export function ParentAlertsWorkspace() {
-  const { message } = App.useApp();
   const { selectedChild, selectedChildId, selectChild } = useSelectedChild();
   const [filter, setFilter] = useState<AlertFilter>("all");
   const markViewed = useMarkParentAlertViewed();
@@ -39,11 +38,11 @@ export function ParentAlertsWorkspace() {
 
   return (
     <div>
-      <DashboardPageHeader
+      <PageHeader
         icon={<BellOutlined />}
         title="Absence alerts"
         description={`Attendance alerts for ${childDisplayName(selectedChild)}.`}
-        extra={
+        actions={
           <ParentChildPicker
             value={selectedChildId}
             onChange={selectChild}
@@ -125,7 +124,7 @@ export function ParentAlertsWorkspace() {
                       try {
                         await markViewed.mutateAsync(row.id);
                       } catch (error) {
-                        message.error(
+                        toast.error(
                           getApiErrorMessage(error, "Could not mark alert."),
                         );
                       }

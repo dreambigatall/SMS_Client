@@ -1,5 +1,6 @@
 "use client";
 
+import { toast } from "@/components/ui";
 import { optionFromName } from "@/components/dashboard/academics/academics-utils";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { PERMISSIONS } from "@/lib/constants";
@@ -18,7 +19,7 @@ import { userDetailQueryOptions, userKeys } from "@/store/serverstate/server/use
 import { getSessionUser } from "@/store/uistate/user-session";
 import { DeleteOutlined, PlusOutlined } from "@ant-design/icons";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { App, Button, Form, Modal, Select, Table, Tag } from "antd";
+import { Button, Form, Modal, Select, Table, Tag } from "antd";
 import { useEffect, useMemo, useState } from "react";
 
 type LinkedStudent = {
@@ -70,7 +71,6 @@ export function ParentChildrenModal({
   open: boolean;
   onClose: () => void;
 }) {
-  const { message } = App.useApp();
   const qc = useQueryClient();
   const [form] = Form.useForm<LinkFormValues>();
   const [canManage, setCanManage] = useState(false);
@@ -181,7 +181,7 @@ export function ParentChildrenModal({
         userId,
         studentId: values.studentId,
       });
-      message.success("Child linked to parent.");
+      toast.success("Child linked to parent.");
       form.setFieldsValue({
         classLevelId: undefined,
         sectionId: undefined,
@@ -189,7 +189,7 @@ export function ParentChildrenModal({
       });
       void qc.invalidateQueries({ queryKey: userKeys.detail(userId) });
     } catch (error) {
-      message.error(getApiErrorMessage(error, "Could not link child."));
+      toast.error(getApiErrorMessage(error, "Could not link child."));
     }
   };
 
@@ -197,10 +197,10 @@ export function ParentChildrenModal({
     if (!userId) return;
     try {
       await unlinkStudent.mutateAsync({ userId, studentId });
-      message.success("Child unlinked.");
+      toast.success("Child unlinked.");
       void qc.invalidateQueries({ queryKey: userKeys.detail(userId) });
     } catch (error) {
-      message.error(getApiErrorMessage(error, "Could not unlink child."));
+      toast.error(getApiErrorMessage(error, "Could not unlink child."));
     }
   };
 

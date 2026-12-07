@@ -77,6 +77,16 @@
   --elevation-pop: 0 24px 60px rgb(18 32 64 / 24%);
   --focus-ring: var(--secondary);
 
+  /* Metric card fills (MetricCard tone). Pale enough that --text and --primary-pressed
+     stay above 7:1 on every one. */
+  --fill-calm: #e8eef5;
+  --fill-blue: #d9ebf8;
+  --fill-sky: #d3eefc;
+  --fill-green: #dcf1e4;
+  --fill-amber: #f9ebc8;
+  --fill-red: #f8dcd9;
+  --fill-violet: #e4e0f8;
+
   /* App frame (components/dashboard): one bordered panel, a tinted sidebar and the work area. */
   --frame-gap: 12px;
   --frame: rgb(255 255 255 / 55%);

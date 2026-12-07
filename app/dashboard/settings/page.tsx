@@ -1,6 +1,6 @@
 "use client";
 
-import { DashboardPageHeader } from "@/components/dashboard/page-header";
+import { PageHeader, toast } from "@/components/ui";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { PERMISSIONS } from "@/lib/constants";
 import type { SessionUser } from "@/lib/session-user";
@@ -16,7 +16,6 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import {
   Alert,
-  App,
   Button,
   Card,
   Form,
@@ -47,7 +46,6 @@ function canManageAdmissionNumbers(user: SessionUser | null) {
 }
 
 export default function DashboardSettingsPage() {
-  const { message } = App.useApp();
   const [user, setUser] = useState<SessionUser | null>(null);
   const [form] = Form.useForm<AdmissionNumberFormValues>();
 
@@ -83,7 +81,7 @@ export default function DashboardSettingsPage() {
 
   return (
     <div className="max-w-3xl">
-      <DashboardPageHeader
+      <PageHeader
         icon={<SettingOutlined />}
         title="Settings"
         description="Manage your account and school-level operating rules."
@@ -151,9 +149,9 @@ export default function DashboardSettingsPage() {
                   resetPolicy: values.resetPolicy,
                   nextSequence: values.nextSequence,
                 });
-                message.success("Admission number settings updated.");
+                toast.success("Admission number settings updated.");
               } catch (error) {
-                message.error(
+                toast.error(
                   getApiErrorMessage(
                     error,
                     "Could not update admission number settings.",

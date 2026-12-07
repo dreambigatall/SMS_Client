@@ -1,14 +1,14 @@
 "use client";
 
+import { toast } from "@/components/ui";
 import { useRegisterSchool } from "@/store/serverstate/server/school/mutation";
 import { getApiErrorMessage } from "@/lib/api-error";
-import { App, Button, Card, Form, Input, Typography } from "antd";
+import { Button, Card, Form, Input, Typography } from "antd";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 export default function RegisterSchoolPage() {
-  const { message } = App.useApp();
   const router = useRouter();
   const register = useRegisterSchool();
   const [loading, setLoading] = useState(false);
@@ -39,12 +39,12 @@ export default function RegisterSchoolPage() {
             setLoading(true);
             try {
               await register.mutateAsync(values);
-              message.success(
+              toast.success(
                 "School registered. Wait for platform approval, then sign in.",
               );
               router.push("/login");
             } catch (e) {
-              message.error(getApiErrorMessage(e, "Registration failed."));
+              toast.error(getApiErrorMessage(e, "Registration failed."));
             } finally {
               setLoading(false);
             }

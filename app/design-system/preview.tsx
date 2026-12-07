@@ -5,6 +5,7 @@ import {
   Button,
   CheckboxField,
   confirm,
+  DataTable,
   Dialog,
   DialogBackdrop,
   DialogClose,
@@ -17,7 +18,10 @@ import {
   FormNumberInput,
   FormSelect,
   FormSwitch,
+  MetricCard,
+  MetricGrid,
   Notice,
+  PageHeader,
   PasswordField,
   SelectField,
   SwitchField,
@@ -31,6 +35,13 @@ import {
   type ButtonVariant,
   type Tone,
 } from "@/components/ui";
+import {
+  ApartmentOutlined,
+  AuditOutlined,
+  BookOutlined,
+  FormOutlined,
+  IdcardOutlined,
+} from "@ant-design/icons";
 import { Button as AntButton, Form, Input as AntInput, Select as AntSelect } from "antd";
 import "./preview.css";
 
@@ -71,6 +82,17 @@ const CLASS_OPTIONS = [
   { value: "g7b", label: "Grade 7 B" },
   { value: "g8a", label: "Grade 8 A" },
 ];
+
+type SubjectRow = { id: string; name: string; code: string; periods: number; status: "Active" | "Draft" };
+
+const SUBJECTS: SubjectRow[] = [
+  { id: "1", name: "Mathematics", code: "MAT", periods: 6, status: "Active" },
+  { id: "2", name: "English", code: "ENG", periods: 5, status: "Active" },
+  { id: "3", name: "Biology", code: "BIO", periods: 4, status: "Active" },
+  { id: "4", name: "Amharic", code: "AMH", periods: 4, status: "Draft" },
+];
+
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 type SampleForm = {
   fullName: string;
@@ -231,6 +253,70 @@ export function DesignSystemPreview() {
         </div>
       </section>
 
+      <section className="dsp-section" aria-labelledby="dsp-page-header">
+        <h2 id="dsp-page-header">Page header</h2>
+        <div className="dsp-stack">
+          <PageHeader
+            icon={<BookOutlined />}
+            title="Subjects"
+            description="What each class level is taught, and how many periods a week."
+            actions={
+              <>
+                <Button>Import</Button>
+                <Button variant="primary">Add subject</Button>
+              </>
+            }
+          />
+          <PageHeader
+            backHref="/design-system"
+            backLabel="Back to online exams"
+            title="Term 1 biology quiz"
+            description="With a back link and no icon."
+          />
+        </div>
+      </section>
+
+      <section className="dsp-section" aria-labelledby="dsp-metrics">
+        <h2 id="dsp-metrics">Metric cards</h2>
+        <MetricGrid label="Key numbers">
+          <MetricCard label="Students" value={412} hint="In your school's directory" icon={<IdcardOutlined />} tone="blue" href="/design-system" />
+          <MetricCard label="Classes" value={18} hint="Sections across all grades" icon={<ApartmentOutlined />} tone="green" />
+          <MetricCard label="Published online exams" value={3} hint="Visible to students now" icon={<FormOutlined />} tone="violet" />
+          <MetricCard label="Waiting for approval" hint="New staff and parent sign-ups" icon={<AuditOutlined />} tone="amber" loading />
+        </MetricGrid>
+      </section>
+
+      <section className="dsp-section" aria-labelledby="dsp-table">
+        <h2 id="dsp-table">Data table (Ant Design Table, themed)</h2>
+        <div className="dsp-stack">
+          <DataTable<SubjectRow>
+            framed
+            rowKey="id"
+            dataSource={SUBJECTS}
+            columns={[
+              { title: "Subject", dataIndex: "name", key: "name" },
+              { title: "Code", dataIndex: "code", key: "code" },
+              { title: "Periods a week", dataIndex: "periods", key: "periods", align: "right" },
+              {
+                title: "Status",
+                dataIndex: "status",
+                key: "status",
+                render: (status: SubjectRow["status"]) => (
+                  <Badge tone={status === "Active" ? "success" : "neutral"}>{status}</Badge>
+                ),
+              },
+            ]}
+          />
+          <DataTable<SubjectRow>
+            framed
+            rowKey="id"
+            dataSource={[]}
+            emptyText="No subjects yet."
+            columns={[{ title: "Subject", dataIndex: "name", key: "name" }]}
+          />
+        </div>
+      </section>
+
       <section className="dsp-section" aria-labelledby="dsp-overlays">
         <h2 id="dsp-overlays">Toasts, confirm and dialogs</h2>
         <div className="dsp-row">
@@ -251,6 +337,28 @@ export function DesignSystemPreview() {
             }}
           >
             Confirm
+          </Button>
+          <Button
+            variant="danger"
+            onClick={() =>
+              void confirm({
+                title: "Delete Biology?",
+                description: "The first try fails, so you can see the error and Try again.",
+                confirmLabel: "Delete",
+                pendingLabel: "Deleting…",
+                danger: true,
+                action: (() => {
+                  let tries = 0;
+                  return async () => {
+                    await wait(1200);
+                    if (tries++ === 0) throw new Error("Biology is used by a result formula.");
+                    toast.success("Biology deleted");
+                  };
+                })(),
+              })
+            }
+          >
+            Confirm with work
           </Button>
           <Dialog>
             <DialogTrigger>Open dialog</DialogTrigger>

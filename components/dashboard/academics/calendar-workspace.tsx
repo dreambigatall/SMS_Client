@@ -1,6 +1,6 @@
 "use client";
 
-import { DirectoryTable } from "@/components/dashboard/styled-directory-table";
+import { confirm, DataTable, toast } from "@/components/ui";
 import { getApiErrorCode, getApiErrorMessage } from "@/lib/api-error";
 import {
   useCreateAcademicTerm,
@@ -15,7 +15,6 @@ import type { AcademicTerm, AcademicYear } from "@/store/serverstate/server/acad
 import { CalendarOutlined, DeleteOutlined, EditOutlined } from "@ant-design/icons";
 import { useQuery } from "@tanstack/react-query";
 import {
-  App,
   Button,
   Checkbox,
   DatePicker,
@@ -138,7 +137,6 @@ const baseTermColumns: ColumnsType<AcademicTerm> = [
 ];
 
 export function CalendarWorkspace() {
-  const { message, modal } = App.useApp();
   const ctx = useAcademicsContextBar();
   const [yearForm] = Form.useForm();
   const [termForm] = Form.useForm();
@@ -199,7 +197,7 @@ export function CalendarWorkspace() {
   const { slice, safePage } = paginateSlice(rows, tablePage, ACADEMICS_PAGE_SIZE);
 
   const onError = (error: unknown) =>
-    message.error(getApiErrorMessage(error, "Request failed."));
+    toast.error(getApiErrorMessage(error, "Request failed."));
 
   const resetPage = () => setTablePage(1);
 
@@ -226,24 +224,24 @@ export function CalendarWorkspace() {
   }, []);
 
   const confirmRemoveYear = (year: AcademicYear) => {
-    modal.confirm({
+    void confirm({
       title: `Delete "${year.name}"?`,
-      content:
+      description:
         "This cannot be undone. Academic years with terms, enrollments, or gradebook records cannot be deleted.",
-      okText: "Delete",
-      okButtonProps: { danger: true },
-      onOk: () => removeYear(year),
+      confirmLabel: "Delete",
+      danger: true,
+      action: () => removeYear(year),
     });
   };
 
   const confirmRemoveTerm = (term: AcademicTerm) => {
-    modal.confirm({
+    void confirm({
       title: `Delete "${term.name}"?`,
-      content:
+      description:
         "This cannot be undone. Terms used by assignments, gradebook, exams, or report cards cannot be deleted.",
-      okText: "Delete",
-      okButtonProps: { danger: true },
-      onOk: () => removeTerm(term),
+      confirmLabel: "Delete",
+      danger: true,
+      action: () => removeTerm(term),
     });
   };
 
@@ -254,10 +252,10 @@ export function CalendarWorkspace() {
         ctx.setSelectedYearId(undefined);
         ctx.setSelectedTermId(undefined);
       }
-      message.success("Academic year deleted.");
+      toast.success("Academic year deleted.");
     } catch (error) {
       if (getApiErrorCode(error) === "DEPENDENCY_EXISTS") {
-        message.error(
+        toast.error(
           getApiErrorMessage(
             error,
             "Cannot delete this year — it has terms, enrollments, gradebook records, or other linked data.",
@@ -275,10 +273,10 @@ export function CalendarWorkspace() {
       if (ctx.selectedTermId === term.id) {
         ctx.setSelectedTermId(undefined);
       }
-      message.success("Academic term deleted.");
+      toast.success("Academic term deleted.");
     } catch (error) {
       if (getApiErrorCode(error) === "DEPENDENCY_EXISTS") {
-        message.error(
+        toast.error(
           getApiErrorMessage(
             error,
             "Cannot delete this term — it is used by assignments, gradebook, exams, result formulas, or report cards.",
@@ -425,16 +423,14 @@ export function CalendarWorkspace() {
       >
         <AcademicsTableWrap>
           {activeTab === "years" ? (
-            <DirectoryTable<AcademicYear>
-              variant="academics"
+            <DataTable<AcademicYear>
               rowKey="id"
               columns={yearTableColumns}
               dataSource={slice as AcademicYear[]}
               locale={{ emptyText: "No records to display." }}
             />
           ) : (
-            <DirectoryTable<AcademicTerm>
-              variant="academics"
+            <DataTable<AcademicTerm>
               rowKey="id"
               columns={termTableColumns}
               dataSource={slice as AcademicTerm[]}
@@ -474,15 +470,15 @@ export function CalendarWorkspace() {
               const startDate = values.startDate as Dayjs | undefined;
               const endDate = values.endDate as Dayjs | undefined;
               if (!startDate || !endDate) {
-                message.error("Start and end dates are required.");
+                toast.error("Start and end dates are required.");
                 return;
               }
               if (endDate.isBefore(startDate, "day")) {
-                message.error("End date cannot be before start date.");
+                toast.error("End date cannot be before start date.");
                 return;
               }
               if (endDate.isAfter(startDate.add(1, "year"), "day")) {
-                message.error("Academic year cannot exceed one year.");
+                toast.error("Academic year cannot exceed one year.");
                 return;
               }
               const payload = {
@@ -493,11 +489,11 @@ export function CalendarWorkspace() {
               };
               if (editingYear) {
                 await updateYear.mutateAsync({ id: editingYear.id, ...payload });
-                message.success("Academic year updated.");
+                toast.success("Academic year updated.");
               } else {
                 const created = await createYear.mutateAsync(payload);
                 ctx.setSelectedYearId(String(created.id));
-                message.success("Academic year created.");
+                toast.success("Academic year created.");
               }
               closeYearModal();
             } catch (error) {
@@ -597,7 +593,7 @@ export function CalendarWorkspace() {
                 (year) => year.id === values.academicYearId,
               );
               if (!startDate || !endDate || !selectedYearForTerm) {
-                message.error("Year, start date, and end date are required.");
+                toast.error("Year, start date, and end date are required.");
                 return;
               }
               const yearStart = dayjs(selectedYearForTerm.startDate);
@@ -608,11 +604,11 @@ export function CalendarWorkspace() {
                 endDate.isBefore(yearStart, "day") ||
                 endDate.isAfter(yearEnd, "day")
               ) {
-                message.error("Term dates must be within the selected academic year.");
+                toast.error("Term dates must be within the selected academic year.");
                 return;
               }
               if (endDate.isBefore(startDate, "day")) {
-                message.error("Term end date cannot be before start date.");
+                toast.error("Term end date cannot be before start date.");
                 return;
               }
               if (
@@ -622,7 +618,7 @@ export function CalendarWorkspace() {
                     !startDate.isAfter(range.end, "day"),
                 )
               ) {
-                message.error(
+                toast.error(
                   "Selected term dates overlap with an existing term.",
                 );
                 return;
@@ -639,11 +635,11 @@ export function CalendarWorkspace() {
               };
               if (editingTerm) {
                 await updateTerm.mutateAsync({ id: editingTerm.id, ...payload });
-                message.success("Academic term updated.");
+                toast.success("Academic term updated.");
               } else {
                 const created = await createTerm.mutateAsync(payload);
                 ctx.setSelectedTermId(String(created.id));
-                message.success("Term created.");
+                toast.success("Term created.");
               }
               closeTermModal();
             } catch (error) {

@@ -1,5 +1,6 @@
 "use client";
 
+import { toast } from "@/components/ui";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { useSetAccommodation } from "@/store/serverstate/server/online-exams/mutation";
 import { onlineExamRosterQueryOptions } from "@/store/serverstate/server/online-exams/queries";
@@ -9,7 +10,6 @@ import type {
 } from "@/store/serverstate/server/online-exams/types";
 import { useQuery } from "@tanstack/react-query";
 import {
-  App,
   Button,
   Empty,
   Input,
@@ -29,7 +29,6 @@ function ExtraTimeEditor({
   examId: string;
   row: RosterRow;
 }) {
-  const { message } = App.useApp();
   const setAccommodation = useSetAccommodation();
   const [open, setOpen] = useState(false);
   const [minutes, setMinutes] = useState<number>(row.extraMinutes || 15);
@@ -43,10 +42,10 @@ function ExtraTimeEditor({
         extraMinutes,
         note: note || undefined,
       });
-      message.success(extraMinutes ? "Extra time saved." : "Extra time removed.");
+      toast.success(extraMinutes ? "Extra time saved." : "Extra time removed.");
       setOpen(false);
     } catch (e) {
-      message.error(getApiErrorMessage(e, "Could not save extra time."));
+      toast.error(getApiErrorMessage(e, "Could not save extra time."));
     }
   };
 

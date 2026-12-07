@@ -1,6 +1,6 @@
 "use client";
 
-import { DashboardPageHeader } from "@/components/dashboard/page-header";
+import { PageHeader, toast } from "@/components/ui";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { academicYearsQueryOptions } from "@/store/serverstate/server/academics/queries";
 import { useCreateOnlineExam } from "@/store/serverstate/server/online-exams/mutation";
@@ -13,7 +13,6 @@ import {
 import { FormOutlined, PlusOutlined } from "@ant-design/icons";
 import { useQuery } from "@tanstack/react-query";
 import {
-  App,
   Button,
   Card,
   Empty,
@@ -42,7 +41,6 @@ export function formatWindow(opensAt: string, closesAt: string) {
 }
 
 export function OnlineExamsWorkspace() {
-  const { message } = App.useApp();
   const router = useRouter();
   const [form] = Form.useForm<OnlineExamFormValues>();
   const [createOpen, setCreateOpen] = useState(false);
@@ -64,11 +62,11 @@ export function OnlineExamsWorkspace() {
 
   return (
     <div>
-      <DashboardPageHeader
+      <PageHeader
         icon={<FormOutlined />}
         title="Online exams"
         description="Build timed quizzes and tests that students take online. Answers save automatically, time is enforced by the server, and objective questions are marked for you."
-        extra={
+        actions={
           <Button
             type="primary"
             size="large"
@@ -220,11 +218,11 @@ export function OnlineExamsWorkspace() {
                 shuffleOptions: values.shuffleOptions,
                 instructions: values.instructions || undefined,
               });
-              message.success("Draft created. Now add questions.");
+              toast.success("Draft created. Now add questions.");
               setCreateOpen(false);
               router.push(`/dashboard/academics/online-exams/${exam.id}`);
             } catch (e) {
-              message.error(getApiErrorMessage(e, "Could not create the exam."));
+              toast.error(getApiErrorMessage(e, "Could not create the exam."));
             }
           }}
         >

@@ -1,6 +1,6 @@
 "use client";
 
-import { DirectoryTable } from "@/components/dashboard/styled-directory-table";
+import { DataTable } from "@/components/ui";
 import {
   homeroomAssignmentsMeQueryOptions,
   teacherAssignmentsMeQueryOptions,
@@ -123,8 +123,7 @@ export function AcademicsWorkspace({ section }: { section: AcademicsSection }) {
           }
         >
           <AcademicsTableWrap>
-            <DirectoryTable<TeacherAssignment>
-              variant="academics"
+            <DataTable<TeacherAssignment>
               rowKey="id"
               columns={subjectClassColumns}
               dataSource={subjectSlice}
@@ -150,8 +149,7 @@ export function AcademicsWorkspace({ section }: { section: AcademicsSection }) {
           }
         >
           <AcademicsTableWrap>
-            <DirectoryTable<HomeroomAssignment>
-              variant="academics"
+            <DataTable<HomeroomAssignment>
               rowKey="id"
               columns={homeroomColumns}
               dataSource={homeroomSlice}

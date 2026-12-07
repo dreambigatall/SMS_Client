@@ -1,7 +1,7 @@
 "use client";
 
+import { confirm, DataTable, toast } from "@/components/ui";
 import "./users-page.css";
-import { DirectoryTable } from "@/components/dashboard/styled-directory-table";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { PERMISSIONS } from "@/lib/constants";
 import {
@@ -26,7 +26,7 @@ import {
   UsergroupAddOutlined,
 } from "@ant-design/icons";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { App, Button, Form, Modal, Select } from "antd";
+import { Button, Form, Modal, Select } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -90,7 +90,6 @@ function statusClass(status?: string) {
 
 export function UsersWorkspace() {
   const router = useRouter();
-  const { message, modal } = App.useApp();
   const qc = useQueryClient();
   const searchRef = useRef<HTMLInputElement>(null);
   const [form] = Form.useForm<RoleFormValues>();
@@ -181,20 +180,20 @@ export function UsersWorkspace() {
       : roles.filter((role) => user.roleIds?.includes(role.id));
 
   const confirmDelete = (user: UserRow) => {
-    modal.confirm({
+    void confirm({
       title: "Delete this user?",
-      content:
+      description:
         "This removes the account from active staff and user lists.",
-      okText: "Delete",
-      okType: "danger",
-      cancelText: "Cancel",
-      onOk: async () => {
+      confirmLabel: "Delete",
+      danger: true,
+      cancelLabel: "Cancel",
+      action: async () => {
         try {
           await deleteUser.mutateAsync(user.id);
-          message.success("User deleted.");
+          toast.success("User deleted.");
           void qc.invalidateQueries({ queryKey: userKeys.all });
         } catch (error) {
-          message.error(getApiErrorMessage(error, "Could not delete user."));
+          toast.error(getApiErrorMessage(error, "Could not delete user."));
         }
       },
     });
@@ -412,8 +411,7 @@ export function UsersWorkspace() {
 
       <section className="users-page__card">
         <div className="users-page__table-wrap">
-          <DirectoryTable<UserRow>
-            variant="users"
+          <DataTable<UserRow>
             rowKey="id"
             columns={columns}
             dataSource={rows}
@@ -487,11 +485,11 @@ export function UsersWorkspace() {
                 userId: editingUser.id,
                 body: { roleIds: values.roleIds },
               });
-              message.success("Roles updated.");
+              toast.success("Roles updated.");
               setEditingUser(null);
               void qc.invalidateQueries({ queryKey: userKeys.all });
             } catch (error) {
-              message.error(
+              toast.error(
                 getApiErrorMessage(error, "Could not update roles."),
               );
             }

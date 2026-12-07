@@ -1,5 +1,6 @@
 "use client";
 
+import { toast } from "@/components/ui";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { SEB_DOWNLOAD_URL } from "@/lib/seb";
 import {
@@ -13,7 +14,6 @@ import { SafetyCertificateOutlined, UploadOutlined } from "@ant-design/icons";
 import { useQuery } from "@tanstack/react-query";
 import {
   Alert,
-  App,
   Button,
   Card,
   Descriptions,
@@ -63,7 +63,6 @@ export function SebSettingsPanel({
   examId: string;
   status: OnlineExamStatus;
 }) {
-  const { message } = App.useApp();
   const sebQuery = useQuery(onlineExamSebQueryOptions(examId));
   const updateSeb = useUpdateSebSettings();
   const uploadSeb = useUploadSebConfig();
@@ -88,9 +87,9 @@ export function SebSettingsPanel({
       await updateSeb.mutateAsync({ examId, body });
       setConfigKeysText(null);
       setBekText(null);
-      message.success(done);
+      toast.success(done);
     } catch (e) {
-      message.error(getApiErrorMessage(e, "Could not save Safe Exam Browser settings."));
+      toast.error(getApiErrorMessage(e, "Could not save Safe Exam Browser settings."));
     }
   };
 
@@ -231,9 +230,9 @@ export function SebSettingsPanel({
               void (async () => {
                 try {
                   await uploadSeb.mutateAsync({ examId, file });
-                  message.success("Configuration uploaded.");
+                  toast.success("Configuration uploaded.");
                 } catch (e) {
-                  message.error(getApiErrorMessage(e, "Upload failed."));
+                  toast.error(getApiErrorMessage(e, "Upload failed."));
                 }
               })();
               return false;
@@ -249,9 +248,9 @@ export function SebSettingsPanel({
               onConfirm={async () => {
                 try {
                   await removeSeb.mutateAsync(examId);
-                  message.success("Removed.");
+                  toast.success("Removed.");
                 } catch (e) {
-                  message.error(getApiErrorMessage(e, "Could not remove the file."));
+                  toast.error(getApiErrorMessage(e, "Could not remove the file."));
                 }
               }}
             >

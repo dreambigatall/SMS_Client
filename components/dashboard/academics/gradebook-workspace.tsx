@@ -1,5 +1,6 @@
 "use client";
 
+import { toast } from "@/components/ui";
 import "./gradebook-workspace.css";
 import { getApiErrorCode, getApiErrorMessage } from "@/lib/api-error";
 import {
@@ -28,7 +29,6 @@ import {
 } from "@ant-design/icons";
 import { useQuery } from "@tanstack/react-query";
 import {
-  App,
   DatePicker,
   Form,
   Input,
@@ -127,7 +127,6 @@ function assessmentHasSavedScores(
 }
 
 export function GradebookWorkspace() {
-  const { message } = App.useApp();
   const [form] = Form.useForm<AssessmentFormValues>();
   const [selectedAssignmentKey, setSelectedAssignmentKey] = useState<string>();
   const [selectedAssessmentId, setSelectedAssessmentId] = useState<string>();
@@ -314,7 +313,7 @@ export function GradebookWorkspace() {
           maxScore: values.maxScore,
           academicTermId: values.academicTermId ?? null,
         });
-        message.success("Assessment updated.");
+        toast.success("Assessment updated.");
         startTransition(() => {
           setIsAssessmentModalOpen(false);
         });
@@ -327,7 +326,7 @@ export function GradebookWorkspace() {
         !selectedAssignmentIds.subjectId ||
         !selectedAssignmentIds.academicYearId
       ) {
-        message.error("Selected class is missing gradebook setup IDs.");
+        toast.error("Selected class is missing gradebook setup IDs.");
         return;
       }
 
@@ -341,7 +340,7 @@ export function GradebookWorkspace() {
         assessmentDate: values.assessmentDate.format("YYYY-MM-DD"),
         maxScore: values.maxScore,
       });
-      message.success("Assessment created.");
+      toast.success("Assessment created.");
       startTransition(() => {
         setSelectedAssessmentId(assessment.id);
         setIsAssessmentModalOpen(false);
@@ -353,7 +352,7 @@ export function GradebookWorkspace() {
         assessmentModalMode === "edit"
           ? "Could not update assessment."
           : "Could not create assessment.";
-      message.error(getApiErrorMessage(error, fallback));
+      toast.error(getApiErrorMessage(error, fallback));
     }
   };
 
@@ -361,14 +360,14 @@ export function GradebookWorkspace() {
     if (!activeAssessment || !canDeleteAssessment) return;
     try {
       await deleteAssessment.mutateAsync(activeAssessment.id);
-      message.success("Assessment deleted.");
+      toast.success("Assessment deleted.");
       startTransition(() => {
         setSelectedAssessmentId(undefined);
       });
     } catch (error) {
       const code = getApiErrorCode(error);
       if (code === "DEPENDENCY_EXISTS") {
-        message.error(
+        toast.error(
           getApiErrorMessage(
             error,
             "Cannot delete — scores already saved for this assessment.",
@@ -376,7 +375,7 @@ export function GradebookWorkspace() {
         );
         return;
       }
-      message.error(getApiErrorMessage(error, "Could not delete assessment."));
+      toast.error(getApiErrorMessage(error, "Could not delete assessment."));
     }
   };
 
@@ -392,9 +391,9 @@ export function GradebookWorkspace() {
             : { studentId: enrollment.studentId };
         }),
       });
-      message.success("Scores saved.");
+      toast.success("Scores saved.");
     } catch (error) {
-      message.error(getApiErrorMessage(error, "Could not save scores."));
+      toast.error(getApiErrorMessage(error, "Could not save scores."));
     }
   };
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { DashboardPageHeader } from "@/components/dashboard/page-header";
+import { PageHeader, toast } from "@/components/ui";
 import { getApiErrorMessage } from "@/lib/api-error";
 import {
   logout,
@@ -9,14 +9,13 @@ import {
 } from "@/store/serverstate/server/auth/mutation";
 import { getSessionUser } from "@/store/uistate/user-session";
 import { LockOutlined } from "@ant-design/icons";
-import { Alert, App, Button, Card, Divider, Form, Input, Typography } from "antd";
+import { Alert, Button, Card, Divider, Form, Input, Typography } from "antd";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 
 const PASSWORD_RULE = /(?=.*[A-Za-z])(?=.*\d)/;
 
 function ChangePasswordContent() {
-  const { message } = App.useApp();
   const router = useRouter();
   const searchParams = useSearchParams();
   const required =
@@ -27,7 +26,7 @@ function ChangePasswordContent() {
 
   return (
     <div className="max-w-xl">
-      <DashboardPageHeader
+      <PageHeader
         icon={<LockOutlined />}
         title="Password & sessions"
         description="Change your password or sign out of every device."
@@ -56,7 +55,7 @@ function ChangePasswordContent() {
                 currentPassword: values.currentPassword,
                 newPassword: values.newPassword,
               });
-              message.success("Password changed. Other devices were signed out.");
+              toast.success("Password changed. Other devices were signed out.");
               const next = searchParams.get("next");
               router.replace(
                 next && next.startsWith("/") && !next.startsWith("//")
@@ -66,7 +65,7 @@ function ChangePasswordContent() {
                     : "/dashboard",
               );
             } catch (e) {
-              message.error(getApiErrorMessage(e, "Could not change password."));
+              toast.error(getApiErrorMessage(e, "Could not change password."));
             }
           }}
         >

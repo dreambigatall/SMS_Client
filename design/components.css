@@ -192,6 +192,15 @@
   padding: var(--space-5);
 }
 
+.ui-confirm-error {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  color: var(--error);
+  font-size: var(--type-sm);
+  background: var(--error-pale);
+  border-radius: var(--corner);
+}
+
 .ui-confirm-actions {
   display: flex;
   flex-wrap: wrap;

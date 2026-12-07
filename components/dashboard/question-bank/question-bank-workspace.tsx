@@ -1,6 +1,6 @@
 "use client";
 
-import { DashboardPageHeader } from "@/components/dashboard/page-header";
+import { PageHeader, toast } from "@/components/ui";
 import { getApiErrorMessage } from "@/lib/api-error";
 import {
   DIFFICULTY_LABELS,
@@ -18,7 +18,6 @@ import {
 import { DatabaseOutlined, PlusOutlined } from "@ant-design/icons";
 import { useQuery } from "@tanstack/react-query";
 import {
-  App,
   Button,
   Card,
   Empty,
@@ -90,7 +89,6 @@ export function BankQuestionSummary({ item }: { item: BankQuestion }) {
 }
 
 export function QuestionBankWorkspace() {
-  const { message } = App.useApp();
   const subjects = useAuthorSubjects();
   const [query, setQuery] = useState<BankQuery>({ page: 1, limit: 20 });
   const [editing, setEditing] = useState<BankQuestion | null>(null);
@@ -104,11 +102,11 @@ export function QuestionBankWorkspace() {
 
   return (
     <div>
-      <DashboardPageHeader
+      <PageHeader
         icon={<DatabaseOutlined />}
         title="Question bank"
         description="Reusable questions shared by the teachers of each subject. Add them to any draft online exam, or save an exam's questions here."
-        extra={
+        actions={
           <Button
             type="primary"
             size="large"
@@ -204,9 +202,9 @@ export function QuestionBankWorkspace() {
                         onConfirm={async () => {
                           try {
                             await deleteItem.mutateAsync(item.id);
-                            message.success("Deleted.");
+                            toast.success("Deleted.");
                           } catch (e) {
-                            message.error(getApiErrorMessage(e, "Could not delete."));
+                            toast.error(getApiErrorMessage(e, "Could not delete."));
                           }
                         }}
                       >

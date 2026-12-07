@@ -348,7 +348,7 @@
 }
 
 /* Matrix table (antd overrides) */
-.roles-page__matrix.directory-table .ant-table-thead > tr > th {
+.roles-page__matrix.ui-table .ant-table-thead > tr > th {
   background: var(--rp-surface-bright) !important;
 }
 

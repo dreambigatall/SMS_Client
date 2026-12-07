@@ -1,7 +1,7 @@
 "use client";
 
+import { confirm, DataTable, toast } from "@/components/ui";
 import "../users/users-page.css";
-import { DirectoryTable } from "@/components/dashboard/styled-directory-table";
 import { getApiErrorMessage } from "@/lib/api-error";
 import {
   getListData,
@@ -28,7 +28,7 @@ import {
   SearchOutlined,
 } from "@ant-design/icons";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { App, Button, Form, InputNumber, Modal, Select } from "antd";
+import { Button, Form, InputNumber, Modal, Select } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import { useRouter } from "next/navigation";
 import {
@@ -98,7 +98,6 @@ function parseInviteRows(payload: unknown): InviteRow[] {
 
 export function InvitesWorkspace() {
   const router = useRouter();
-  const { message, modal } = App.useApp();
   const qc = useQueryClient();
   const searchRef = useRef<HTMLInputElement>(null);
   const [modalOpen, setModalOpen] = useState(false);
@@ -185,26 +184,26 @@ export function InvitesWorkspace() {
   const copyCode = async (code: string) => {
     try {
       await navigator.clipboard.writeText(code);
-      message.success("Code copied.");
+      toast.success("Code copied.");
     } catch {
-      message.error("Could not copy code.");
+      toast.error("Could not copy code.");
     }
   };
 
   const confirmDelete = (row: InviteRow) => {
-    modal.confirm({
+    void confirm({
       title: "Delete this invite code?",
-      content: "New sign-ups will no longer be able to use this code.",
-      okText: "Delete",
-      okType: "danger",
-      cancelText: "Cancel",
-      onOk: async () => {
+      description: "New sign-ups will no longer be able to use this code.",
+      confirmLabel: "Delete",
+      danger: true,
+      cancelLabel: "Cancel",
+      action: async () => {
         try {
           await deleteInvite.mutateAsync(row.id);
-          message.success("Invite removed.");
+          toast.success("Invite removed.");
           void qc.invalidateQueries({ queryKey: inviteCodeKeys.all });
         } catch (error) {
-          message.error(getApiErrorMessage(error, "Could not delete."));
+          toast.error(getApiErrorMessage(error, "Could not delete."));
         }
       },
     });
@@ -405,8 +404,7 @@ export function InvitesWorkspace() {
               )}
             </p>
           ) : (
-            <DirectoryTable<InviteRow>
-              variant="users"
+            <DataTable<InviteRow>
               rowKey="id"
               columns={columns}
               dataSource={slice}
@@ -475,11 +473,11 @@ export function InvitesWorkspace() {
           initialValues={{ profileType: "STAFF" as ProfileType, maxUses: 1 }}
           onFinish={async (values) => {
             if (values.profileType === "PARENT" && !values.linkedStudentId) {
-              message.error("Parent invites require a linked student.");
+              toast.error("Parent invites require a linked student.");
               return;
             }
             if (values.profileType === "STAFF" && values.linkedStudentId) {
-              message.error("Remove linked student for staff invites.");
+              toast.error("Remove linked student for staff invites.");
               return;
             }
             try {
@@ -492,12 +490,12 @@ export function InvitesWorkspace() {
                     ? values.linkedStudentId
                     : undefined,
               });
-              message.success("Code generated.");
+              toast.success("Code generated.");
               setModalOpen(false);
               form.resetFields();
               void qc.invalidateQueries({ queryKey: inviteCodeKeys.all });
             } catch (error) {
-              message.error(getApiErrorMessage(error, "Could not generate."));
+              toast.error(getApiErrorMessage(error, "Could not generate."));
             }
           }}
         >

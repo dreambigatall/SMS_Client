@@ -1,6 +1,6 @@
 "use client";
 
-import { DashboardPageHeader } from "@/components/dashboard/page-header";
+import { PageHeader, toast } from "@/components/ui";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { usePatchUser } from "@/store/serverstate/server/users/mutation";
 import {
@@ -10,7 +10,6 @@ import {
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckCircleOutlined, UserOutlined } from "@ant-design/icons";
 import {
-  App,
   Avatar,
   Button,
   Card,
@@ -31,7 +30,6 @@ type PendingUser = {
 };
 
 export default function DashboardApprovalsPage() {
-  const { message } = App.useApp();
   const qc = useQueryClient();
   const patchUser = usePatchUser();
   const [page, setPage] = useState(1);
@@ -48,7 +46,7 @@ export default function DashboardApprovalsPage() {
 
   return (
     <div>
-      <DashboardPageHeader
+      <PageHeader
         icon={<UserOutlined />}
         title="Pending approvals"
         description="Activate users who registered with an invite code."
@@ -108,10 +106,10 @@ export default function DashboardApprovalsPage() {
                         userId: u.id,
                         body: { status: "ACTIVE" },
                       });
-                      message.success("User activated.");
+                      toast.success("User activated.");
                       void qc.invalidateQueries({ queryKey: userKeys.all });
                     } catch (e) {
-                      message.error(getApiErrorMessage(e, "Update failed."));
+                      toast.error(getApiErrorMessage(e, "Update failed."));
                     }
                   }}
                 >

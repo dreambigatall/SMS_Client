@@ -1,5 +1,6 @@
 "use client";
 
+import { toast } from "@/components/ui";
 import { toApiDate } from "@/lib/date";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { BRAND_NAME, PERMISSIONS } from "@/lib/constants";
@@ -27,7 +28,6 @@ import { CheckCircleOutlined, RocketOutlined } from "@ant-design/icons";
 import { useQuery } from "@tanstack/react-query";
 import {
   Alert,
-  App,
   Button,
   Card,
   Checkbox,
@@ -107,7 +107,6 @@ function buildGeneratedTerms(year: AcademicYear, type: string) {
 }
 
 export function OnboardingWizard() {
-  const { message } = App.useApp();
   const router = useRouter();
   const [admissionForm] = Form.useForm();
   const [yearForm] = Form.useForm();
@@ -187,7 +186,7 @@ export function OnboardingWizard() {
   }, [activeStepKey, admissionForm, admissionSettingsQuery.data]);
 
   const onError = (error: unknown) => {
-    message.error(getApiErrorMessage(error, "Something went wrong."));
+    toast.error(getApiErrorMessage(error, "Something went wrong."));
   };
 
   const stepsItems = useMemo(() => {
@@ -292,7 +291,7 @@ export function OnboardingWizard() {
                     resetPolicy: values.resetPolicy,
                     nextSequence: values.nextSequence,
                   });
-                  message.success("Admission number format saved.");
+                  toast.success("Admission number format saved.");
                 } catch (error) {
                   onError(error);
                 }
@@ -393,11 +392,11 @@ export function OnboardingWizard() {
                   const startDate = values.startDate as Dayjs | undefined;
                   const endDate = values.endDate as Dayjs | undefined;
                   if (!startDate || !endDate) {
-                    message.error("Start and end dates are required.");
+                    toast.error("Start and end dates are required.");
                     return;
                   }
                   if (endDate.isBefore(startDate, "day")) {
-                    message.error("End date cannot be before start date.");
+                    toast.error("End date cannot be before start date.");
                     return;
                   }
                   await createYear.mutateAsync({
@@ -408,7 +407,7 @@ export function OnboardingWizard() {
                   });
                   yearForm.resetFields();
                   yearForm.setFieldsValue({ isCurrent: true });
-                  message.success("Academic year created.");
+                  toast.success("Academic year created.");
                 } catch (error) {
                   onError(error);
                 }
@@ -530,11 +529,11 @@ export function OnboardingWizard() {
                     (item) => item.id === values.academicYearId,
                   );
                   if (!year) {
-                    message.error("Academic year is required.");
+                    toast.error("Academic year is required.");
                     return;
                   }
                   if (terms.length > 0) {
-                    message.error(
+                    toast.error(
                       "This academic year already has terms. Remove or manage them from Academics Calendar.",
                     );
                     return;
@@ -561,7 +560,7 @@ export function OnboardingWizard() {
                     academicYearId: effectiveYearId,
                     type: "SEMESTER",
                   });
-                  message.success(`${generatedTerms.length} terms created.`);
+                  toast.success(`${generatedTerms.length} terms created.`);
                 } catch (error) {
                   onError(error);
                 }
@@ -650,7 +649,7 @@ export function OnboardingWizard() {
                 try {
                   await createLevel.mutateAsync(values);
                   levelForm.resetFields();
-                  message.success("Class level created.");
+                  toast.success("Class level created.");
                 } catch (error) {
                   onError(error);
                 }

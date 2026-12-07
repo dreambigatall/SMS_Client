@@ -1,6 +1,6 @@
 "use client";
 
-import { DashboardPageHeader } from "@/components/dashboard/page-header";
+import { PageHeader } from "@/components/ui";
 import { StudentExamList } from "@/components/dashboard/student/student-exam-list";
 import {
   formatSection,
@@ -19,7 +19,7 @@ export default function StudentHomePage() {
 
   return (
     <div>
-      <DashboardPageHeader
+      <PageHeader
         icon={<DashboardOutlined />}
         title={firstName ? `Hello, ${firstName}` : "My dashboard"}
         description="Your class and upcoming exams."
