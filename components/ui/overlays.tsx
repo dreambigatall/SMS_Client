@@ -11,8 +11,11 @@ import {
   type ConfirmOptions,
 } from "@ui-sdk/react/alert-dialog";
 import { OverlayHost } from "@ui-sdk/react/overlays";
+import type { ReactNode } from "react";
 
 export type ConfirmQuestion = ConfirmOptions & {
+  /** More to read under the description: a list, instructions, a warning. */
+  body?: ReactNode;
   /** Colours the agreeing button red, for deleting or other changes that can't be undone. */
   danger?: boolean;
   /**
@@ -51,6 +54,7 @@ export function AppOverlays() {
               <>
                 <AlertDialogTitle>{question?.title}</AlertDialogTitle>
                 {question?.description && <AlertDialogDescription>{question.description}</AlertDialogDescription>}
+                {question?.body ? <div className="ui-confirm-body">{question.body}</div> : null}
                 <AlertDialogClose
                   value="confirm"
                   data-variant={question?.danger ? "destructive" : "solid"}

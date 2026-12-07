@@ -1,0 +1,84 @@
+/* Student exam cards (student-exam-list.tsx). */
+.exam-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.exam-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  height: 100%;
+  padding: var(--space-4);
+  background: var(--white);
+  border: 1px solid var(--frame-line);
+  border-radius: var(--corner-lg);
+
+  &[data-highlighted] {
+    border-color: var(--secondary);
+    box-shadow: 0 0 0 3px var(--light);
+  }
+}
+
+.exam-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-1);
+}
+
+.exam-card-title {
+  margin: 0;
+  color: var(--text);
+  font-size: var(--type-base);
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.exam-card-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.exam-card-meta,
+.exam-card-when {
+  margin: 0;
+  font-size: var(--type-sm);
+}
+
+.exam-card-meta {
+  color: var(--muted);
+}
+
+.exam-card-when {
+  color: var(--text);
+}
+
+.exam-card-action {
+  margin-top: auto;
+  padding-top: var(--space-2);
+}
+
+.exam-list-empty-icon {
+  color: var(--line-strong);
+  font-size: 48px;
+}
+
+.exam-start-note {
+  margin: 0;
+  color: var(--muted);
+}
+
+.exam-start-instructions {
+  margin: var(--space-2) 0 0;
+  padding: var(--space-3);
+  white-space: pre-wrap;
+  background: var(--page);
+  border-radius: var(--corner);
+}

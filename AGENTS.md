@@ -18,8 +18,8 @@ Ant Design for Table, Form (layout and rules), Descriptions, Steps, Empty, Skele
 - Build screens from `components/ui`, not from `antd` or `@ui-sdk/react` directly. Add a new
   shared piece to `components/ui` first.
 - Inside an Ant Design `<Form.Item>`, use the bare controls (`FormInput`, `FormSelect`,
-  `FormNumberInput`, `FormCheckbox`, `FormSwitch`, `FormTextarea`): the item draws the label and
-  error. Outside an antd Form, use the labelled fields (`TextField`, `SelectField`…).
+  `FormMultiSelect`, `FormNumberInput`, `FormDate` (ISO date strings), `FormPassword`,
+  `FormCheckbox`, `FormSwitch`, `FormTextarea`): the item draws the label and error. Outside an antd Form, use the labelled fields (`TextField`, `SelectField`…).
 - Messages and questions: `toast.success(...)` / `toast.error(...)` and `await confirm({ title })`
   from `components/ui`, not `App.useApp()`'s `message` / `modal`. `OverlayHost` in
   `app/providers.tsx` renders them.
@@ -37,6 +37,12 @@ Ant Design for Table, Form (layout and rules), Descriptions, Steps, Empty, Skele
   `MetricGrid`, `DataTable`, `QuickLinks`, `Pager`, `Segmented`, `DateRangeField`, `Avatar`;
   `Badge` instead of `Tag`, `Notice` instead of `Alert`. Take the kept antd parts (`Form`,
   `Descriptions`, `Empty`, `Skeleton`, `Result`, `Steps`) from `components/ui` too.
+- Dialogs: `Modal` (title, close button, optional `footer`), not antd `Modal`. Its content
+  unmounts on close, so put a form inside in its own component with its own `Form.useForm()`;
+  that component draws its buttons in a `ui-modal-foot`. Popconfirm becomes `confirm({ action })`,
+  whose `action` throws to show an error in the dialog. `CopyButton` copies and toasts. Row
+  buttons sit in a `ui-row-actions`: quiet `sm` buttons, `ui-danger-text` for removes, each
+  with an `aria-label` that names the row.
 - The look for ui-sdk parts is in `design/components.css`, styled by `data-slot` and state
   attributes. Every button is a pill: `<Button variant="primary|secondary|quiet|danger" size="sm|md|lg">`.
 - ui-sdk's icons are files in `public/icons` (not `data:` URLs), ready for a strict CSP. Keep them.

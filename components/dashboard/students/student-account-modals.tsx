@@ -1,6 +1,21 @@
 "use client";
 
-import { toast } from "@/components/ui";
+import {
+  Badge,
+  Button,
+  confirm,
+  CopyButton,
+  DataTable,
+  Descriptions,
+  Form,
+  FormInput,
+  Modal,
+  Notice,
+  SelectField,
+  Skeleton,
+  toast,
+  type Tone,
+} from "@/components/ui";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { sectionsQueryOptions } from "@/store/serverstate/server/academics/queries";
 import {
@@ -10,23 +25,8 @@ import {
   useUpdateStudentAccountStatus,
 } from "@/store/serverstate/server/students/mutation";
 import { studentAccountQueryOptions } from "@/store/serverstate/server/students/queries";
-import { CopyOutlined, PrinterOutlined } from "@ant-design/icons";
+import { PrinterOutlined } from "@ant-design/icons";
 import { useQuery } from "@tanstack/react-query";
-import {
-  Alert,
-  Button,
-  Descriptions,
-  Form,
-  Input,
-  Modal,
-  Popconfirm,
-  Select,
-  Skeleton,
-  Space,
-  Table,
-  Tag,
-  Typography,
-} from "antd";
 import { useMemo, useState } from "react";
 
 export type CredentialSlip = {
@@ -35,11 +35,15 @@ export type CredentialSlip = {
   temporaryPassword: string;
 };
 
-const STATUS_COLOR: Record<string, string> = {
-  ACTIVE: "green",
-  SUSPENDED: "orange",
-  REVOKED: "red",
+const STATUS_TONE: Record<string, Tone> = {
+  ACTIVE: "success",
+  SUSPENDED: "warning",
+  REVOKED: "danger",
 };
+
+function statusLabel(status: string) {
+  return status.charAt(0) + status.slice(1).toLowerCase();
+}
 
 /**
  * Shows freshly issued temporary passwords exactly once. Nothing here is
@@ -67,58 +71,56 @@ export function CredentialsModal({
     <Modal
       title="Student sign-in details"
       open={open}
-      onCancel={onClose}
-      width={760}
-      footer={[
-        <Button
-          key="copy"
-          icon={<CopyOutlined />}
-          onClick={async () => {
-            await navigator.clipboard.writeText(asText);
-            toast.success("Copied.");
-          }}
-        >
-          Copy all
-        </Button>,
-        <Button
-          key="print"
-          icon={<PrinterOutlined />}
-          onClick={() => window.print()}
-        >
-          Print
-        </Button>,
-        <Button key="done" type="primary" onClick={onClose}>
-          Done
-        </Button>,
-      ]}
+      onOpenChange={(next) => {
+        if (!next) onClose();
+      }}
+      size="lg"
+      footer={
+        <>
+          <CopyButton text={asText} size="md" done="Sign-in details copied">
+            Copy all
+          </CopyButton>
+          <Button onClick={() => window.print()}>
+            <PrinterOutlined aria-hidden="true" />
+            Print
+          </Button>
+          <Button variant="primary" onClick={onClose}>
+            Done
+          </Button>
+        </>
+      }
     >
-      <Alert
-        type="warning"
-        showIcon
-        className="mb-4"
-        message="These passwords are shown only once"
-        description="Give each student their details. They sign in on the Student tab and must choose a new password the first time."
-      />
-      <Table<CredentialSlip>
+      <Notice tone="warning" className="mb-4">
+        <strong>These passwords are shown only once.</strong> Give each student their details. They sign in on
+        the Student tab and choose a new password the first time.
+      </Notice>
+      <DataTable<CredentialSlip>
+        framed
         rowKey="admissionNumber"
         size="small"
-        pagination={false}
         dataSource={slips}
+        scroll={{ x: "max-content" }}
         columns={[
           { title: "Student", dataIndex: "name" },
-          { title: "School code", render: () => schoolCode ?? "—" },
+          { title: "School code", key: "school", render: () => schoolCode ?? "—" },
           {
             title: "Admission no.",
             dataIndex: "admissionNumber",
-            render: (v: string) => <Typography.Text code>{v}</Typography.Text>,
+            render: (v: string) => <code className="ui-code">{v}</code>,
           },
           {
             title: "Temporary password",
             dataIndex: "temporaryPassword",
-            render: (v: string) => (
-              <Typography.Text code copyable>
-                {v}
-              </Typography.Text>
+            render: (v: string, row) => (
+              <span className="inline-flex items-center gap-2">
+                <code className="ui-code">{v}</code>
+                <CopyButton
+                  text={v}
+                  variant="quiet"
+                  label={`Copy ${row.name}'s password`}
+                  done={`${row.name}'s password copied`}
+                />
+              </span>
             ),
           },
         ]}
@@ -134,6 +136,54 @@ type StudentSummary = {
   admissionNumber?: string;
 };
 
+/** The "create login" form: inside the modal so it starts empty each time. */
+function CreateLoginForm({
+  student,
+  onCreated,
+}: {
+  student: StudentSummary;
+  onCreated: (temporaryPassword?: string) => void;
+}) {
+  const [form] = Form.useForm<{ email?: string }>();
+  const createAccount = useCreateStudentAccount();
+  return (
+    <Form
+      form={form}
+      layout="vertical"
+      requiredMark={false}
+      onFinish={async (values) => {
+        try {
+          const result = await createAccount.mutateAsync({
+            studentId: student.id,
+            body: values.email ? { email: values.email } : {},
+          });
+          toast.success("Login created.");
+          onCreated(result.temporaryPassword ?? undefined);
+        } catch (e) {
+          toast.error(getApiErrorMessage(e, "Could not create the login."));
+        }
+      }}
+    >
+      <p className="mb-4 text-[var(--muted)]">
+        This student has no login yet. They will sign in with your school code, their admission number and a
+        temporary password.
+      </p>
+      <Form.Item
+        name="email"
+        label="Email (optional)"
+        rules={[{ type: "email", message: "Enter a valid email address, or leave it empty" }]}
+      >
+        <FormInput type="email" placeholder="student@school.com" autoComplete="off" />
+      </Form.Item>
+      <div className="ui-modal-foot">
+        <Button variant="primary" type="submit" disabled={createAccount.isPending}>
+          {createAccount.isPending ? "Creating login…" : "Create login"}
+        </Button>
+      </div>
+    </Form>
+  );
+}
+
 /** Create / reset / suspend the login of one student. */
 export function StudentAccountModal({
   student,
@@ -144,12 +194,10 @@ export function StudentAccountModal({
   onClose: () => void;
   onCredentials: (slips: CredentialSlip[]) => void;
 }) {
-  const [form] = Form.useForm<{ email?: string }>();
   const accountQuery = useQuery({
     ...studentAccountQueryOptions(student?.id ?? ""),
     enabled: Boolean(student?.id),
   });
-  const createAccount = useCreateStudentAccount();
   const resetPassword = useResetStudentPassword();
   const updateStatus = useUpdateStudentAccountStatus();
 
@@ -168,121 +216,105 @@ export function StudentAccountModal({
       await updateStatus.mutateAsync({ studentId: student.id, status });
       toast.success(done);
     } catch (e) {
-      toast.error(getApiErrorMessage(e, "Could not update the login."));
+      throw new Error(getApiErrorMessage(e, "Could not update the login."));
     }
   };
 
+  const askReset = () =>
+    void confirm({
+      title: "Issue a new temporary password?",
+      description: `${name || "The student"} is signed out everywhere and must choose a new password.`,
+      confirmLabel: "Reset password",
+      pendingLabel: "Resetting…",
+      action: async () => {
+        if (!student) return;
+        try {
+          const result = await resetPassword.mutateAsync(student.id);
+          if (result.temporaryPassword) onCredentials([toSlip(result.temporaryPassword)]);
+          onClose();
+        } catch (e) {
+          throw new Error(getApiErrorMessage(e, "Could not reset the password."));
+        }
+      },
+    });
+
+  const askSuspend = () =>
+    void confirm({
+      title: "Suspend this login?",
+      description: `${name || "The student"} can't sign in until you reactivate it.`,
+      confirmLabel: "Suspend",
+      pendingLabel: "Suspending…",
+      danger: true,
+      action: () => setStatus("SUSPENDED", "Login suspended."),
+    });
+
   return (
     <Modal
-      title={`Login account — ${name || "Student"}`}
+      title={`Login: ${name || "Student"}`}
       open={Boolean(student)}
-      onCancel={onClose}
-      footer={null}
-      destroyOnHidden
+      onOpenChange={(next) => {
+        if (!next) onClose();
+      }}
     >
       {accountQuery.isPending ? (
         <Skeleton active />
       ) : account ? (
         <>
-          <Descriptions column={1} size="small" bordered className="mb-4">
-            <Descriptions.Item label="Signs in with">
-              Admission number{" "}
-              <Typography.Text code>{account.admissionNumber}</Typography.Text>
-            </Descriptions.Item>
-            <Descriptions.Item label="Email">
-              {account.email ?? "—"}
-            </Descriptions.Item>
-            <Descriptions.Item label="Status">
-              <Tag color={STATUS_COLOR[account.status] ?? "default"}>
-                {account.status}
-              </Tag>
-              {account.mustChangePassword ? (
-                <Tag color="blue">Must change password</Tag>
-              ) : null}
-            </Descriptions.Item>
-          </Descriptions>
-          <Space wrap>
-            <Popconfirm
-              title="Issue a new temporary password?"
-              description="The student is signed out everywhere."
-              onConfirm={async () => {
-                if (!student) return;
-                try {
-                  const result = await resetPassword.mutateAsync(student.id);
-                  if (result.temporaryPassword) {
-                    onCredentials([toSlip(result.temporaryPassword)]);
-                  }
-                  onClose();
-                } catch (e) {
-                  toast.error(
-                    getApiErrorMessage(e, "Could not reset the password."),
-                  );
-                }
-              }}
-            >
-              <Button loading={resetPassword.isPending}>Reset password</Button>
-            </Popconfirm>
+          <Descriptions
+            column={1}
+            size="small"
+            bordered
+            className="mb-4"
+            items={[
+              {
+                key: "signin",
+                label: "Signs in with",
+                children: (
+                  <>
+                    Admission number <code className="ui-code">{account.admissionNumber}</code>
+                  </>
+                ),
+              },
+              { key: "email", label: "Email", children: account.email ?? "—" },
+              {
+                key: "status",
+                label: "Status",
+                children: (
+                  <span className="inline-flex flex-wrap gap-1">
+                    <Badge tone={STATUS_TONE[account.status] ?? "neutral"}>{statusLabel(account.status)}</Badge>
+                    {account.mustChangePassword ? <Badge tone="info">Must change password</Badge> : null}
+                  </span>
+                ),
+              },
+            ]}
+          />
+          <div className="ui-modal-foot">
+            <Button onClick={askReset}>Reset password</Button>
             {account.status === "ACTIVE" ? (
-              <Popconfirm
-                title="Suspend this login?"
-                description="The student can't sign in until you reactivate it."
-                onConfirm={() => setStatus("SUSPENDED", "Login suspended.")}
-              >
-                <Button danger loading={updateStatus.isPending}>
-                  Suspend
-                </Button>
-              </Popconfirm>
+              <Button variant="danger" onClick={askSuspend}>
+                Suspend
+              </Button>
             ) : account.status === "SUSPENDED" ? (
               <Button
-                loading={updateStatus.isPending}
-                onClick={() => setStatus("ACTIVE", "Login reactivated.")}
+                disabled={updateStatus.isPending}
+                onClick={() =>
+                  setStatus("ACTIVE", "Login reactivated.").catch((e: Error) => toast.error(e.message))
+                }
               >
-                Reactivate
+                {updateStatus.isPending ? "Reactivating…" : "Reactivate"}
               </Button>
             ) : null}
-          </Space>
+          </div>
         </>
-      ) : (
-        <Form
-          form={form}
-          layout="vertical"
-          onFinish={async (values) => {
-            if (!student) return;
-            try {
-              const result = await createAccount.mutateAsync({
-                studentId: student.id,
-                body: values.email ? { email: values.email } : {},
-              });
-              if (result.temporaryPassword) {
-                onCredentials([toSlip(result.temporaryPassword)]);
-              }
-              toast.success("Login created.");
-              onClose();
-            } catch (e) {
-              toast.error(getApiErrorMessage(e, "Could not create the login."));
-            }
+      ) : student ? (
+        <CreateLoginForm
+          student={student}
+          onCreated={(temporaryPassword) => {
+            if (temporaryPassword) onCredentials([toSlip(temporaryPassword)]);
+            onClose();
           }}
-        >
-          <Typography.Paragraph type="secondary">
-            This student has no login yet. They will sign in with your school
-            code, their admission number and a temporary password.
-          </Typography.Paragraph>
-          <Form.Item
-            name="email"
-            label="Email (optional)"
-            rules={[{ type: "email" }]}
-          >
-            <Input placeholder="student@school.com" />
-          </Form.Item>
-          <Button
-            type="primary"
-            htmlType="submit"
-            loading={createAccount.isPending}
-          >
-            Create login
-          </Button>
-        </Form>
-      )}
+        />
+      ) : null}
     </Modal>
   );
 }
@@ -299,7 +331,7 @@ export function BulkStudentAccountsModal({
   onCredentials: (slips: CredentialSlip[]) => void;
   nameForStudent: (studentId: string) => string | undefined;
 }) {
-  const [sectionId, setSectionId] = useState<string>();
+  const [sectionId, setSectionId] = useState<string | null>(null);
   const sectionsQuery = useQuery({ ...sectionsQueryOptions(), enabled: open });
   const bulkCreate = useBulkCreateStudentAccounts();
 
@@ -307,62 +339,67 @@ export function BulkStudentAccountsModal({
     () =>
       (sectionsQuery.data ?? []).map((s) => ({
         value: s.id,
-        label: [s.classLevel?.name, s.stream?.name, s.name]
-          .filter(Boolean)
-          .join(" · "),
+        label: [s.classLevel?.name, s.stream?.name, s.name].filter(Boolean).join(" · "),
       })),
     [sectionsQuery.data],
   );
 
+  const close = () => {
+    setSectionId(null);
+    onClose();
+  };
+
+  const create = async () => {
+    if (!sectionId) return;
+    try {
+      const data = await bulkCreate.mutateAsync({ sectionId });
+      if (data.skipped.length) {
+        toast.warning(
+          `${data.skipped.length} student(s) were skipped (${[
+            ...new Set(data.skipped.map((s) => s.reason)),
+          ].join(", ")}).`,
+        );
+      }
+      if (data.created.length) {
+        onCredentials(
+          data.created.map((c) => ({
+            name: nameForStudent(c.studentId) ?? c.admissionNumber,
+            admissionNumber: c.admissionNumber,
+            temporaryPassword: c.temporaryPassword,
+          })),
+        );
+      } else if (!data.skipped.length) {
+        toast.info("Everyone in this section already has a login.");
+      }
+      close();
+    } catch (e) {
+      toast.error(getApiErrorMessage(e, "Could not create logins."));
+    }
+  };
+
   return (
     <Modal
       title="Create student logins for a section"
+      description="Creates a login for every student enrolled in the section who doesn't have one yet (up to 100 at a time)."
       open={open}
-      onCancel={onClose}
-      okText="Create logins"
-      okButtonProps={{ disabled: !sectionId, loading: bulkCreate.isPending }}
-      onOk={async () => {
-        if (!sectionId) return;
-        try {
-          const data = await bulkCreate.mutateAsync({ sectionId });
-          if (data.skipped.length) {
-            toast.warning(
-              `${data.skipped.length} student(s) were skipped (${[
-                ...new Set(data.skipped.map((s) => s.reason)),
-              ].join(", ")}).`,
-            );
-          }
-          if (data.created.length) {
-            onCredentials(
-              data.created.map((c) => ({
-                name: nameForStudent(c.studentId) ?? c.admissionNumber,
-                admissionNumber: c.admissionNumber,
-                temporaryPassword: c.temporaryPassword,
-              })),
-            );
-          } else if (!data.skipped.length) {
-            toast.info("Everyone in this section already has a login.");
-          }
-          onClose();
-        } catch (e) {
-          toast.error(getApiErrorMessage(e, "Could not create logins."));
-        }
+      onOpenChange={(next) => {
+        if (!next) close();
       }}
-      destroyOnHidden
+      footer={
+        <>
+          <Button onClick={close}>Cancel</Button>
+          <Button variant="primary" disabled={!sectionId || bulkCreate.isPending} onClick={create}>
+            {bulkCreate.isPending ? "Creating logins…" : "Create logins"}
+          </Button>
+        </>
+      }
     >
-      <Typography.Paragraph type="secondary">
-        Creates a login for every student enrolled in the section who
-        doesn&apos;t have one yet (up to 100 at a time).
-      </Typography.Paragraph>
-      <Select
-        className="w-full"
-        placeholder="Select section"
+      <SelectField
+        label="Section"
+        placeholder={sectionsQuery.isPending ? "Loading sections…" : "Choose a section"}
         options={options}
-        loading={sectionsQuery.isFetching}
         value={sectionId}
-        onChange={setSectionId}
-        showSearch
-        optionFilterProp="label"
+        onValueChange={setSectionId}
       />
     </Modal>
   );
