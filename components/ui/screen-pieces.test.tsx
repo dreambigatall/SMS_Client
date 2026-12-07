@@ -1,13 +1,19 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Form } from "antd";
 import { useState, type ComponentProps } from "react";
 import { describe, expect, test, vi } from "vitest";
 import {
+  AppOverlays,
   Avatar,
+  CopyButton,
   DateRangeField,
+  FormDate,
+  FormInput,
+  FormMultiSelect,
   FormPassword,
   initialsOf,
+  Modal,
   Pager,
   Panel,
   QuickLinks,
@@ -144,5 +150,126 @@ describe("DateRangeField", () => {
     expect(within(group).getByRole("textbox", { name: "From" })).toBeInTheDocument();
     expect(within(group).getByRole("textbox", { name: "To" })).toBeInTheDocument();
     expect(within(group).getByRole("button", { name: "Choose dates" })).toBeInTheDocument();
+  });
+});
+
+describe("Modal", () => {
+  test("a dialog named by its title; the close button and Escape close it, and its form starts fresh", async () => {
+    const user = userEvent.setup();
+    function NameForm() {
+      const [form] = Form.useForm();
+      return (
+        <Form form={form}>
+          <Form.Item label="Section name" name="name">
+            <FormInput />
+          </Form.Item>
+        </Form>
+      );
+    }
+    function Harness() {
+      const [open, setOpen] = useState(false);
+      return (
+        <>
+          <button type="button" onClick={() => setOpen(true)}>
+            Add section
+          </button>
+          <Modal
+            title="Add a section"
+            description="Sections split a grade into classes."
+            open={open}
+            onOpenChange={setOpen}
+            footer={<button type="button">Save</button>}
+          >
+            <NameForm />
+          </Modal>
+        </>
+      );
+    }
+    render(<Harness />);
+    await user.click(screen.getByRole("button", { name: "Add section" }));
+    const dialog = await screen.findByRole("dialog", { name: "Add a section" });
+    expect(dialog).toHaveAccessibleDescription("Sections split a grade into classes.");
+    expect(within(dialog).getByRole("button", { name: "Save" })).toBeInTheDocument();
+    await user.type(within(dialog).getByLabelText("Section name"), "7 A");
+
+    await user.click(within(dialog).getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+
+    await user.click(screen.getByRole("button", { name: "Add section" }));
+    const reopened = await screen.findByRole("dialog", { name: "Add a section" });
+    expect(within(reopened).getByLabelText("Section name")).toHaveValue("");
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  });
+});
+
+describe("FormDate", () => {
+  test("is labelled by its Form.Item, turns invalid when empty, and gives the form an ISO date", async () => {
+    const user = userEvent.setup();
+    const onFinish = vi.fn();
+    render(
+      <Form onFinish={onFinish}>
+        <Form.Item label="Date of birth" name="dob" rules={[{ required: true, message: "Enter the date of birth" }]}>
+          <FormDate calendarLabel="Choose date of birth" />
+        </Form.Item>
+        <button type="submit">Save</button>
+      </Form>,
+    );
+    const box = screen.getByRole("textbox", { name: "Date of birth" });
+    expect(screen.getByRole("button", { name: "Choose date of birth" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(await screen.findByText("Enter the date of birth")).toBeInTheDocument();
+    expect(box).toHaveAttribute("aria-invalid", "true");
+
+    await user.type(box, "03/14/2015");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(onFinish).toHaveBeenCalledWith({ dob: "2015-03-14" }));
+  });
+});
+
+describe("FormMultiSelect", () => {
+  test("is labelled by its Form.Item and gives the form every value picked", async () => {
+    const user = userEvent.setup();
+    const onFinish = vi.fn();
+    render(
+      <Form onFinish={onFinish} initialValues={{ roleIds: ["teacher"] }}>
+        <Form.Item label="Roles" name="roleIds">
+          <FormMultiSelect
+            options={[
+              { value: "admin", label: "Admin" },
+              { value: "teacher", label: "Teacher" },
+              { value: "registrar", label: "Registrar" },
+            ]}
+          />
+        </Form.Item>
+        <button type="submit">Save</button>
+      </Form>,
+    );
+    const trigger = screen.getByRole("combobox", { name: "Roles" });
+    expect(trigger).toHaveTextContent("Teacher");
+    await user.click(trigger);
+    await user.click(await screen.findByRole("option", { name: "Registrar" }));
+    await user.keyboard("{Escape}");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(onFinish).toHaveBeenCalledWith({ roleIds: ["teacher", "registrar"] }));
+  });
+});
+
+describe("CopyButton", () => {
+  test("copies its text and says so; says so too when the browser refuses", async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <AppOverlays />
+        <CopyButton text="maple-42" label="Copy Abel's password" done="Abel's password copied" />
+      </>,
+    );
+    await user.click(screen.getByRole("button", { name: "Copy Abel's password" }));
+    await expect(navigator.clipboard.readText()).resolves.toBe("maple-42");
+    expect(await screen.findByText("Abel's password copied")).toBeInTheDocument();
+
+    vi.spyOn(navigator.clipboard, "writeText").mockRejectedValueOnce(new Error("denied"));
+    await user.click(screen.getByRole("button", { name: "Copy Abel's password" }));
+    expect(await screen.findByText("Couldn't copy. Select the text and copy it yourself.")).toBeInTheDocument();
   });
 });

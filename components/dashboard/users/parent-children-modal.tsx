@@ -1,6 +1,15 @@
 "use client";
 
-import { toast } from "@/components/ui";
+import {
+  Button,
+  confirm,
+  DataTable,
+  Form,
+  FormSelect,
+  Modal,
+  Notice,
+  toast,
+} from "@/components/ui";
 import { optionFromName } from "@/components/dashboard/academics/academics-utils";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { PERMISSIONS } from "@/lib/constants";
@@ -11,16 +20,12 @@ import {
   sectionsQueryOptions,
 } from "@/store/serverstate/server/academics/queries";
 import type { SectionEnrollment } from "@/store/serverstate/server/academics/types";
-import {
-  useLinkParentStudent,
-  useUnlinkParentStudent,
-} from "@/store/serverstate/server/users/mutation";
+import { useLinkParentStudent, useUnlinkParentStudent } from "@/store/serverstate/server/users/mutation";
 import { userDetailQueryOptions, userKeys } from "@/store/serverstate/server/users/queries";
 import { getSessionUser } from "@/store/uistate/user-session";
-import { DeleteOutlined, PlusOutlined } from "@ant-design/icons";
+import { PlusOutlined } from "@ant-design/icons";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Button, Form, Modal, Select, Table, Tag } from "antd";
-import { useEffect, useMemo, useState } from "react";
+import { startTransition, useEffect, useMemo, useState } from "react";
 
 type LinkedStudent = {
   id: string;
@@ -29,341 +34,289 @@ type LinkedStudent = {
   admissionNumber?: string;
 };
 
-type ParentProfileDetail = {
-  id?: string;
-  students?: LinkedStudent[];
-};
-
 type UserDetail = {
   id: string;
   firstName?: string;
   lastName?: string;
   profileType?: string | null;
-  parentProfile?: ParentProfileDetail | null;
+  parentProfile?: { id?: string; students?: LinkedStudent[] } | null;
 };
 
 type LinkFormValues = {
-  academicYearId?: string;
-  classLevelId?: string;
-  sectionId?: string;
-  studentId?: string;
+  academicYearId?: string | null;
+  classLevelId?: string | null;
+  sectionId?: string | null;
+  studentId?: string | null;
 };
 
-function studentLabel(student: LinkedStudent) {
-  const name =
-    `${student.firstName ?? ""} ${student.lastName ?? ""}`.trim() ||
-    student.admissionNumber ||
-    student.id;
-  return student.admissionNumber ? `${name} (${student.admissionNumber})` : name;
+function studentName(student: LinkedStudent) {
+  return `${student.firstName ?? ""} ${student.lastName ?? ""}`.trim() || student.admissionNumber || student.id;
 }
 
-function enrollmentStudentLabel(enrollment: SectionEnrollment) {
+function enrollmentLabel(enrollment: SectionEnrollment) {
   if (!enrollment.student) return enrollment.studentId;
-  return studentLabel(enrollment.student);
+  const name = studentName(enrollment.student);
+  return enrollment.student.admissionNumber ? `${name} (${enrollment.student.admissionNumber})` : name;
 }
 
-export function ParentChildrenModal({
+/**
+ * Picks a student by year, grade and section, then links them to the parent.
+ * Rendered once the years have loaded, so the current year is already chosen.
+ */
+function LinkChildForm({
   userId,
-  open,
-  onClose,
+  linkedIds,
+  defaultYearId,
+  yearOptions,
 }: {
-  userId?: string;
-  open: boolean;
-  onClose: () => void;
+  userId: string;
+  linkedIds: Set<string>;
+  defaultYearId?: string;
+  yearOptions: { value: string; label: string }[];
 }) {
   const qc = useQueryClient();
   const [form] = Form.useForm<LinkFormValues>();
-  const [canManage, setCanManage] = useState(false);
   const linkStudent = useLinkParentStudent();
-  const unlinkStudent = useUnlinkParentStudent();
 
+  const academicYearId = Form.useWatch("academicYearId", form);
   const classLevelId = Form.useWatch("classLevelId", form);
   const sectionId = Form.useWatch("sectionId", form);
-  const academicYearId = Form.useWatch("academicYearId", form);
 
-  useEffect(() => {
-    setCanManage(
-      Boolean(getSessionUser()?.permissions?.includes(PERMISSIONS.APPROVE_USERS)),
-    );
-  }, []);
-
-  const userQuery = useQuery({
-    ...userDetailQueryOptions(userId ?? ""),
-    enabled: open && Boolean(userId),
+  const levelsQuery = useQuery(classLevelsQueryOptions());
+  const sectionsQuery = useQuery(sectionsQueryOptions());
+  const enrollmentsQuery = useQuery({
+    ...sectionEnrollmentsQueryOptions(sectionId ?? undefined, academicYearId ?? undefined),
+    enabled: Boolean(sectionId && academicYearId),
   });
 
-  const yearsQuery = useQuery({
-    ...academicYearsQueryOptions(),
-    enabled: open && canManage,
-  });
-  const levelsQuery = useQuery({
-    ...classLevelsQueryOptions(),
-    enabled: open && canManage,
-  });
-  const sectionsQuery = useQuery({
-    ...sectionsQueryOptions(),
-    enabled: open && canManage,
-  });
-
-  const years = yearsQuery.data ?? [];
-  const defaultYearId =
-    years.find((year) => year.isCurrent)?.id ?? years[0]?.id;
-  const effectiveYearId = academicYearId ?? defaultYearId;
-
-  useEffect(() => {
-    if (!open || !defaultYearId) return;
-    const currentYear = form.getFieldValue("academicYearId");
-    if (!currentYear) {
-      form.setFieldValue("academicYearId", defaultYearId);
-    }
-  }, [defaultYearId, form, open]);
-
-  const yearOptions = useMemo(
-    () =>
-      years.map((year) => ({
-        value: year.id,
-        label: year.isCurrent ? `${year.name} (Current)` : year.name,
-      })),
-    [years],
-  );
-
-  const levelOptions = useMemo(
-    () => (levelsQuery.data ?? []).map(optionFromName),
-    [levelsQuery.data],
-  );
-
+  const levelOptions = useMemo(() => (levelsQuery.data ?? []).map(optionFromName), [levelsQuery.data]);
   const sectionOptions = useMemo(
     () =>
       (sectionsQuery.data ?? [])
         .filter((section) => section.classLevelId === classLevelId)
         .map((section) => ({
           value: section.id,
-          label: section.stream?.name
-            ? `${section.name} · ${section.stream.name}`
-            : section.name,
+          label: section.stream?.name ? `${section.name} · ${section.stream.name}` : section.name,
         })),
     [classLevelId, sectionsQuery.data],
   );
+  const studentOptions = useMemo(
+    () =>
+      (enrollmentsQuery.data ?? [])
+        .filter((enrollment) => enrollment.studentId && !linkedIds.has(enrollment.studentId))
+        .map((enrollment) => ({ value: enrollment.studentId, label: enrollmentLabel(enrollment) })),
+    [enrollmentsQuery.data, linkedIds],
+  );
 
-  const enrollmentsQuery = useQuery({
-    ...sectionEnrollmentsQueryOptions(sectionId, effectiveYearId),
-    enabled: open && Boolean(sectionId && effectiveYearId),
+  const noneToLink = Boolean(sectionId) && !enrollmentsQuery.isFetching && studentOptions.length === 0;
+
+  return (
+    <Form<LinkFormValues>
+      form={form}
+      layout="vertical"
+      requiredMark={false}
+      initialValues={{ academicYearId: defaultYearId ?? null }}
+      onValuesChange={(changed) => {
+        // Each choice narrows the next one: clear what depends on it.
+        if ("academicYearId" in changed || "classLevelId" in changed) {
+          form.setFieldsValue({ sectionId: null, studentId: null });
+        } else if ("sectionId" in changed) {
+          form.setFieldValue("studentId", null);
+        }
+      }}
+      onFinish={async (values) => {
+        if (!values.studentId) return;
+        try {
+          await linkStudent.mutateAsync({ userId, studentId: values.studentId });
+          toast.success("Child linked.");
+          form.setFieldsValue({ classLevelId: null, sectionId: null, studentId: null });
+          void qc.invalidateQueries({ queryKey: userKeys.detail(userId) });
+        } catch (error) {
+          toast.error(getApiErrorMessage(error, "Could not link the child."));
+        }
+      }}
+    >
+      <h3 className="ui-modal-subhead">Link another child</h3>
+      <div className="grid gap-x-3 sm:grid-cols-2">
+        <Form.Item
+          name="academicYearId"
+          label="Academic year"
+          rules={[{ required: true, message: "Choose the academic year" }]}
+        >
+          <FormSelect options={yearOptions} placeholder="Choose a year" />
+        </Form.Item>
+        <Form.Item name="classLevelId" label="Grade" rules={[{ required: true, message: "Choose the grade" }]}>
+          <FormSelect
+            options={levelOptions}
+            placeholder={levelsQuery.isPending ? "Loading grades…" : "Choose a grade"}
+          />
+        </Form.Item>
+        <Form.Item name="sectionId" label="Section" rules={[{ required: true, message: "Choose the section" }]}>
+          <FormSelect
+            options={sectionOptions}
+            disabled={!classLevelId}
+            placeholder={classLevelId ? "Choose a section" : "Choose a grade first"}
+          />
+        </Form.Item>
+        <Form.Item
+          name="studentId"
+          label="Student"
+          rules={[{ required: true, message: "Choose the student" }]}
+          extra={noneToLink ? "Everyone in this section is already linked, or the section is empty." : undefined}
+        >
+          <FormSelect
+            options={studentOptions}
+            disabled={!sectionId || studentOptions.length === 0}
+            placeholder={
+              !sectionId
+                ? "Choose a section first"
+                : enrollmentsQuery.isFetching
+                  ? "Loading students…"
+                  : studentOptions.length
+                    ? "Choose a student"
+                    : "No students to link"
+            }
+          />
+        </Form.Item>
+      </div>
+      <div className="ui-modal-foot">
+        <Button variant="primary" type="submit" disabled={linkStudent.isPending || noneToLink}>
+          <PlusOutlined aria-hidden="true" />
+          {linkStudent.isPending ? "Linking…" : "Link child"}
+        </Button>
+      </div>
+    </Form>
+  );
+}
+
+/** The children linked to a parent account: see them, unlink one, or link another. */
+export function ParentChildrenModal({
+  userId,
+  parentName,
+  open,
+  onClose,
+}: {
+  userId?: string;
+  parentName?: string;
+  open: boolean;
+  onClose: () => void;
+}) {
+  const qc = useQueryClient();
+  const [canManage, setCanManage] = useState(false);
+  const unlinkStudent = useUnlinkParentStudent();
+
+  useEffect(() => {
+    const user = getSessionUser();
+    startTransition(() => {
+      setCanManage(Boolean(user?.permissions?.includes(PERMISSIONS.APPROVE_USERS)));
+    });
+  }, []);
+
+  const userQuery = useQuery({
+    ...userDetailQueryOptions(userId ?? ""),
+    enabled: open && Boolean(userId),
   });
+  const yearsQuery = useQuery({ ...academicYearsQueryOptions(), enabled: open && canManage });
 
   const user = userQuery.data as UserDetail | undefined;
-  const linkedStudents = user?.parentProfile?.students ?? [];
+  const linked = useMemo(() => user?.parentProfile?.students ?? [], [user]);
+  const linkedIds = useMemo(() => new Set(linked.map((student) => student.id)), [linked]);
 
-  const studentOptions = useMemo(() => {
-    const linkedIds = new Set(linkedStudents.map((student) => student.id));
-    return (enrollmentsQuery.data ?? [])
-      .filter(
-        (enrollment) =>
-          enrollment.studentId && !linkedIds.has(enrollment.studentId),
-      )
-      .map((enrollment) => ({
-        value: enrollment.studentId,
-        label: enrollmentStudentLabel(enrollment),
-      }));
-  }, [enrollmentsQuery.data, linkedStudents]);
+  const years = useMemo(() => yearsQuery.data ?? [], [yearsQuery.data]);
+  const defaultYearId = years.find((year) => year.isCurrent)?.id ?? years[0]?.id;
+  const yearOptions = useMemo(
+    () => years.map((year) => ({ value: year.id, label: year.isCurrent ? `${year.name} (current)` : year.name })),
+    [years],
+  );
 
-  const resetStudentPicker = () => {
-    form.setFieldsValue({
-      classLevelId: undefined,
-      sectionId: undefined,
-      studentId: undefined,
+  const askUnlink = (student: LinkedStudent) =>
+    void confirm({
+      title: `Unlink ${studentName(student)}?`,
+      description: `${parentName ?? "This parent"} will no longer see this child's attendance, results or report cards.`,
+      confirmLabel: "Unlink",
+      pendingLabel: "Unlinking…",
+      danger: true,
+      action: async () => {
+        if (!userId) return;
+        try {
+          await unlinkStudent.mutateAsync({ userId, studentId: student.id });
+          toast.success(`${studentName(student)} unlinked.`);
+          void qc.invalidateQueries({ queryKey: userKeys.detail(userId) });
+        } catch (error) {
+          throw new Error(getApiErrorMessage(error, "Could not unlink the child."));
+        }
+      },
     });
-  };
 
-  const handleLink = async (values: LinkFormValues) => {
-    if (!userId || !values.studentId) return;
-    try {
-      await linkStudent.mutateAsync({
-        userId,
-        studentId: values.studentId,
-      });
-      toast.success("Child linked to parent.");
-      form.setFieldsValue({
-        classLevelId: undefined,
-        sectionId: undefined,
-        studentId: undefined,
-      });
-      void qc.invalidateQueries({ queryKey: userKeys.detail(userId) });
-    } catch (error) {
-      toast.error(getApiErrorMessage(error, "Could not link child."));
-    }
-  };
-
-  const handleUnlink = async (studentId: string) => {
-    if (!userId) return;
-    try {
-      await unlinkStudent.mutateAsync({ userId, studentId });
-      toast.success("Child unlinked.");
-      void qc.invalidateQueries({ queryKey: userKeys.detail(userId) });
-    } catch (error) {
-      toast.error(getApiErrorMessage(error, "Could not unlink child."));
-    }
-  };
+  const isParent = user?.profileType === "PARENT";
 
   return (
     <Modal
-      title="Linked children"
+      title={parentName ? `Children of ${parentName}` : "Linked children"}
+      description="Link more children to this parent without a new invite."
       open={open}
-      onCancel={onClose}
-      footer={null}
-      width={760}
-      destroyOnClose
-      afterClose={resetStudentPicker}
+      onOpenChange={(next) => {
+        if (!next) onClose();
+      }}
+      size="lg"
     >
-      {user?.profileType !== "PARENT" ? (
-        <p>This user is not a parent account.</p>
+      {userQuery.isError ? (
+        <Notice tone="danger">{getApiErrorMessage(userQuery.error, "Could not load this account.")}</Notice>
+      ) : user && !isParent ? (
+        <Notice tone="info">This account isn&apos;t a parent account.</Notice>
       ) : (
         <>
-          <p className="mb-4 text-neutral-600">
-            Attach additional children without creating a new parent invite. Pick
-            grade, section, then student. Already linked children are hidden from
-            the list.
-          </p>
-
-          <Table
+          <DataTable<LinkedStudent>
+            framed
+            size="small"
             rowKey="id"
             loading={userQuery.isPending}
-            dataSource={linkedStudents}
-            pagination={false}
+            dataSource={linked}
+            emptyText="No children linked yet."
             columns={[
+              { title: "Student", key: "name", render: (_, student) => <strong>{studentName(student)}</strong> },
               {
-                title: "Student",
-                render: (_, student) => studentLabel(student),
-              },
-              {
-                title: "Admission #",
+                title: "Admission no.",
                 dataIndex: "admissionNumber",
-                render: (value?: string) => value ?? "—",
+                render: (value?: string) => (value ? <code className="ui-code">{value}</code> : "—"),
               },
-              {
-                title: "Action",
-                align: "right",
-                render: (_, student) => (
-                  <Button
-                    danger
-                    size="small"
-                    icon={<DeleteOutlined />}
-                    disabled={
-                      linkedStudents.length <= 1 || unlinkStudent.isPending
-                    }
-                    onClick={() => void handleUnlink(student.id)}
-                  >
-                    Remove
-                  </Button>
-                ),
-              },
+              ...(canManage
+                ? [
+                    {
+                      title: <span className="sr-only">Actions</span>,
+                      key: "actions",
+                      align: "right" as const,
+                      render: (_: unknown, student: LinkedStudent) => (
+                        <Button
+                          size="sm"
+                          variant="quiet"
+                          className="ui-danger-text"
+                          aria-label={`Unlink ${studentName(student)}`}
+                          disabled={linked.length <= 1}
+                          onClick={() => askUnlink(student)}
+                        >
+                          Unlink
+                        </Button>
+                      ),
+                    },
+                  ]
+                : []),
             ]}
           />
-
-          {linkedStudents.length <= 1 ? (
-            <Tag color="blue" className="mt-3">
-              At least one child must stay linked.
-            </Tag>
+          {canManage && linked.length === 1 ? (
+            <p className="mt-2 mb-0 text-[length:var(--type-sm)] text-[var(--muted)]">A parent keeps at least one linked child, so the last one can&apos;t be unlinked.</p>
           ) : null}
 
-          <Form
-            form={form}
-            layout="vertical"
-            className="mt-5"
-            onFinish={(values) => void handleLink(values)}
-          >
-            <div className="grid gap-0 md:grid-cols-2 md:gap-x-4">
-              <Form.Item
-                name="academicYearId"
-                label="Academic year"
-                rules={[{ required: true, message: "Select academic year" }]}
-              >
-                <Select
-                  loading={yearsQuery.isPending}
-                  options={yearOptions}
-                  placeholder="Select year"
-                  onChange={() => {
-                    form.setFieldsValue({
-                      sectionId: undefined,
-                      studentId: undefined,
-                    });
-                  }}
-                />
-              </Form.Item>
-
-              <Form.Item
-                name="classLevelId"
-                label="Grade / class level"
-                rules={[{ required: true, message: "Select grade" }]}
-              >
-                <Select
-                  loading={levelsQuery.isPending}
-                  options={levelOptions}
-                  showSearch={{ optionFilterProp: "label" }}
-                  placeholder="Select grade first"
-                  onChange={() => {
-                    form.setFieldsValue({
-                      sectionId: undefined,
-                      studentId: undefined,
-                    });
-                  }}
-                />
-              </Form.Item>
-
-              <Form.Item
-                name="sectionId"
-                label="Section"
-                rules={[{ required: true, message: "Select section" }]}
-              >
-                <Select
-                  loading={sectionsQuery.isPending}
-                  options={sectionOptions}
-                  showSearch={{ optionFilterProp: "label" }}
-                  disabled={!classLevelId}
-                  placeholder={
-                    classLevelId ? "Select section" : "Select grade first"
-                  }
-                  onChange={() => form.setFieldValue("studentId", undefined)}
-                />
-              </Form.Item>
-
-              <Form.Item
-                name="studentId"
-                label="Student"
-                rules={[{ required: true, message: "Select a student" }]}
-              >
-                <Select
-                  loading={enrollmentsQuery.isFetching}
-                  options={studentOptions}
-                  showSearch={{ optionFilterProp: "label" }}
-                  disabled={!sectionId}
-                  placeholder={
-                    !sectionId
-                      ? "Select section first"
-                      : studentOptions.length
-                        ? "Select student"
-                        : "No available students in this section"
-                  }
-                  notFoundContent={
-                    sectionId
-                      ? "No students to link in this section (or all are already linked)."
-                      : undefined
-                  }
-                />
-              </Form.Item>
+          {canManage && userId && isParent && yearsQuery.isSuccess ? (
+            <div className="mt-5">
+              <LinkChildForm
+                userId={userId}
+                linkedIds={linkedIds}
+                defaultYearId={defaultYearId}
+                yearOptions={yearOptions}
+              />
             </div>
-
-            <Form.Item className="!mb-0">
-              <Button
-                type="primary"
-                htmlType="submit"
-                icon={<PlusOutlined />}
-                loading={linkStudent.isPending}
-                disabled={!studentOptions.length && Boolean(sectionId)}
-              >
-                Link child
-              </Button>
-            </Form.Item>
-          </Form>
+          ) : null}
         </>
       )}
     </Modal>

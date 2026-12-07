@@ -195,32 +195,6 @@ body {
   color: var(--ds-on-surface);
 }
 
-/* Student exam cards: let the title and tags wrap beside the action button. */
-.ds-exam-card .ant-card-head {
-  min-height: 0;
-  padding-block: 10px;
-}
-
-.ds-exam-card .ant-card-head-wrapper {
-  align-items: flex-start;
-  gap: 12px;
-}
-
-.ds-exam-card .ant-card-head-title {
-  white-space: normal;
-  overflow: visible;
-}
-
-.ds-exam-card__title {
-  font-weight: 600;
-  color: var(--ds-on-surface);
-}
-
-.ds-exam-card--highlighted.ant-card {
-  border-color: var(--ds-secondary);
-  box-shadow: 0 0 0 3px var(--ds-light);
-}
-
 .ds-card {
   background: var(--ds-surface-container-lowest);
   border: 1px solid var(--ds-border);

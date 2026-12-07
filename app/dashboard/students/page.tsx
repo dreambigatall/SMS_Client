@@ -1,6 +1,18 @@
 "use client";
 
-import { PageHeader, toast } from "@/components/ui";
+import {
+  Button,
+  confirm,
+  DataTable,
+  Form,
+  FormDate,
+  FormInput,
+  FormSelect,
+  Modal,
+  PageHeader,
+  Panel,
+  toast,
+} from "@/components/ui";
 import { PERMISSIONS } from "@/lib/constants";
 import { getApiErrorMessage } from "@/lib/api-error";
 import {
@@ -26,20 +38,6 @@ import {
 } from "@/components/dashboard/students/student-account-modals";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { IdcardOutlined, KeyOutlined, PlusOutlined } from "@ant-design/icons";
-import {
-  Button,
-  Card,
-  DatePicker,
-  Empty,
-  Form,
-  Input,
-  Modal,
-  Popconfirm,
-  Select,
-  Space,
-  Table,
-  Typography,
-} from "antd";
 import dayjs from "dayjs";
 import { useEffect, useMemo, useState, startTransition } from "react";
 
@@ -58,10 +56,189 @@ type StudentRow = {
   entryStream?: { id: string; name?: string } | null;
 };
 
+type EnrollValues = {
+  firstName: string;
+  lastName: string;
+  admissionNumber: string;
+  gender: string;
+  dateOfBirth: string;
+  enrollmentDate: string;
+  entryAcademicYearId: string;
+  entryClassLevelId: string;
+  entryStreamId?: string | null;
+};
+
+const studentName = (s: Pick<StudentRow, "firstName" | "lastName">) =>
+  `${s.firstName ?? ""} ${s.lastName ?? ""}`.trim();
+
+/** The enrol form. It lives inside the modal, so it starts empty each time the modal opens. */
+function EnrollStudentForm({ onDone }: { onDone: () => void }) {
+  const qc = useQueryClient();
+  const [form] = Form.useForm<EnrollValues>();
+  const createStudent = useCreateStudent();
+  const generateAdmissionNumber = useGenerateAdmissionNumber();
+  const selectedClassLevelId = Form.useWatch("entryClassLevelId", form);
+
+  const yearsQuery = useQuery(academicYearsQueryOptions());
+  const levelsQuery = useQuery(classLevelsQueryOptions());
+  const streamsQuery = useQuery({
+    ...academicStreamsQueryOptions(selectedClassLevelId ?? undefined),
+    enabled: Boolean(selectedClassLevelId),
+  });
+
+  const yearOptions = useMemo(
+    () =>
+      (yearsQuery.data ?? []).map((year) => ({
+        value: year.id,
+        label: year.isCurrent ? `${year.name} (current)` : year.name,
+      })),
+    [yearsQuery.data],
+  );
+  const levelOptions = useMemo(
+    () => (levelsQuery.data ?? []).map((level) => ({ value: level.id, label: level.name })),
+    [levelsQuery.data],
+  );
+  const streamOptions = useMemo(
+    () => [
+      { value: "", label: "No stream" },
+      ...(streamsQuery.data ?? []).map((stream) => ({ value: stream.id, label: stream.name })),
+    ],
+    [streamsQuery.data],
+  );
+
+  return (
+    <Form<EnrollValues>
+      form={form}
+      layout="vertical"
+      requiredMark={false}
+      initialValues={{ enrollmentDate: dayjs().format("YYYY-MM-DD") }}
+      onValuesChange={(changed) => {
+        // A different grade has different streams: clear the stream.
+        if ("entryClassLevelId" in changed) form.setFieldValue("entryStreamId", null);
+      }}
+      onFinish={async (values) => {
+        try {
+          await createStudent.mutateAsync({
+            firstName: values.firstName,
+            lastName: values.lastName,
+            admissionNumber: values.admissionNumber,
+            gender: values.gender,
+            dateOfBirth: values.dateOfBirth,
+            enrollmentDate: values.enrollmentDate,
+            entryAcademicYearId: values.entryAcademicYearId,
+            entryClassLevelId: values.entryClassLevelId,
+            entryStreamId: values.entryStreamId || undefined,
+          });
+          toast.success(`${values.firstName} ${values.lastName} is enrolled.`);
+          void qc.invalidateQueries({ queryKey: studentKeys.all });
+          onDone();
+        } catch (e) {
+          toast.error(getApiErrorMessage(e, "Could not enrol the student."));
+        }
+      }}
+    >
+      <div className="grid gap-x-3 sm:grid-cols-2">
+        <Form.Item name="firstName" label="First name" rules={[{ required: true, message: "Enter a first name" }]}>
+          <FormInput autoComplete="off" />
+        </Form.Item>
+        <Form.Item name="lastName" label="Last name" rules={[{ required: true, message: "Enter a last name" }]}>
+          <FormInput autoComplete="off" />
+        </Form.Item>
+      </div>
+      <Form.Item
+        label="Admission number"
+        htmlFor="admissionNumber"
+        required
+        extra="Type an existing number, or generate the next one from your school's settings."
+      >
+        <div className="ui-input-row">
+          <Form.Item
+            name="admissionNumber"
+            noStyle
+            rules={[{ required: true, message: "Enter or generate an admission number" }]}
+          >
+            <FormInput placeholder="ADM-2026-0001" />
+          </Form.Item>
+          <Button
+            type="button"
+            disabled={generateAdmissionNumber.isPending}
+            onClick={async () => {
+              try {
+                const result = await generateAdmissionNumber.mutateAsync();
+                form.setFieldValue("admissionNumber", result.admissionNumber);
+                void form.validateFields(["admissionNumber"]);
+              } catch (e) {
+                toast.error(getApiErrorMessage(e, "Could not generate an admission number."));
+              }
+            }}
+          >
+            {generateAdmissionNumber.isPending ? "Generating…" : "Generate"}
+          </Button>
+        </div>
+      </Form.Item>
+      <Form.Item name="gender" label="Gender" rules={[{ required: true, message: "Choose a gender" }]}>
+        <FormSelect
+          placeholder="Choose"
+          options={[
+            { value: "Male", label: "Male" },
+            { value: "Female", label: "Female" },
+            { value: "Other", label: "Other" },
+          ]}
+        />
+      </Form.Item>
+      <div className="grid gap-x-3 sm:grid-cols-2">
+        <Form.Item
+          name="dateOfBirth"
+          label="Date of birth"
+          rules={[{ required: true, message: "Enter the date of birth" }]}
+        >
+          <FormDate max={dayjs().format("YYYY-MM-DD")} calendarLabel="Choose date of birth" />
+        </Form.Item>
+        <Form.Item
+          name="enrollmentDate"
+          label="Enrolment date"
+          rules={[{ required: true, message: "Enter the enrolment date" }]}
+        >
+          <FormDate calendarLabel="Choose enrolment date" />
+        </Form.Item>
+      </div>
+      <Form.Item
+        name="entryAcademicYearId"
+        label="Academic year"
+        rules={[{ required: true, message: "Choose the academic year" }]}
+      >
+        <FormSelect options={yearOptions} placeholder={yearsQuery.isPending ? "Loading years…" : "Choose a year"} />
+      </Form.Item>
+      <div className="grid gap-x-3 sm:grid-cols-2">
+        <Form.Item name="entryClassLevelId" label="Grade" rules={[{ required: true, message: "Choose the grade" }]}>
+          <FormSelect
+            options={levelOptions}
+            placeholder={levelsQuery.isPending ? "Loading grades…" : "Choose a grade"}
+          />
+        </Form.Item>
+        <Form.Item name="entryStreamId" label="Stream (optional)">
+          <FormSelect
+            options={streamOptions}
+            disabled={!selectedClassLevelId}
+            placeholder={selectedClassLevelId ? "No stream" : "Choose a grade first"}
+          />
+        </Form.Item>
+      </div>
+      <div className="ui-modal-foot">
+        <Button type="button" onClick={onDone}>
+          Cancel
+        </Button>
+        <Button variant="primary" type="submit" disabled={createStudent.isPending}>
+          {createStudent.isPending ? "Enrolling…" : "Enrol student"}
+        </Button>
+      </div>
+    </Form>
+  );
+}
+
 export default function DashboardStudentsPage() {
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
-  const [form] = Form.useForm();
   const [canCreate, setCanCreate] = useState(false);
   const [canManageAccounts, setCanManageAccounts] = useState(false);
   const [schoolCode, setSchoolCode] = useState<string>();
@@ -70,10 +247,6 @@ export default function DashboardStudentsPage() {
   );
   const [bulkOpen, setBulkOpen] = useState(false);
   const [slips, setSlips] = useState<CredentialSlip[]>([]);
-  const selectedClassLevelId = Form.useWatch<string | undefined>(
-    "entryClassLevelId",
-    form,
-  );
 
   useEffect(() => {
     const u = getSessionUser();
@@ -89,124 +262,78 @@ export default function DashboardStudentsPage() {
   }, []);
 
   const studentsQuery = useQuery(studentsListQueryOptions());
-  const yearsQuery = useQuery(academicYearsQueryOptions());
-  const levelsQuery = useQuery(classLevelsQueryOptions());
-  const streamsQuery = useQuery({
-    ...academicStreamsQueryOptions(selectedClassLevelId),
-    enabled: Boolean(selectedClassLevelId),
-  });
-  const createStudent = useCreateStudent();
   const deleteStudent = useDeleteStudent();
-  const generateAdmissionNumber = useGenerateAdmissionNumber();
 
   const rows = useMemo(
     () => (studentsQuery.data?.data ?? []) as StudentRow[],
     [studentsQuery.data],
   );
-  const yearOptions = useMemo(
-    () =>
-      (yearsQuery.data ?? []).map((year) => ({
-        value: year.id,
-        label: year.isCurrent ? `${year.name} (Current)` : year.name,
-      })),
-    [yearsQuery.data],
-  );
-  const levelOptions = useMemo(
-    () =>
-      (levelsQuery.data ?? []).map((level) => ({
-        value: level.id,
-        label: level.name,
-      })),
-    [levelsQuery.data],
-  );
-  const streamOptions = useMemo(
-    () =>
-      (streamsQuery.data ?? []).map((stream) => ({
-        value: stream.id,
-        label: stream.name,
-      })),
-    [streamsQuery.data],
-  );
+  const confirmDelete = (row: StudentRow) =>
+    void confirm({
+      title: `Remove ${studentName(row) || "this student"}?`,
+      description: "They leave the student directory. Students with enrolments or marks may not be removable.",
+      confirmLabel: "Remove",
+      pendingLabel: "Removing…",
+      danger: true,
+      action: async () => {
+        try {
+          await deleteStudent.mutateAsync(row.id);
+          toast.success(`${studentName(row) || "Student"} removed.`);
+          void qc.invalidateQueries({ queryKey: studentKeys.all });
+        } catch (e) {
+          throw new Error(getApiErrorMessage(e, "Could not remove the student."));
+        }
+      },
+    });
 
   return (
     <div>
       <PageHeader
         icon={<IdcardOutlined />}
         title="Students"
-        description="Directory for your school — admission numbers, enrollment, and guardian-ready records."
+        description="Your school's student directory: admission numbers, registered grade and logins."
         actions={
           canCreate || canManageAccounts ? (
-            <Space>
+            <>
               {canManageAccounts ? (
-                <Button
-                  size="large"
-                  icon={<KeyOutlined />}
-                  onClick={() => setBulkOpen(true)}
-                >
+                <Button onClick={() => setBulkOpen(true)}>
+                  <KeyOutlined aria-hidden="true" />
                   Create logins for a section
                 </Button>
               ) : null}
               {canCreate ? (
-                <Button
-                  type="primary"
-                  size="large"
-                  icon={<PlusOutlined />}
-                  onClick={() => setOpen(true)}
-                >
-                  Enroll student
+                <Button variant="primary" onClick={() => setOpen(true)}>
+                  <PlusOutlined aria-hidden="true" />
+                  Enrol student
                 </Button>
               ) : null}
-            </Space>
+            </>
           ) : null
         }
       />
 
-      <Card
-        variant="outlined"
-        className="overflow-hidden border-brand/10 bg-white/90 shadow-md shadow-brand/5"
-        styles={{ body: { padding: 0 } }}
-      >
-        <Table<StudentRow>
+      <Panel flush>
+        <DataTable<StudentRow>
           rowKey="id"
           loading={studentsQuery.isPending}
           dataSource={rows}
+          emptyText="No students in the directory yet."
           pagination={{
             pageSize: studentsQuery.data?.meta.limit ?? 20,
             total: studentsQuery.data?.meta.total ?? rows.length,
+            hideOnSinglePage: true,
           }}
-          size="middle"
           scroll={{ x: "max-content" }}
-          locale={{
-            emptyText: (
-              <Empty
-                image={Empty.PRESENTED_IMAGE_SIMPLE}
-                description="No students in the directory yet"
-              />
-            ),
-          }}
           columns={[
             {
-              title: "Admission",
+              title: "Admission no.",
               dataIndex: "admissionNumber",
-              ellipsis: true,
-              render: (t: string) =>
-                t ? (
-                  <Typography.Text code className="text-[13px]">
-                    {t}
-                  </Typography.Text>
-                ) : (
-                  <Typography.Text type="secondary">—</Typography.Text>
-                ),
+              render: (t: string) => (t ? <code className="ui-code">{t}</code> : "—"),
             },
             {
               title: "Name",
               key: "name",
-              ellipsis: true,
-              render: (_, s) => (
-                <span className="font-medium text-neutral-900">
-                  {`${s.firstName ?? ""} ${s.lastName ?? ""}`.trim() || "—"}
-                </span>
-              ),
+              render: (_, s) => <strong>{studentName(s) || "—"}</strong>,
             },
             {
               title: "Gender",
@@ -216,231 +343,58 @@ export default function DashboardStudentsPage() {
             {
               title: "Registered grade",
               key: "entryClassLevel",
-              render: (_, row) =>
-                row.entryClassLevel?.name ??
-                row.entryClassLevelId ??
-                "Not set",
+              render: (_, row) => row.entryClassLevel?.name ?? row.entryClassLevelId ?? "Not set",
             },
             {
               title: "Registered stream",
               key: "entryStream",
-              render: (_, row) => row.entryStream?.name ?? "-",
+              render: (_, row) => row.entryStream?.name ?? "—",
             },
             {
-              title: "Birth date",
+              title: "Date of birth",
               dataIndex: "dateOfBirth",
-              ellipsis: true,
-              render: (d: string | undefined) =>
-                d ?? <Typography.Text type="secondary">—</Typography.Text>,
+              render: (d: string | undefined) => (d ? dayjs(d).format("MMM D, YYYY") : "—"),
             },
             {
-              title: "",
+              title: <span className="sr-only">Actions</span>,
               key: "actions",
-              width: canManageAccounts ? 180 : 120,
-              fixed: "right" as const,
+              align: "right",
               render: (_, row) => (
-                <Space size={0}>
-                {canManageAccounts ? (
+                <div className="ui-row-actions">
+                  {canManageAccounts ? (
+                    <Button
+                      size="sm"
+                      variant="quiet"
+                      aria-label={`Login for ${studentName(row) || "student"}`}
+                      onClick={() => setAccountStudent(row)}
+                    >
+                      Login
+                    </Button>
+                  ) : null}
                   <Button
-                    type="link"
-                    size="small"
-                    onClick={() => setAccountStudent(row)}
+                    size="sm"
+                    variant="quiet"
+                    className="ui-danger-text"
+                    aria-label={`Remove ${studentName(row) || "student"}`}
+                    onClick={() => confirmDelete(row)}
                   >
-                    Login
+                    Remove
                   </Button>
-                ) : null}
-                <Popconfirm
-                  title="Remove this student?"
-                  okButtonProps={{ loading: deleteStudent.isPending }}
-                  onConfirm={async () => {
-                    try {
-                      await deleteStudent.mutateAsync(row.id);
-                      toast.success("Removed.");
-                      void qc.invalidateQueries({ queryKey: studentKeys.all });
-                    } catch (e) {
-                      toast.error(getApiErrorMessage(e, "Could not delete."));
-                    }
-                  }}
-                >
-                  <Button type="link" danger size="small">
-                    Delete
-                  </Button>
-                </Popconfirm>
-                </Space>
+                </div>
               ),
             },
           ]}
         />
-      </Card>
+      </Panel>
 
       <Modal
-        title="Enroll student"
+        title="Enrol student"
+        description="Add a student to your school's directory."
         open={open}
-        onCancel={() => setOpen(false)}
-        footer={null}
-        destroyOnHidden
-        afterClose={() => form.resetFields()}
+        onOpenChange={setOpen}
+        size="lg"
       >
-        <Form
-          form={form}
-          layout="vertical"
-          onFinish={async (values: {
-            firstName: string;
-            lastName: string;
-            admissionNumber: string;
-            gender: string;
-            dateOfBirth: dayjs.Dayjs;
-            enrollmentDate: dayjs.Dayjs;
-            entryAcademicYearId?: string;
-            entryClassLevelId?: string;
-            entryStreamId?: string;
-          }) => {
-            try {
-              await createStudent.mutateAsync({
-                firstName: values.firstName,
-                lastName: values.lastName,
-                admissionNumber: values.admissionNumber,
-                gender: values.gender,
-                dateOfBirth: values.dateOfBirth.format("YYYY-MM-DD"),
-                enrollmentDate: values.enrollmentDate.format("YYYY-MM-DD"),
-                entryAcademicYearId: values.entryAcademicYearId,
-                entryClassLevelId: values.entryClassLevelId,
-                entryStreamId: values.entryStreamId,
-              });
-              toast.success("Student added.");
-              setOpen(false);
-              form.resetFields();
-              void qc.invalidateQueries({ queryKey: studentKeys.all });
-            } catch (e) {
-              toast.error(getApiErrorMessage(e, "Could not create student."));
-            }
-          }}
-        >
-          <div className="grid grid-cols-2 gap-3">
-            <Form.Item
-              name="firstName"
-              label="First name"
-              rules={[{ required: true }]}
-            >
-              <Input />
-            </Form.Item>
-            <Form.Item
-              name="lastName"
-              label="Last name"
-              rules={[{ required: true }]}
-            >
-              <Input />
-            </Form.Item>
-          </div>
-          <Form.Item
-            name="admissionNumber"
-            label="Admission number"
-            rules={[{ required: true }]}
-            extra="Type an existing admission number, or generate the next official one from school settings."
-          >
-            <Input
-              placeholder="ADM-2026-0001"
-              addonAfter={
-                <Button
-                  type="link"
-                  size="small"
-                  loading={generateAdmissionNumber.isPending}
-                  onClick={async () => {
-                    try {
-                      const result =
-                        await generateAdmissionNumber.mutateAsync();
-                      form.setFieldValue(
-                        "admissionNumber",
-                        result.admissionNumber,
-                      );
-                      toast.success("Admission number generated.");
-                    } catch (e) {
-                      toast.error(
-                        getApiErrorMessage(
-                          e,
-                          "Could not generate admission number.",
-                        ),
-                      );
-                    }
-                  }}
-                >
-                  Generate
-                </Button>
-              }
-            />
-          </Form.Item>
-          <Form.Item name="gender" label="Gender" rules={[{ required: true }]}>
-            <Select
-              options={[
-                { value: "Male", label: "Male" },
-                { value: "Female", label: "Female" },
-                { value: "Other", label: "Other" },
-              ]}
-            />
-          </Form.Item>
-          <Form.Item
-            name="dateOfBirth"
-            label="Date of birth"
-            rules={[{ required: true }]}
-          >
-            <DatePicker className="w-full" />
-          </Form.Item>
-          <Form.Item
-            name="enrollmentDate"
-            label="Enrollment date"
-            rules={[{ required: true }]}
-            initialValue={dayjs()}
-          >
-            <DatePicker className="w-full" />
-          </Form.Item>
-          <Form.Item
-            name="entryAcademicYearId"
-            label="Academic year"
-            rules={[{ required: true }]}
-          >
-            <Select
-              options={yearOptions}
-              loading={yearsQuery.isFetching}
-              placeholder="Select academic year"
-            />
-          </Form.Item>
-          <Form.Item
-            name="entryClassLevelId"
-            label="Grade / class level"
-            rules={[{ required: true }]}
-          >
-            <Select
-              options={levelOptions}
-              loading={levelsQuery.isFetching}
-              placeholder="Select grade"
-              onChange={() => form.setFieldValue("entryStreamId", undefined)}
-            />
-          </Form.Item>
-          <Form.Item name="entryStreamId" label="Stream">
-            <Select
-              allowClear
-              options={streamOptions}
-              loading={streamsQuery.isFetching}
-              disabled={!selectedClassLevelId}
-              placeholder={
-                selectedClassLevelId
-                  ? "Select stream if needed"
-                  : "Select grade first"
-              }
-            />
-          </Form.Item>
-          <Form.Item>
-            <Button
-              type="primary"
-              htmlType="submit"
-              block
-              size="large"
-              loading={createStudent.isPending}
-            >
-              Register
-            </Button>
-          </Form.Item>
-        </Form>
+        <EnrollStudentForm onDone={() => setOpen(false)} />
       </Modal>
       <StudentAccountModal
         student={accountStudent}
@@ -453,9 +407,7 @@ export default function DashboardStudentsPage() {
         onCredentials={setSlips}
         nameForStudent={(id) => {
           const row = rows.find((r) => r.id === id);
-          return row
-            ? `${row.firstName ?? ""} ${row.lastName ?? ""}`.trim()
-            : undefined;
+          return row ? studentName(row) : undefined;
         }}
       />
       <CredentialsModal

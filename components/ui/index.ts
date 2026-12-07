@@ -15,7 +15,9 @@ export {
 } from "./fields";
 export {
   FormCheckbox,
+  FormDate,
   FormInput,
+  FormMultiSelect,
   FormNumberInput,
   FormPassword,
   FormSelect,
@@ -34,6 +36,8 @@ export { Avatar, initialsOf, type AvatarProps } from "./avatar";
 export { QuickLinks, type QuickLink } from "./quick-links";
 export { Segmented, type SegmentedOption, type SegmentedProps } from "./segmented";
 export { DateRangeField, type DateRange, type DateRangeFieldProps } from "./date-range-field";
+export { Modal, type ModalProps } from "./modal";
+export { CopyButton, type CopyButtonProps } from "./copy-button";
 
 // The Ant Design parts we keep (see AGENTS.md). Screens take them from here too.
 export { Descriptions, Empty, Form, Result, Skeleton, Steps } from "antd";

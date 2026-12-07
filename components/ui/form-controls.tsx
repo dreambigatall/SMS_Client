@@ -1,6 +1,7 @@
 "use client";
 
 import { Checkbox, CheckboxIndicator } from "@ui-sdk/react/checkbox";
+import { DatePicker, DatePickerContent, DatePickerInput, DatePickerTrigger } from "@ui-sdk/react/date-picker";
 import { Input } from "@ui-sdk/react/input";
 import {
   PasswordInput,
@@ -24,7 +25,7 @@ import {
 } from "@ui-sdk/react/select";
 import { Switch, SwitchThumb } from "@ui-sdk/react/switch";
 import { Textarea } from "@ui-sdk/react/textarea";
-import type { ComponentProps, ReactNode } from "react";
+import { useState, type ComponentProps, type ReactNode } from "react";
 import type { SelectOption } from "./fields";
 
 // Bare ui-sdk controls that plug into Ant Design's <Form.Item>. The item draws the
@@ -84,6 +85,38 @@ export function FormPassword({
   );
 }
 
+export type FormDateProps = Controlled<string | null> &
+  ItemAria & {
+    /** Earliest and latest allowed dates, as ISO dates ("2026-12-07"). */
+    min?: string;
+    max?: string;
+    disabled?: boolean;
+    name?: string;
+    /** Names the calendar button, e.g. "Choose date of birth". */
+    calendarLabel?: string;
+  };
+
+/** A date box with a calendar, for <Form.Item>. The value is an ISO date ("2026-12-07") or null. */
+export function FormDate({ value, onChange, min, max, disabled, name, calendarLabel, id, ...aria }: FormDateProps) {
+  const [row, setRow] = useState<HTMLElement | null>(null);
+  return (
+    <DatePicker
+      value={value ?? null}
+      onValueChange={(next) => onChange?.(typeof next === "string" ? next : null)}
+      min={min}
+      max={max}
+      disabled={disabled}
+      name={name}
+    >
+      <div className="ui-date-row ui-fill" ref={setRow}>
+        <DatePickerInput id={id} {...aria} />
+        <DatePickerTrigger aria-label={calendarLabel ?? "Choose date"} />
+      </div>
+      <DatePickerContent anchor={row} />
+    </DatePicker>
+  );
+}
+
 export type FormTextareaProps = Controlled<string> &
   Omit<ComponentProps<typeof Textarea>, "value" | "defaultValue" | "onChange" | "onValueChange" | "children">;
 
@@ -120,6 +153,53 @@ export function FormSelect({
     >
       <SelectTrigger id={id} className="ui-fill" {...aria}>
         <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {options.map((option) => (
+          <SelectItem key={option.value} value={option.value} disabled={option.disabled}>
+            {option.label}
+            <SelectItemIndicator />
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+}
+
+export type FormMultiSelectProps = Controlled<string[]> &
+  ItemAria & {
+    options: SelectOption[];
+    placeholder?: string;
+    disabled?: boolean;
+    name?: string;
+    /** How many names show before the rest are counted ("Admin, Teacher and 2 more"). */
+    maxLabels?: number;
+  };
+
+/** Picks several values from a list. The value is a list of option values, empty for none. */
+export function FormMultiSelect({
+  value,
+  onChange,
+  options,
+  placeholder,
+  disabled,
+  name,
+  maxLabels = 3,
+  id,
+  ...aria
+}: FormMultiSelectProps) {
+  return (
+    <Select
+      multiple
+      items={options}
+      value={value ?? []}
+      onValueChange={(next: string[]) => onChange?.(next)}
+      placeholder={placeholder}
+      disabled={disabled}
+      name={name}
+    >
+      <SelectTrigger id={id} className="ui-fill" {...aria}>
+        <SelectValue maxLabels={maxLabels} />
       </SelectTrigger>
       <SelectContent>
         {options.map((option) => (
