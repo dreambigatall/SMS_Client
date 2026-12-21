@@ -186,3 +186,90 @@ export function useSaveExamToBank() {
     onSuccess: () => qc.invalidateQueries({ queryKey: questionBankKeys.all }),
   });
 }
+
+// ---- Excel import: template → preview (saves nothing) → import
+
+export type ImportedQuestion = OnlineExamQuestion & {
+  difficulty?: QuestionDifficulty;
+  tags?: string[];
+};
+
+export type ImportPreviewRow = {
+  /** Row number as the teacher sees it in Excel. */
+  row: number;
+  question: ImportedQuestion | null;
+  errors: string[];
+  duplicate: "IN_BANK" | "IN_FILE" | null;
+};
+
+export type ImportPreview = {
+  fileName: string;
+  rows: ImportPreviewRow[];
+  summary: {
+    total: number;
+    ready: number;
+    withErrors: number;
+    duplicates: number;
+  };
+};
+
+/** Downloads the blank Excel template teachers fill in. */
+export async function downloadQuestionTemplate() {
+  const response = await api.get<Blob>("/question-bank/import/template", {
+    responseType: "blob",
+  });
+  const url = URL.createObjectURL(response.data);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "question-bank-template.xlsx";
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
+/** Reads an .xlsx on the server and returns what would be imported. */
+export function usePreviewQuestionImport() {
+  return useMutation({
+    mutationFn: async ({ file, subjectId }: { file: File; subjectId: string }) => {
+      const form = new FormData();
+      form.append("file", file);
+      form.append("subjectId", subjectId);
+      const { data } = await api.post<ImportPreview>(
+        "/question-bank/import/preview",
+        form,
+        { headers: { "Content-Type": "multipart/form-data" } },
+      );
+      return data;
+    },
+  });
+}
+
+/** Saves the reviewed questions; duplicates are skipped by the server. */
+export function useImportQuestions() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      subjectId,
+      classLevelId,
+      questions,
+    }: {
+      subjectId: string;
+      classLevelId?: string;
+      questions: ImportedQuestion[];
+    }) => {
+      const { data } = await api.post<{ saved: number; duplicates: number }>(
+        "/question-bank/import",
+        {
+          subjectId,
+          classLevelId,
+          questions: questions.map((q) => ({
+            ...toQuestionBody(q),
+            difficulty: q.difficulty,
+            tags: q.tags ?? [],
+          })),
+        },
+      );
+      return data;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: questionBankKeys.all }),
+  });
+}
