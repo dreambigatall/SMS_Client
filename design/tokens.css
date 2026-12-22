@@ -41,13 +41,14 @@
 
   /*
     The scaling rule: one ratio (1.2) sets every type size and control size.
-    Type is 16px x 1.2^n, rounded to whole pixels to match Ant Design's sizes.
+    Type is 16px x 1.2^n in whole pixels, the same as Ant Design's sizes in lib/theme.ts.
+    Small text (13.3px) rounds up to 14px: Calibri runs small.
   */
   --scale: 1.2;
   --body: Calibri, var(--font-carlito, 'Carlito'), 'Segoe UI', ui-sans-serif, system-ui, sans-serif;
   --display: var(--body);
   --type-xs: 11px;
-  --type-sm: 13px;
+  --type-sm: 14px;
   --type-base: 16px;
   --type-lg: 19px;
   --type-xl: 23px;
@@ -55,8 +56,8 @@
   --type-3xl: 33px;
   --type-4xl: 40px;
 
-  /* Controls (buttons, fields): medium 40px, small 40 / 1.2, large 40 x 1.2. */
-  --control-md: 2.5rem;
+  /* Controls (buttons, fields): medium 44px, small 44 / 1.2, large 44 x 1.2. */
+  --control-md: 2.75rem;
   --control-sm: calc(var(--control-md) / var(--scale));
   --control-lg: calc(var(--control-md) * var(--scale));
 
@@ -68,12 +69,14 @@
   --space-5: 24px;
   --space-6: 32px;
   --space-7: 48px;
-  --corner-sm: 4px;
-  --corner: 6px;
-  --corner-lg: 12px;
-  --corner-card: 14px;
+  --corner-sm: 6px;
+  --corner: 10px;
+  --corner-lg: 14px;
+  --corner-card: 16px;
   --corner-pill: 999px;
   --elevation-card: 0 1px 2px rgb(25 28 30 / 6%), 0 8px 24px -8px rgb(25 28 30 / 14%);
+  /* Panels and framed tables at rest: just enough to lift them off the page. */
+  --elevation-panel: 0 1px 2px rgb(25 28 30 / 4%), 0 10px 24px -16px rgb(28 61 114 / 22%);
   --elevation-pop: 0 24px 60px rgb(18 32 64 / 24%);
   --focus-ring: var(--secondary);
 

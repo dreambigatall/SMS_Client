@@ -14,7 +14,15 @@
 }
 
 :is([data-slot='input'], [data-slot='select-trigger']) {
-  padding-inline: var(--space-3);
+  padding-inline: 14px;
+}
+
+/* A long choice in a narrow select ends in "…" instead of wrapping past the box. */
+[data-slot='select-value'] {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* A number input is three bordered parts side by side; the group itself has no edge. */
@@ -90,6 +98,8 @@
   &:is(a) {
     color: var(--text);
     text-decoration: none;
+    /* Ant Design's global link style makes every link's background transparent. */
+    background: var(--white);
   }
 
   &[data-variant='solid'] {
@@ -97,6 +107,7 @@
 
     &:is(a) {
       color: var(--white);
+      background: var(--primary);
     }
 
     &:hover:not([data-disabled]) {
@@ -126,7 +137,7 @@
 
 /* Fields: label above, hint and error below. */
 [data-slot='field'] {
-  gap: 6px;
+  gap: var(--space-2);
 }
 
 [data-slot='field-label'] {
@@ -169,7 +180,7 @@
 
 /* Dialogs */
 :is([data-slot='dialog-content'], [data-slot='alert-dialog-content']) {
-  border-radius: var(--corner-lg);
+  border-radius: 20px;
   box-shadow: var(--elevation-pop);
 }
 
@@ -188,9 +199,9 @@
 /* The confirm() question (components/ui/overlays.tsx). */
 .ui-confirm {
   display: grid;
-  gap: var(--space-3);
-  width: min(28rem, 100% - 2rem);
-  padding: var(--space-5);
+  gap: var(--space-4);
+  width: min(30rem, 100% - 2rem);
+  padding: var(--space-6);
 }
 
 .ui-confirm-error {
@@ -257,8 +268,8 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 24px;
-  padding: 2px 10px;
+  min-height: 28px;
+  padding: 3px 12px;
   color: var(--badge-text);
   font-size: var(--type-sm);
   font-weight: 700;
@@ -382,18 +393,22 @@
 /* Modal (components/ui/modal.tsx): title row with a close button, body, footer. */
 .ui-modal {
   display: grid;
-  gap: var(--space-3);
-  width: min(34rem, 100% - 2rem);
+  gap: var(--space-4);
+  width: min(38rem, 100% - 2rem);
   max-height: min(88dvh, 52rem);
-  padding: var(--space-5);
+  padding: var(--space-6);
   overflow-y: auto;
 
   &[data-size='sm'] {
-    width: min(26rem, 100% - 2rem);
+    width: min(30rem, 100% - 2rem);
   }
 
   &[data-size='lg'] {
-    width: min(48rem, 100% - 2rem);
+    width: min(54rem, 100% - 2rem);
+  }
+
+  @media (max-width: 560px) {
+    padding: var(--space-5) var(--space-4);
   }
 }
 
@@ -443,11 +458,276 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
-  gap: var(--space-2);
-  padding-top: var(--space-2);
+  gap: var(--space-3);
+  padding-top: var(--space-3);
 }
 
 /* A form inside a modal: no extra bottom gap after the last item. */
-.ui-modal-body .ant-form-item:last-child {
+.ui-modal-body .ant-form > .ant-form-item:last-child {
   margin-bottom: 0;
+}
+
+/*
+  Ant Design parts on screens not rebuilt yet, matched to the pieces above:
+  tags look like badges, cards like panels.
+*/
+/* Repeated class names beat Ant Design's own rules, which load later. */
+.ant-tag.ant-tag.ant-tag {
+  padding: 3px 12px;
+  font-size: var(--type-sm);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.app-workspace .ant-card-bordered {
+  border-color: var(--frame-line);
+  box-shadow: var(--elevation-panel);
+}
+
+/* Filters in a card's title bar get room above and below when they wrap. */
+.app-workspace .ant-card-head {
+  padding-block: var(--space-3);
+}
+
+.ant-modal.ant-modal .ant-modal-container {
+  padding: 28px var(--space-6);
+
+  @media (max-width: 560px) {
+    padding: var(--space-5) var(--space-4);
+  }
+}
+
+.ant-modal.ant-modal .ant-modal-header {
+  margin-bottom: var(--space-5);
+}
+
+.ant-modal.ant-modal .ant-modal-footer {
+  margin-top: var(--space-5);
+}
+
+/* Tabs on a narrow screen scroll sideways instead of squeezing their names. */
+[data-slot='tabs-list'] {
+  overflow-x: auto;
+  scrollbar-width: none;
+
+  & > [data-slot='tabs-tab'] {
+    flex: none;
+    /* Inside a scroller the base style's -1px overlap would add a second scrollbar. */
+    margin-bottom: 0;
+    padding-inline: var(--space-4);
+    white-space: nowrap;
+
+    &:focus-visible {
+      outline-offset: -2px;
+    }
+  }
+}
+
+[data-slot='tabs-panel']:not([hidden]) {
+  padding-block-start: var(--space-5);
+}
+
+/* Menus (MenuButton) */
+.ui-menu-button[data-slot='menu-trigger'] {
+  height: var(--control-md);
+  padding-inline: calc(var(--control-md) / 2);
+  font-size: var(--type-base);
+  font-weight: 700;
+  border-color: var(--line-strong);
+  border-radius: var(--corner-pill);
+}
+
+.ui-menu[data-slot='menu-content'] {
+  min-width: 14rem;
+  padding: 6px;
+  border-radius: var(--corner-lg);
+  box-shadow: var(--elevation-pop);
+}
+
+.ui-menu [data-slot='menu-item'] {
+  min-height: var(--control-md);
+  padding-inline: var(--space-3);
+  border-radius: var(--corner);
+  cursor: pointer;
+}
+
+/* RadioList: one card per choice. */
+.ui-radio-list {
+  gap: var(--space-2);
+}
+
+.ui-radio-card {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--corner);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--page);
+  }
+
+  &:has([data-checked]) {
+    background: var(--subtle);
+    border-color: var(--primary);
+  }
+
+  & [data-slot='radio'] {
+    width: 20px;
+    height: 20px;
+    margin-top: 2px;
+  }
+
+  & [data-slot='radio-indicator'] {
+    width: 10px;
+    height: 10px;
+  }
+}
+
+.ui-radio-text {
+  display: grid;
+  gap: 2px;
+}
+
+.ui-radio-label {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.ui-radio-note {
+  color: var(--muted);
+  font-size: var(--type-sm);
+}
+
+/* TagInput */
+.ui-tags {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.ui-tag-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ui-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  min-height: 32px;
+  padding: 2px var(--space-3);
+  color: var(--info);
+  font-size: var(--type-sm);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+  background: var(--info-pale);
+  border-radius: var(--corner-pill);
+
+  &:has(.ui-tag-remove) {
+    padding-inline-end: var(--space-1);
+  }
+}
+
+.ui-tag-remove {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  color: inherit;
+  font-size: 11px;
+  background: none;
+  border: 0;
+  border-radius: var(--corner-pill);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--light);
+  }
+}
+
+.ui-tag-offers {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--muted);
+  font-size: var(--type-sm);
+}
+
+.ui-tag-offer {
+  min-height: 28px;
+  padding: 2px var(--space-3);
+  color: var(--primary);
+  font: inherit;
+  font-weight: 600;
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: var(--corner-pill);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--subtle);
+  }
+}
+
+:is(.ui-tag-remove, .ui-tag-offer):focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
+}
+
+/* PointsInput */
+.ui-points {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+
+  & [data-slot='input'] {
+    width: 5rem;
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.ui-points-suffix {
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+/* A modal along the right edge (placement="side"): title and buttons stay in view. */
+.ui-modal[data-placement='side'] {
+  inset: 0 0 0 auto;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  width: min(50rem, 100%);
+  height: 100dvh;
+  max-height: 100dvh;
+  margin: 0;
+  overflow: hidden;
+  border-radius: 20px 0 0 20px;
+
+  & .ui-modal-body {
+    margin-inline: calc(var(--space-6) * -1);
+    padding-inline: var(--space-6);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  @media (max-width: 800px) {
+    border-radius: 0;
+  }
+
+  @media (max-width: 560px) {
+    & .ui-modal-body {
+      margin-inline: calc(var(--space-4) * -1);
+      padding-inline: var(--space-4);
+    }
+  }
 }

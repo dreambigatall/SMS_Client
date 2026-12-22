@@ -30,7 +30,7 @@
   --ds-on-primary: #ffffff;
   --ds-secondary-container: var(--ds-light);
   --ds-radius-sm: 4px;
-  --ds-radius-md: 8px;
+  --ds-radius-md: var(--corner-card);
   --ds-radius-button: 8px;
   --ds-border: var(--line);
   --ds-table-header-bg: #f8fafc;
@@ -54,7 +54,7 @@
 
   /* Tailwind text sizes follow the same 16px x 1.2^n scale. Calibri runs
      small, so xs/sm land one step above the old 12px/14px Inter sizes. */
-  --text-xs: 13px;
+  --text-xs: 14px;
   --text-xs--line-height: 1.4;
   --text-sm: 16px;
   --text-sm--line-height: 1.5;

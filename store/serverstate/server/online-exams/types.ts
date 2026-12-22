@@ -226,13 +226,6 @@ export const QUESTION_TYPE_LABELS: Record<OnlineQuestionType, string> = {
   SHORT_ANSWER: "Short answer",
 };
 
-export const EXAM_STATUS_COLORS: Record<OnlineExamStatus, string> = {
-  DRAFT: "default",
-  PUBLISHED: "green",
-  CLOSED: "orange",
-  ARCHIVED: "purple",
-};
-
 export const RESULTS_VISIBILITY_LABELS: Record<ResultsVisibility, string> = {
   HIDDEN: "Never show students",
   AFTER_SUBMIT: "Right after they submit",

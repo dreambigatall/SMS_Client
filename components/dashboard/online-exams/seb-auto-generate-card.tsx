@@ -1,6 +1,15 @@
 "use client";
 
-import { toast } from "@/components/ui";
+import {
+  Badge,
+  Button,
+  CopyButton,
+  Facts,
+  FormCheckbox,
+  Notice,
+  Panel,
+  toast,
+} from "@/components/ui";
 import { getApiErrorMessage } from "@/lib/api-error";
 import {
   downloadSebConfig,
@@ -11,29 +20,13 @@ import type {
   SebSettings,
 } from "@/store/serverstate/server/online-exams/types";
 import { DownloadOutlined, ThunderboltOutlined } from "@ant-design/icons";
-import {
-  Alert,
-  Button,
-  Card,
-  Checkbox,
-  Descriptions,
-  Space,
-  Tag,
-  Typography,
-} from "antd";
 import { useState } from "react";
 
 /**
  * One-click setup: the server writes the .seb file and computes its Config
  * Key, so teachers don't need the SEB Config Tool.
  */
-export function SebAutoGenerateCard({
-  seb,
-  locked,
-}: {
-  seb: SebSettings;
-  locked: boolean;
-}) {
+export function SebAutoGenerateCard({ seb, locked }: { seb: SebSettings; locked: boolean }) {
   const generate = useGenerateSebConfig();
   const previous = seb.configFile?.generatorOptions;
   const [options, setOptions] = useState<SebGeneratorOptions>({
@@ -42,139 +35,140 @@ export function SebAutoGenerateCard({
     allowReload: previous?.allowReload ?? true,
   });
   const [requireSeb, setRequireSeb] = useState(true);
-  const generated = seb.configFile?.generated;
+  const file = seb.configFile;
+  const generated = file?.generated;
   const missingAppUrl = !seb.examStartUrl || !seb.quitUrl;
 
   const toggle = (key: keyof SebGeneratorOptions) => (checked: boolean) =>
     setOptions((o) => ({ ...o, [key]: checked }));
 
+  const create = async () => {
+    try {
+      await generate.mutateAsync({
+        examId: seb.examId,
+        options,
+        requireSeb: !seb.sebRequired && requireSeb,
+      });
+      toast.success(generated ? "New .seb file created." : ".seb file created.");
+    } catch (e) {
+      toast.error(getApiErrorMessage(e, "Could not create the file."));
+    }
+  };
+
+  const download = async () => {
+    if (!file) return;
+    try {
+      await downloadSebConfig(seb.examId, file.fileName);
+    } catch (e) {
+      toast.error(getApiErrorMessage(e, "Download failed."));
+    }
+  };
+
   return (
-    <Card
-      title={
-        <Space>
-          <ThunderboltOutlined /> Create the .seb file automatically
-          <Tag color="green">Recommended</Tag>
-        </Space>
-      }
+    <Panel
+      title="Create the .seb file automatically"
+      icon={<ThunderboltOutlined />}
+      actions={<Badge tone="success">Recommended</Badge>}
     >
-      <Typography.Paragraph type="secondary">
-        The server writes this exam&apos;s Safe Exam Browser file and works out
-        its Config Key for you. You don&apos;t need the SEB Config Tool.
-        Students get a locked-down browser that opens this exam and closes
-        itself after they submit.
-      </Typography.Paragraph>
+      <div className="ox-stack">
+        <p className="ox-text">
+          The server writes this exam&apos;s Safe Exam Browser file and works out its Config Key for
+          you. You don&apos;t need the SEB Config Tool. Students get a locked-down browser that opens
+          this exam and closes itself after they submit.
+        </p>
 
-      {missingAppUrl ? (
-        <Alert
-          className="mb-3"
-          type="warning"
-          showIcon
-          message="The API doesn't know the app's address"
-          description="Ask your administrator to set PUBLIC_APP_URL on the API server."
-        />
-      ) : null}
+        {missingAppUrl ? (
+          <Notice tone="warning">
+            The API doesn&apos;t know the app&apos;s address. Ask your administrator to set
+            PUBLIC_APP_URL on the API server.
+          </Notice>
+        ) : null}
 
-      <Space direction="vertical" className="mb-3">
-        <Checkbox
-          checked={options.restrictUrls}
-          onChange={(e) => toggle("restrictUrls")(e.target.checked)}
-          disabled={locked}
-        >
-          Only allow the school app and API to load{" "}
-          <Typography.Text type="secondary" className="text-xs">
-            (stricter; do a test run first)
-          </Typography.Text>
-        </Checkbox>
-        <Checkbox
-          checked={options.allowSpellCheck}
-          onChange={(e) => toggle("allowSpellCheck")(e.target.checked)}
-          disabled={locked}
-        >
-          Allow spell check
-        </Checkbox>
-        <Checkbox
-          checked={options.allowReload}
-          onChange={(e) => toggle("allowReload")(e.target.checked)}
-          disabled={locked}
-        >
-          Allow reloading the page{" "}
-          <Typography.Text type="secondary" className="text-xs">
-            (helps after a network hiccup)
-          </Typography.Text>
-        </Checkbox>
-        {!seb.sebRequired ? (
-          <Checkbox
-            checked={requireSeb}
-            onChange={(e) => setRequireSeb(e.target.checked)}
+        <div className="ox-checks">
+          <FormCheckbox
+            checked={options.restrictUrls}
+            onChange={toggle("restrictUrls")}
             disabled={locked}
           >
-            Require Safe Exam Browser for this exam right away
-          </Checkbox>
-        ) : null}
-      </Space>
-
-      <Space wrap>
-        <Button
-          type="primary"
-          icon={<ThunderboltOutlined />}
-          loading={generate.isPending}
-          disabled={locked || missingAppUrl}
-          onClick={async () => {
-            try {
-              await generate.mutateAsync({
-                examId: seb.examId,
-                options,
-                requireSeb: !seb.sebRequired && requireSeb,
-              });
-              toast.success(
-                generated ? "New .seb file created." : ".seb file created.",
-              );
-            } catch (e) {
-              toast.error(getApiErrorMessage(e, "Could not create the file."));
-            }
-          }}
-        >
-          {generated ? "Create again with these options" : "Create .seb file"}
-        </Button>
-        {seb.configFile ? (
-          <Button
-            icon={<DownloadOutlined />}
-            onClick={() =>
-              void downloadSebConfig(seb.examId, seb.configFile!.fileName).catch(
-                (e: unknown) =>
-                  toast.error(getApiErrorMessage(e, "Download failed.")),
-              )
-            }
+            <span>
+              Only allow the school app and API to load{" "}
+              <span className="ui-cell-note">Stricter. Do a test run first.</span>
+            </span>
+          </FormCheckbox>
+          <FormCheckbox
+            checked={options.allowSpellCheck}
+            onChange={toggle("allowSpellCheck")}
+            disabled={locked}
           >
-            Download file
-          </Button>
-        ) : null}
-      </Space>
+            Allow spell check
+          </FormCheckbox>
+          <FormCheckbox
+            checked={options.allowReload}
+            onChange={toggle("allowReload")}
+            disabled={locked}
+          >
+            <span>
+              Allow reloading the page <span className="ui-cell-note">Helps after a network hiccup.</span>
+            </span>
+          </FormCheckbox>
+          {seb.sebRequired ? null : (
+            <FormCheckbox checked={requireSeb} onChange={setRequireSeb} disabled={locked}>
+              Require Safe Exam Browser for this exam right away
+            </FormCheckbox>
+          )}
+        </div>
 
-      {generated && seb.configFile ? (
-        <>
-          <Descriptions size="small" column={1} bordered className="mt-4">
-            <Descriptions.Item label="File">
-              {seb.configFile.fileName} <Tag color="blue">created by the server</Tag>
-            </Descriptions.Item>
-            <Descriptions.Item label="Config Key">
-              <Typography.Text code copyable className="break-all">
-                {seb.configFile.configKey}
-              </Typography.Text>
-            </Descriptions.Item>
-            <Descriptions.Item label="Opens">
-              <Typography.Text code>{seb.examStartUrl}</Typography.Text>
-            </Descriptions.Item>
-          </Descriptions>
-          <Alert
-            className="mt-3"
-            type="info"
-            showIcon
-            message="One-time check before the first real exam"
-            description="Download the file and open it in SEB Config Tool. The Config Key on its Exam tab should match the key above. If it doesn't, tell your administrator and use the manual setup below for now."
-          />
-        </>
-      ) : null}
-    </Card>
+        <div className="ox-badges">
+          <Button
+            variant="primary"
+            disabled={locked || missingAppUrl || generate.isPending}
+            onClick={create}
+          >
+            {generate.isPending
+              ? "Creating…"
+              : generated
+                ? "Create again with these options"
+                : "Create .seb file"}
+          </Button>
+          {file ? (
+            <Button onClick={download}>
+              <DownloadOutlined aria-hidden="true" /> Download file
+            </Button>
+          ) : null}
+        </div>
+
+        {generated && file ? (
+          <>
+            <Facts
+              items={[
+                { label: "File", value: file.fileName },
+                {
+                  label: "Config Key",
+                  value: file.configKey ? (
+                    <span className="ox-copy">
+                      <span className="ui-code">{file.configKey}</span>
+                      <CopyButton
+                        text={file.configKey}
+                        label="Copy the Config Key"
+                        variant="quiet"
+                        className="ox-icon"
+                      />
+                    </span>
+                  ) : (
+                    "—"
+                  ),
+                },
+                { label: "Opens", value: <span className="ui-code">{seb.examStartUrl}</span> },
+              ]}
+            />
+            <Notice tone="info">
+              One-time check before the first real exam: download the file and open it in SEB Config
+              Tool. The Config Key on its Exam tab should match the key above. If it doesn&apos;t, tell
+              your administrator and use the manual setup below for now.
+            </Notice>
+          </>
+        ) : null}
+      </div>
+    </Panel>
   );
 }

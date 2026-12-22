@@ -16,6 +16,7 @@ export {
 export {
   FormCheckbox,
   FormDate,
+  FormDateTime,
   FormInput,
   FormMultiSelect,
   FormNumberInput,
@@ -38,6 +39,12 @@ export { Segmented, type SegmentedOption, type SegmentedProps } from "./segmente
 export { DateRangeField, type DateRange, type DateRangeFieldProps } from "./date-range-field";
 export { Modal, type ModalProps } from "./modal";
 export { CopyButton, type CopyButtonProps } from "./copy-button";
+export { LoadError, type LoadErrorProps } from "./load-error";
+export { Facts, type Fact } from "./facts";
+export { MenuButton, type MenuButtonProps, type MenuChoice } from "./menu-button";
+export { RadioList, type RadioListProps, type RadioOption } from "./radio-list";
+export { TagInput, type TagInputProps } from "./tag-input";
+export { PointsInput, type PointsInputProps } from "./points-input";
 
 // The Ant Design parts we keep (see AGENTS.md). Screens take them from here too.
 export { Descriptions, Empty, Form, Result, Skeleton, Steps } from "antd";

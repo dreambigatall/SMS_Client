@@ -39,13 +39,14 @@ export const fontFamily =
   'Calibri, var(--font-carlito, "Carlito"), "Segoe UI", ui-sans-serif, system-ui, sans-serif';
 
 /**
- * Modular type scale: every size is 16px × 1.2ⁿ (minor third), rounded.
- * n = -2 … 7 → 11, 13, 16, 19, 23, 28, 33, 40, 48, 57.
+ * Modular type scale: every size is 16px × 1.2ⁿ (minor third), rounded; small
+ * text (13.3) rounds up, because Calibri runs small.
+ * n = -2 … 7 → 11, 14, 16, 19, 23, 28, 33, 40, 48, 57.
  */
 export const typeScale = {
   /** Only for small section headings (sidebar). */
   xs: 11,
-  sm: 13,
+  sm: 14,
   base: 16,
   lg: 19,
   xl: 23,
@@ -68,6 +69,8 @@ export const antdTheme: ThemeConfig = {
     colorLinkHover: palette.primaryStrong,
     colorLinkActive: palette.primaryPressed,
     colorTextBase: palette.onSurface,
+    // Control edges, as on the ui-sdk fields.
+    colorBorder: palette.lineStrong,
     colorBorderSecondary: palette.border,
     fontFamily,
     fontSize: typeScale.base,
@@ -79,22 +82,40 @@ export const antdTheme: ThemeConfig = {
     fontSizeHeading3: typeScale["2xl"],
     fontSizeHeading4: typeScale.xl,
     fontSizeHeading5: typeScale.lg,
-    // Inputs and selects: softened to sit next to the rounder buttons.
-    borderRadius: 6,
-    borderRadiusSM: 4,
-    borderRadiusLG: 8,
+    // Same control heights and corners as --control-* and --corner-* in design/tokens.css.
+    controlHeight: 44,
+    controlHeightSM: 36,
+    controlHeightLG: 52,
+    controlInteractiveSize: 20,
+    borderRadius: 10,
+    borderRadiusSM: 6,
+    borderRadiusLG: 16,
   },
   components: {
+    // Pills, like the ui-sdk buttons.
     Button: {
-      borderRadius: 8,
-      borderRadiusSM: 6,
-      borderRadiusLG: 10,
+      borderRadius: 999,
+      borderRadiusSM: 999,
+      borderRadiusLG: 999,
+      paddingInline: 22,
+      paddingInlineSM: 16,
+      paddingInlineLG: 26,
+      contentFontSizeLG: typeScale.base,
       primaryShadow: "none",
+      defaultShadow: "none",
+      dangerShadow: "none",
       fontWeight: 600,
     },
-    Tag: { borderRadiusSM: 6 },
+    Input: { inputFontSizeLG: typeScale.base },
+    Tag: { borderRadiusSM: 999 },
+    Card: { headerHeight: 64, bodyPadding: 24, headerPadding: 24 },
+    Form: { itemMarginBottom: 20, verticalLabelPadding: "0 0 6px" },
+    Modal: { titleFontSize: typeScale.xl },
+    Pagination: { itemSize: 40, borderRadius: 999 },
+    Alert: { borderRadiusLG: 10 },
     // Every table (and DataTable in components/ui): a quiet tinted header, light row
-    // lines and the hover tint, as in the SkyLink admin.
+    // lines and the hover tint, as in the SkyLink admin. Rows are about 56px; size="small"
+    // is for dense grids (gradebook, attendance) where seeing many rows matters more.
     Table: {
       headerBg: palette.surface,
       headerColor: palette.onSurfaceVariant,
@@ -103,10 +124,12 @@ export const antdTheme: ThemeConfig = {
       headerSortHoverBg: palette.subtle,
       borderColor: palette.border,
       rowHoverBg: palette.subtle,
-      cellPaddingBlock: 12,
+      cellPaddingBlock: 16,
       cellPaddingInline: 16,
-      cellPaddingBlockMD: 10,
-      cellPaddingInlineMD: 14,
+      cellPaddingBlockMD: 16,
+      cellPaddingInlineMD: 16,
+      cellPaddingBlockSM: 10,
+      cellPaddingInlineSM: 14,
       headerBorderRadius: 0,
     },
   },

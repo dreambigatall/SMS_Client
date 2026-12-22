@@ -1,6 +1,6 @@
 "use client";
 
-import { toast } from "@/components/ui";
+import { Button, Modal, SelectField, TagInput, toast } from "@/components/ui";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { classLevelsQueryOptions } from "@/store/serverstate/server/academics/queries";
 import {
@@ -16,14 +16,29 @@ import {
   type OnlineQuestionType,
 } from "@/store/serverstate/server/online-exams/types";
 import { useQuery } from "@tanstack/react-query";
-import { Alert, Form, Modal, Select } from "antd";
-import { useState } from "react";
+import { useId, useState } from "react";
 import {
   blankQuestion,
   QuestionBuilder,
   questionProblems,
 } from "../online-exams/question-builder";
 import { useAuthorSubjects } from "./use-author-subjects";
+
+/** A select can't hold "no value" as a choice, so this stands for it. */
+const NONE = "none";
+
+const DIFFICULTY_OPTIONS = [
+  { value: NONE, label: "Not set" },
+  ...(Object.keys(DIFFICULTY_LABELS) as QuestionDifficulty[]).map((d) => ({
+    value: d,
+    label: DIFFICULTY_LABELS[d],
+  })),
+];
+
+const TYPE_OPTIONS = (Object.keys(QUESTION_TYPE_LABELS) as OnlineQuestionType[]).map((t) => ({
+  value: t,
+  label: QUESTION_TYPE_LABELS[t],
+}));
 
 function fromBank(item: BankQuestion): OnlineExamQuestion {
   return {
@@ -52,6 +67,7 @@ export function BankQuestionModal({
   const subjects = useAuthorSubjects();
   const levelsQuery = useQuery({ ...classLevelsQueryOptions(), enabled: open });
   const save = useSaveBankQuestion();
+  const tagsId = useId();
 
   const [subjectId, setSubjectId] = useState<string | undefined>(
     item?.subject.id ?? defaultSubjectId,
@@ -73,102 +89,100 @@ export function BankQuestionModal({
 
   const question = questions[0];
   const problems = question ? questionProblems(question) : ["Add a question."];
-  const tooMany = questions.length > 1;
+
+  const submit = async () => {
+    if (!subjectId || !question) return;
+    try {
+      await save.mutateAsync({
+        id: item?.id,
+        subjectId,
+        question: {
+          ...question,
+          classLevelId: classLevelId ?? null,
+          difficulty: difficulty ?? null,
+          tags,
+        },
+      });
+      toast.success(item ? "Question updated." : "Question added to the bank.");
+      onClose();
+    } catch (e) {
+      toast.error(getApiErrorMessage(e, "Could not save the question."));
+    }
+  };
 
   return (
     <Modal
       open={open}
+      onOpenChange={(next) => (next ? null : onClose())}
       title={item ? "Edit bank question" : "New bank question"}
-      onCancel={onClose}
-      okText="Save to bank"
-      width={760}
-      okButtonProps={{
-        loading: save.isPending,
-        disabled: !subjectId || problems.length > 0 || tooMany,
-      }}
-      onOk={async () => {
-        if (!subjectId || !question) return;
-        try {
-          await save.mutateAsync({
-            id: item?.id,
-            subjectId,
-            question: { ...question, classLevelId: classLevelId ?? null, difficulty: difficulty ?? null, tags },
-          });
-          toast.success(item ? "Question updated." : "Question added to the bank.");
-          onClose();
-        } catch (e) {
-          toast.error(getApiErrorMessage(e, "Could not save the question."));
-        }
-      }}
-      destroyOnHidden
+      size="lg"
+      footer={
+        <>
+          <Button variant="quiet" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button
+            variant="primary"
+            disabled={!subjectId || problems.length > 0 || save.isPending}
+            onClick={submit}
+          >
+            {save.isPending ? "Saving…" : "Save to bank"}
+          </Button>
+        </>
+      }
     >
-      <Form layout="vertical">
-        <div className="grid grid-cols-1 gap-x-3 md:grid-cols-2">
-          <Form.Item label="Subject" required>
-            <Select
-              value={subjectId}
-              onChange={setSubjectId}
-              options={subjects.options}
-              loading={subjects.loading}
-              disabled={Boolean(item)}
-              showSearch
-              optionFilterProp="label"
-              placeholder="Select subject"
+      <div className="qb-form">
+        <div className="qb-form-grid">
+          <SelectField
+            label="Subject"
+            placeholder={subjects.loading ? "Loading subjects…" : "Choose a subject"}
+            options={subjects.options}
+            value={subjectId ?? null}
+            onValueChange={(next) => setSubjectId(next ?? undefined)}
+            disabled={Boolean(item)}
+          />
+          <SelectField
+            label="Grade (optional)"
+            options={[
+              { value: NONE, label: "Any grade" },
+              ...(levelsQuery.data ?? []).map((l) => ({ value: l.id, label: l.name })),
+            ]}
+            value={classLevelId ?? NONE}
+            onValueChange={(next) => setClassLevelId(next && next !== NONE ? next : undefined)}
+          />
+          <SelectField
+            label="Difficulty (optional)"
+            options={DIFFICULTY_OPTIONS}
+            value={difficulty ?? NONE}
+            onValueChange={(next) =>
+              setDifficulty(next && next !== NONE ? (next as QuestionDifficulty) : undefined)
+            }
+          />
+          {item ? null : (
+            <SelectField
+              label="Question type"
+              options={TYPE_OPTIONS}
+              value={question?.type ?? null}
+              onValueChange={(next) => {
+                if (next) setQuestions([blankQuestion(next as OnlineQuestionType)]);
+              }}
             />
-          </Form.Item>
-          <Form.Item label="Grade (optional)">
-            <Select
-              allowClear
-              value={classLevelId}
-              onChange={setClassLevelId}
-              options={(levelsQuery.data ?? []).map((l) => ({
-                value: l.id,
-                label: l.name,
-              }))}
-              loading={levelsQuery.isFetching}
-            />
-          </Form.Item>
-          <Form.Item label="Difficulty (optional)">
-            <Select
-              allowClear
-              value={difficulty}
-              onChange={setDifficulty}
-              options={(Object.keys(DIFFICULTY_LABELS) as QuestionDifficulty[]).map(
-                (d) => ({ value: d, label: DIFFICULTY_LABELS[d] }),
-              )}
-            />
-          </Form.Item>
-          <Form.Item label="Tags" extra="Topics or units, e.g. fractions, unit 3">
-            <Select
-              mode="tags"
-              value={tags}
-              onChange={(v: string[]) => setTags(v.slice(0, 10))}
-              options={(tagsQuery.data ?? []).map((t) => ({ value: t, label: t }))}
-              tokenSeparators={[","]}
-            />
-          </Form.Item>
+          )}
         </div>
-        {!item ? (
-          <Form.Item label="Question type">
-            <Select<OnlineQuestionType>
-              value={question?.type}
-              onChange={(type) => setQuestions([blankQuestion(type)])}
-              options={(Object.keys(QUESTION_TYPE_LABELS) as OnlineQuestionType[]).map(
-                (t) => ({ value: t, label: QUESTION_TYPE_LABELS[t] }),
-              )}
-            />
-          </Form.Item>
-        ) : null}
-      </Form>
-      <QuestionBuilder questions={questions} onChange={setQuestions} />
-      {tooMany ? (
-        <Alert
-          className="mt-3"
-          type="warning"
-          showIcon
-          message="A bank entry holds one question. Remove the extra ones."
-        />
-      ) : null}
+        <div className="qb-form-tags">
+          <label htmlFor={tagsId}>Tags (optional)</label>
+          <TagInput
+            id={tagsId}
+            placeholder="A topic or unit, e.g. fractions, then Enter"
+            splitOnComma
+            max={10}
+            value={tags}
+            onChange={setTags}
+            suggestions={tagsQuery.data}
+          />
+        </div>
+        <QuestionBuilder single questions={questions} onChange={setQuestions} />
+      </div>
     </Modal>
   );
 }

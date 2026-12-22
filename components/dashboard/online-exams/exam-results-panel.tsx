@@ -1,370 +1,61 @@
 "use client";
 
-import { toast } from "@/components/ui";
+import {
+  Badge,
+  Button,
+  DataTable,
+  LoadError,
+  MetricCard,
+  MetricGrid,
+  toast,
+} from "@/components/ui";
 import { getApiErrorMessage } from "@/lib/api-error";
+import { useExtendAttempt } from "@/store/serverstate/server/online-exams/mutation";
+import { onlineExamAttemptsQueryOptions } from "@/store/serverstate/server/online-exams/queries";
+import type { AttemptSummary } from "@/store/serverstate/server/online-exams/types";
 import {
-  useExtendAttempt,
-  useGradeAttempt,
-} from "@/store/serverstate/server/online-exams/mutation";
-import { PushScoresModal } from "./push-scores-modal";
-import {
-  onlineExamAttemptDetailQueryOptions,
-  onlineExamAttemptsQueryOptions,
-} from "@/store/serverstate/server/online-exams/queries";
-import type {
-  AnswerValue,
-  AttemptDetail,
-  AttemptSummary,
-} from "@/store/serverstate/server/online-exams/types";
-import {
-  CheckCircleTwoTone,
-  CloseCircleTwoTone,
-  ExclamationCircleOutlined,
+  BarChartOutlined,
+  CheckCircleOutlined,
+  EditOutlined,
+  FormOutlined,
   WarningOutlined,
 } from "@ant-design/icons";
 import { useQuery } from "@tanstack/react-query";
-import {
-  Button,
-  Card,
-  Drawer,
-  Empty,
-  Input,
-  InputNumber,
-  Popover,
-  Skeleton,
-  Space,
-  Statistic,
-  Table,
-  Tag,
-  Timeline,
-  Tooltip,
-  Typography,
-} from "antd";
 import dayjs from "dayjs";
 import { useMemo, useState } from "react";
+import { AttemptDrawer, AttemptStatusBadge } from "./attempt-drawer";
+import { studentName } from "./exam-bits";
+import { ExtraMinutesPopover } from "./extra-minutes-popover";
+import { PushScoresModal } from "./push-scores-modal";
 
-const ATTEMPT_STATUS: Record<string, { color: string; label: string }> = {
-  IN_PROGRESS: { color: "blue", label: "In progress" },
-  SUBMITTED: { color: "green", label: "Submitted" },
-  AUTO_SUBMITTED: { color: "orange", label: "Auto-submitted" },
-  VOIDED: { color: "red", label: "Voided" },
-};
-
-function studentName(s: AttemptSummary["student"]) {
-  return `${s.firstName ?? ""} ${s.lastName ?? ""}`.trim() || "Student";
-}
-
-function describeAnswer(
-  q: AttemptDetail["questions"][number],
-  answer: AnswerValue | null,
-) {
-  if (!answer) return <Typography.Text type="secondary">No answer</Typography.Text>;
-  if (q.type === "SHORT_ANSWER") {
-    return answer.text?.trim() ? (
-      <span className="whitespace-pre-wrap">{answer.text}</span>
-    ) : (
-      <Typography.Text type="secondary">Blank</Typography.Text>
-    );
-  }
-  const chosen = answer.optionIds ?? (answer.optionId ? [answer.optionId] : []);
-  if (!chosen.length) {
-    return <Typography.Text type="secondary">No answer</Typography.Text>;
-  }
-  return chosen
-    .map((id) => q.options.find((o) => o.id === id)?.text ?? id)
-    .join(", ");
-}
-
-function AttemptDrawer({
-  examId,
-  attemptId,
-  onClose,
-}: {
-  examId: string;
-  attemptId: string | null;
-  onClose: () => void;
-}) {
-  const detailQuery = useQuery({
-    ...onlineExamAttemptDetailQueryOptions(examId, attemptId ?? ""),
-    enabled: Boolean(attemptId),
-  });
-  const gradeAttempt = useGradeAttempt();
-  const [draft, setDraft] = useState<
-    Record<string, { awardedPoints?: number; feedback?: string }>
-  >({});
-
-  const detail = detailQuery.data;
-  const finished =
-    detail?.attempt.status === "SUBMITTED" ||
-    detail?.attempt.status === "AUTO_SUBMITTED";
-  const dirty = Object.keys(draft).length > 0;
-
-  return (
-    <Drawer
-      open={Boolean(attemptId)}
-      onClose={() => {
-        setDraft({});
-        onClose();
-      }}
-      width={760}
-      title={
-        detail
-          ? `${studentName(detail.attempt.student)} — attempt ${detail.attempt.attemptNumber}`
-          : "Attempt"
-      }
-      extra={
-        finished ? (
-          <Button
-            type="primary"
-            disabled={!dirty}
-            loading={gradeAttempt.isPending}
-            onClick={async () => {
-              const grades = Object.entries(draft)
-                .filter(([, v]) => v.awardedPoints !== undefined)
-                .map(([questionId, v]) => ({
-                  questionId,
-                  awardedPoints: v.awardedPoints as number,
-                  feedback: v.feedback,
-                }));
-              if (!grades.length) return;
-              try {
-                await gradeAttempt.mutateAsync({ examId, attemptId: attemptId!, grades });
-                setDraft({});
-                toast.success("Marks saved.");
-              } catch (e) {
-                toast.error(getApiErrorMessage(e, "Could not save marks."));
-              }
-            }}
-          >
-            Save marks
-          </Button>
-        ) : null
-      }
-    >
-      {!detail ? (
-        <Skeleton active />
-      ) : (
-        <div className="space-y-4">
-          <Space size="large" wrap>
-            <Statistic
-              title="Score"
-              value={detail.attempt.score ?? "—"}
-              suffix={`/ ${detail.attempt.maxScore}`}
-            />
-            <Statistic
-              title="Status"
-              valueRender={() => (
-                <Tag color={ATTEMPT_STATUS[detail.attempt.status]?.color}>
-                  {ATTEMPT_STATUS[detail.attempt.status]?.label}
-                </Tag>
-              )}
-            />
-            <Statistic
-              title="Started"
-              value={dayjs(detail.attempt.startedAt).format("MMM D, HH:mm:ss")}
-            />
-            <Statistic
-              title="Submitted"
-              value={
-                detail.attempt.submittedAt
-                  ? dayjs(detail.attempt.submittedAt).format("HH:mm:ss")
-                  : "—"
-              }
-            />
-          </Space>
-
-          {detail.questions.map((q, index) => {
-            const pending = q.needsManualGrading;
-            const editable = finished && (q.type === "SHORT_ANSWER" || pending);
-            const current = draft[q.id];
-            return (
-              <Card
-                key={q.id}
-                size="small"
-                className={pending ? "border-amber-300" : undefined}
-                title={
-                  <Space>
-                    {q.isCorrect === true ? (
-                      <CheckCircleTwoTone twoToneColor="#16a34a" />
-                    ) : q.isCorrect === false ? (
-                      <CloseCircleTwoTone twoToneColor="#dc2626" />
-                    ) : (
-                      <ExclamationCircleOutlined className="text-amber-600" />
-                    )}
-                    <span>Question {index + 1}</span>
-                    {pending ? <Tag color="gold">Needs marking</Tag> : null}
-                  </Space>
-                }
-                extra={
-                  editable ? (
-                    <InputNumber
-                      min={0}
-                      max={q.points}
-                      step={0.5}
-                      value={current?.awardedPoints ?? q.awardedPoints ?? undefined}
-                      placeholder="pts"
-                      addonAfter={`/ ${q.points}`}
-                      style={{ width: 140 }}
-                      onChange={(v) =>
-                        setDraft((d) => ({
-                          ...d,
-                          [q.id]: {
-                            ...d[q.id],
-                            awardedPoints: v === null ? undefined : Number(v),
-                          },
-                        }))
-                      }
-                    />
-                  ) : (
-                    <Tag>
-                      {q.awardedPoints ?? "—"} / {q.points}
-                    </Tag>
-                  )
-                }
-              >
-                <Typography.Paragraph className="whitespace-pre-wrap !mb-2">
-                  {q.prompt}
-                </Typography.Paragraph>
-                <div className="text-sm">
-                  <Typography.Text type="secondary">Answer: </Typography.Text>
-                  {describeAnswer(q, q.answer)}
-                </div>
-                {q.type !== "SHORT_ANSWER" ? (
-                  <div className="text-sm">
-                    <Typography.Text type="secondary">Correct: </Typography.Text>
-                    {q.correctOptionIds
-                      .map((id) => q.options.find((o) => o.id === id)?.text ?? id)
-                      .join(", ")}
-                  </div>
-                ) : q.acceptedAnswers.length ? (
-                  <div className="text-sm">
-                    <Typography.Text type="secondary">Accepted: </Typography.Text>
-                    {q.acceptedAnswers.join(" / ")}
-                  </div>
-                ) : null}
-                {editable ? (
-                  <Input.TextArea
-                    className="mt-2"
-                    autoSize={{ minRows: 1, maxRows: 4 }}
-                    placeholder="Feedback for the student (optional)"
-                    maxLength={1000}
-                    value={current?.feedback ?? q.feedback ?? ""}
-                    onChange={(e) =>
-                      setDraft((d) => ({
-                        ...d,
-                        [q.id]: {
-                          awardedPoints:
-                            d[q.id]?.awardedPoints ?? q.awardedPoints ?? undefined,
-                          feedback: e.target.value,
-                        },
-                      }))
-                    }
-                  />
-                ) : q.feedback ? (
-                  <Typography.Paragraph type="secondary" className="!mb-0 mt-2">
-                    Feedback: {q.feedback}
-                  </Typography.Paragraph>
-                ) : null}
-              </Card>
-            );
-          })}
-
-          <Card size="small" title="Activity log">
-            {detail.events.length ? (
-              <Timeline
-                items={detail.events.map((e) => ({
-                  color:
-                    e.type === "FOCUS_LOST" ||
-                    e.type === "SEB_CHECK_FAILED" ||
-                    e.type === "FULLSCREEN_EXIT" ||
-                    e.type === "LATE_ANSWER_REJECTED"
-                      ? "red"
-                      : "gray",
-                  children: (
-                    <span>
-                      <Typography.Text code>{e.type}</Typography.Text>{" "}
-                      <Typography.Text type="secondary">
-                        {dayjs(e.createdAt).format("HH:mm:ss")}
-                        {e.ipAddress ? ` · ${e.ipAddress}` : ""}
-                      </Typography.Text>
-                    </span>
-                  ),
-                }))}
-              />
-            ) : (
-              <Typography.Text type="secondary">No events.</Typography.Text>
-            )}
-          </Card>
-        </div>
-      )}
-    </Drawer>
-  );
-}
-
-function ExtendTimeButton({
-  examId,
-  attemptId,
-}: {
-  examId: string;
-  attemptId: string;
-}) {
+function ExtendTimeButton({ examId, attempt }: { examId: string; attempt: AttemptSummary }) {
   const extend = useExtendAttempt();
-  const [open, setOpen] = useState(false);
-  const [minutes, setMinutes] = useState(10);
-  const [reason, setReason] = useState("");
-
   return (
-    <Popover
-      open={open}
-      onOpenChange={setOpen}
-      trigger="click"
+    <ExtraMinutesPopover
+      trigger="Extend time"
+      triggerLabel={`Extend time for ${studentName(attempt.student)}`}
       title="Give this student more time"
-      content={
-        <Space direction="vertical" style={{ width: 220 }}>
-          <InputNumber
-            min={1}
-            max={240}
-            value={minutes}
-            onChange={(v) => setMinutes(Number(v ?? 1))}
-            addonAfter="minutes"
-            className="!w-full"
-          />
-          <Input
-            placeholder="Reason (e.g. power cut)"
-            maxLength={255}
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
-          />
-          <Button
-            type="primary"
-            size="small"
-            loading={extend.isPending}
-            onClick={async () => {
-              try {
-                const res = await extend.mutateAsync({
-                  examId,
-                  attemptId,
-                  minutes,
-                  reason: reason || undefined,
-                });
-                toast.success(
-                  `New deadline ${dayjs(res.deadlineAt).format("HH:mm:ss")}`,
-                );
-                setOpen(false);
-              } catch (e) {
-                toast.error(getApiErrorMessage(e, "Could not extend time."));
-              }
-            }}
-          >
-            Extend
-          </Button>
-        </Space>
-      }
-    >
-      <Button size="small" onClick={(e) => e.stopPropagation()}>
-        Extend time
-      </Button>
-    </Popover>
+      reasonLabel="Reason, e.g. power cut (optional)"
+      initialMinutes={10}
+      max={240}
+      submitLabel="Extend"
+      pending={extend.isPending}
+      onSubmit={async (minutes, reason) => {
+        try {
+          const res = await extend.mutateAsync({
+            examId,
+            attemptId: attempt.id,
+            minutes,
+            reason: reason || undefined,
+          });
+          toast.success(`New deadline ${dayjs(res.deadlineAt).format("HH:mm:ss")}`);
+          return true;
+        } catch (e) {
+          toast.error(getApiErrorMessage(e, "Could not extend time."));
+          return false;
+        }
+      }}
+    />
   );
 }
 
@@ -381,10 +72,7 @@ export function ExamResultsPanel({ examId }: { examId: string }) {
     (exam.status === "CLOSED" ||
       exam.status === "ARCHIVED" ||
       dayjs(exam.closesAt).isBefore(dayjs()));
-  const attempts = useMemo(
-    () => attemptsQuery.data?.attempts ?? [],
-    [attemptsQuery.data],
-  );
+  const attempts = useMemo(() => attemptsQuery.data?.attempts ?? [], [attemptsQuery.data]);
 
   const stats = useMemo(() => {
     const done = attempts.filter(
@@ -398,124 +86,136 @@ export function ExamResultsPanel({ examId }: { examId: string }) {
       inProgress: attempts.filter((a) => a.status === "IN_PROGRESS").length,
       submitted: done.length,
       needsMarking: done.filter((a) => a.gradingStatus === "NEEDS_MANUAL").length,
-      average: avg === null ? "—" : Math.round(avg * 100) / 100,
+      average: avg === null ? undefined : Math.round(avg * 100) / 100,
     };
   }, [attempts]);
 
+  // A failed refresh keeps the last list on screen; only a first load with nothing to show says so.
+  if (attemptsQuery.isError && !attemptsQuery.data) {
+    return (
+      <LoadError
+        message={getApiErrorMessage(attemptsQuery.error, "The results could not be loaded.")}
+        onRetry={attemptsQuery.refetch}
+      />
+    );
+  }
+  const loading = attemptsQuery.isPending;
+
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <Typography.Text type="secondary">
+    <div className="ox-stack">
+      <div className="ox-toolbar">
+        <p className="ox-text">
           {examClosed
             ? "The exam is closed. Send the scores so they count in results and report cards."
             : "Scores can be sent to the gradebook once the exam closes."}
-        </Typography.Text>
-        <Tooltip
-          title={examClosed ? undefined : "Close the exam (or wait for it to close) first"}
-        >
-          <Button
-            type="primary"
-            disabled={!examClosed}
-            onClick={() => setPushOpen(true)}
-          >
-            Send scores to gradebook
-          </Button>
-        </Tooltip>
+        </p>
+        <Button variant="primary" disabled={!examClosed} onClick={() => setPushOpen(true)}>
+          Send scores to gradebook
+        </Button>
       </div>
-      <Space size="large" wrap>
-        <Statistic title="In progress" value={stats.inProgress} />
-        <Statistic title="Submitted" value={stats.submitted} />
-        <Statistic title="Needs marking" value={stats.needsMarking} />
-        <Statistic
-          title="Average score"
+      <MetricGrid label="Results so far">
+        <MetricCard label="In progress" value={stats.inProgress} icon={<FormOutlined />} tone="blue" loading={loading} />
+        <MetricCard label="Submitted" value={stats.submitted} icon={<CheckCircleOutlined />} tone="green" loading={loading} />
+        <MetricCard label="Needs marking" value={stats.needsMarking} icon={<EditOutlined />} tone="amber" loading={loading} />
+        <MetricCard
+          label="Average score"
           value={stats.average}
-          suffix={attemptsQuery.data ? `/ ${attemptsQuery.data.exam.totalPoints}` : undefined}
+          hint={exam ? `Out of ${exam.totalPoints}` : undefined}
+          icon={<BarChartOutlined />}
+          tone="violet"
+          loading={loading}
         />
-      </Space>
-      <Table<AttemptSummary>
+      </MetricGrid>
+      <DataTable<AttemptSummary>
+        framed
         rowKey="id"
-        size="middle"
-        loading={attemptsQuery.isPending}
+        loading={loading}
         dataSource={attempts}
-        scroll={{ x: "max-content" }}
-        locale={{ emptyText: <Empty description="No one has started yet" /> }}
-        onRow={(row) => ({
-          onClick: () => setOpenAttemptId(row.id),
-          style: { cursor: "pointer" },
-        })}
+        scroll={{ x: 900 }}
+        pagination={{ pageSize: 20, hideOnSinglePage: true, showSizeChanger: false }}
+        emptyText="No one has started yet."
+        onRow={(row) => ({ onClick: () => setOpenAttemptId(row.id), className: "ox-row" })}
         columns={[
           {
             title: "Student",
             key: "student",
             render: (_, a) => (
-              <div>
-                <div className="font-medium">{studentName(a.student)}</div>
-                <Typography.Text type="secondary" className="text-xs">
-                  {a.student.admissionNumber}
-                </Typography.Text>
-              </div>
+              <>
+                <button
+                  type="button"
+                  className="ui-row-link"
+                  aria-label={`Open ${studentName(a.student)}, attempt ${a.attemptNumber}`}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setOpenAttemptId(a.id);
+                  }}
+                >
+                  {studentName(a.student)}
+                </button>
+                <span className="ui-cell-note">
+                  {[a.student.admissionNumber, `attempt ${a.attemptNumber}`].filter(Boolean).join(" · ")}
+                </span>
+              </>
             ),
           },
-          { title: "#", dataIndex: "attemptNumber", width: 50 },
           {
             title: "Status",
-            dataIndex: "status",
-            render: (s: string, a) => (
-              <Space size={4}>
-                <Tag color={ATTEMPT_STATUS[s]?.color}>
-                  {ATTEMPT_STATUS[s]?.label ?? s}
-                </Tag>
-                {a.gradingStatus === "NEEDS_MANUAL" ? (
-                  <Tag color="gold">Needs marking</Tag>
-                ) : null}
-              </Space>
+            key: "status",
+            render: (_, a) => (
+              <span className="ox-badges">
+                <AttemptStatusBadge status={a.status} />
+                {a.gradingStatus === "NEEDS_MANUAL" ? <Badge tone="warning">Needs marking</Badge> : null}
+              </span>
+            ),
+          },
+          {
+            title: "Score",
+            key: "score",
+            render: (_, a) => (a.score === null ? "—" : `${a.score} / ${a.maxScore}`),
+          },
+          {
+            title: "Time",
+            key: "time",
+            render: (_, a) => (
+              <>
+                {dayjs(a.startedAt).format("MMM D, HH:mm")}
+                <span className="ui-cell-note">
+                  {a.submittedAt ? `submitted ${dayjs(a.submittedAt).format("HH:mm")}` : "not submitted"}
+                </span>
+              </>
             ),
           },
           {
             title: "Browser",
             dataIndex: "startedInSeb",
             render: (inSeb?: boolean) =>
-              inSeb ? <Tag color="geekblue">SEB</Tag> : <Tag>Browser</Tag>,
-          },
-          {
-            title: "Score",
-            key: "score",
-            render: (_, a) =>
-              a.score === null ? "—" : `${a.score} / ${a.maxScore}`,
-          },
-          {
-            title: "Started",
-            dataIndex: "startedAt",
-            render: (v: string) => dayjs(v).format("MMM D, HH:mm"),
-          },
-          {
-            title: "Submitted",
-            dataIndex: "submittedAt",
-            render: (v: string | null) => (v ? dayjs(v).format("HH:mm") : "—"),
-          },
-          {
-            title: "",
-            key: "actions",
-            render: (_, a) =>
-              a.status === "IN_PROGRESS" ? (
-                <span onClick={(e) => e.stopPropagation()}>
-                  <ExtendTimeButton examId={examId} attemptId={a.id} />
-                </span>
-              ) : null,
+              inSeb ? <Badge tone="info">SEB</Badge> : <Badge>Normal</Badge>,
           },
           {
             title: "Flags",
             dataIndex: "flaggedEvents",
             render: (n?: number) =>
               n ? (
-                <Tooltip title="Left the exam window, exited fullscreen or sent answers late">
-                  <Tag color="red" icon={<WarningOutlined />}>
-                    {n}
-                  </Tag>
-                </Tooltip>
+                <Badge
+                  tone="danger"
+                  title="Left the exam window, exited fullscreen or sent answers late"
+                >
+                  <WarningOutlined aria-hidden="true" /> {n}
+                </Badge>
               ) : (
                 "—"
               ),
+          },
+          {
+            title: <span className="sr-only">Actions</span>,
+            key: "actions",
+            width: 150,
+            render: (_, a) =>
+              a.status === "IN_PROGRESS" ? (
+                <span onClick={(e) => e.stopPropagation()}>
+                  <ExtendTimeButton examId={examId} attempt={a} />
+                </span>
+              ) : null,
           },
         ]}
       />
@@ -524,13 +224,7 @@ export function ExamResultsPanel({ examId }: { examId: string }) {
         attemptId={openAttemptId}
         onClose={() => setOpenAttemptId(null)}
       />
-      {exam ? (
-        <PushScoresModal
-          exam={exam}
-          open={pushOpen}
-          onClose={() => setPushOpen(false)}
-        />
-      ) : null}
+      {exam ? <PushScoresModal exam={exam} open={pushOpen} onClose={() => setPushOpen(false)} /> : null}
     </div>
   );
 }

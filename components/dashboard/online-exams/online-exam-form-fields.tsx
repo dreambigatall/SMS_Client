@@ -1,5 +1,15 @@
 "use client";
 
+import {
+  Form,
+  FormDateTime,
+  FormInput,
+  FormMultiSelect,
+  FormNumberInput,
+  FormSelect,
+  FormSwitch,
+  FormTextarea,
+} from "@/components/ui";
 import { PERMISSIONS } from "@/lib/constants";
 import {
   academicYearsQueryOptions,
@@ -13,24 +23,20 @@ import {
 } from "@/store/serverstate/server/online-exams/types";
 import { getSessionUser } from "@/store/uistate/user-session";
 import { useQuery } from "@tanstack/react-query";
-import {
-  DatePicker,
-  Form,
-  Input,
-  InputNumber,
-  Select,
-  Switch,
-  type FormInstance,
-} from "antd";
-import type dayjs from "dayjs";
+import type { FormInstance } from "antd";
 import { useMemo } from "react";
+
+/** How the date and time boxes hold a value: local time, to the minute. */
+export const LOCAL_DATE_TIME = "YYYY-MM-DDTHH:mm";
 
 export type OnlineExamFormValues = {
   title: string;
   subjectId: string;
   academicYearId: string;
   sectionIds: string[];
-  window: [dayjs.Dayjs, dayjs.Dayjs];
+  /** Local times, as LOCAL_DATE_TIME. */
+  opensAt: string;
+  closesAt: string;
   durationMinutes: number;
   maxAttempts: number;
   resultsVisibility: ResultsVisibility;
@@ -62,13 +68,15 @@ function sectionLabel(section?: {
 export function OnlineExamFormFields({
   form,
   lockStructure,
-  lockSchedule,
+  lockOpening,
+  lockClosing,
 }: {
   form: FormInstance<OnlineExamFormValues>;
   /** Subject, year, sections, duration, attempts, shuffle. */
   lockStructure?: boolean;
-  /** Opening time (closing time stays editable while published). */
-  lockSchedule?: boolean;
+  /** The opening time; the closing time stays editable while published. */
+  lockOpening?: boolean;
+  lockClosing?: boolean;
 }) {
   const canManageAll = useCanManageAllOnlineExams();
   const subjectId = Form.useWatch("subjectId", form);
@@ -142,19 +150,19 @@ export function OnlineExamFormFields({
       <Form.Item
         name="title"
         label="Title"
-        rules={[{ required: true, max: 160 }]}
+        rules={[{ required: true, max: 160, message: "Enter a title of up to 160 characters" }]}
       >
-        <Input placeholder="e.g. Grade 9 Algebra — Unit 3 quiz" />
+        <FormInput placeholder="e.g. Grade 9 Algebra — Unit 3 quiz" />
       </Form.Item>
-      <div className="grid grid-cols-1 gap-x-3 md:grid-cols-2">
+      <div className="ox-form-row">
         <Form.Item
           name="academicYearId"
           label="Academic year"
-          rules={[{ required: true }]}
+          rules={[{ required: true, message: "Choose a year" }]}
         >
-          <Select
+          <FormSelect
             options={yearOptions}
-            loading={yearsQuery.isFetching}
+            placeholder="Choose a year"
             disabled={lockStructure}
             onChange={() => form.setFieldValue("sectionIds", [])}
           />
@@ -162,14 +170,16 @@ export function OnlineExamFormFields({
         <Form.Item
           name="subjectId"
           label="Subject"
-          rules={[{ required: true }]}
+          rules={[{ required: true, message: "Choose a subject" }]}
         >
-          <Select
+          <FormSelect
             options={subjectOptions}
-            showSearch
-            optionFilterProp="label"
+            placeholder={
+              subjectsQuery.isFetching || myAssignmentsQuery.isFetching
+                ? "Loading subjects…"
+                : "Choose a subject"
+            }
             disabled={lockStructure}
-            loading={subjectsQuery.isFetching || myAssignmentsQuery.isFetching}
             onChange={() => {
               if (!canManageAll) form.setFieldValue("sectionIds", []);
             }}
@@ -178,85 +188,81 @@ export function OnlineExamFormFields({
       </div>
       <Form.Item
         name="sectionIds"
-        label="Classes (sections)"
-        rules={[{ required: true, message: "Pick at least one section" }]}
-        extra={
-          canManageAll
-            ? undefined
-            : "Only sections where you teach this subject are listed."
-        }
+        label="Classes"
+        rules={[{ required: true, message: "Pick at least one class" }]}
+        extra={canManageAll ? undefined : "Only classes where you teach this subject are listed."}
       >
-        <Select
-          mode="multiple"
+        <FormMultiSelect
           options={sectionOptions}
-          optionFilterProp="label"
+          placeholder="Choose one or more classes"
           disabled={lockStructure}
         />
       </Form.Item>
-      <Form.Item
-        name="window"
-        label="Available from / until"
-        rules={[{ required: true }]}
-        extra="Students can start any time in this window. Late starters get less time if the window closes first."
-      >
-        <DatePicker.RangePicker
-          showTime={{ format: "HH:mm" }}
-          format="YYYY-MM-DD HH:mm"
-          className="w-full"
-          disabled={lockSchedule ? [true, false] : undefined}
-        />
-      </Form.Item>
-      <div className="grid grid-cols-1 gap-x-3 md:grid-cols-3">
+      <div className="ox-form-row">
+        <Form.Item
+          name="opensAt"
+          label="Opens"
+          rules={[{ required: true, message: "Choose when it opens" }]}
+        >
+          <FormDateTime disabled={lockOpening} />
+        </Form.Item>
+        <Form.Item
+          name="closesAt"
+          label="Closes"
+          dependencies={["opensAt"]}
+          rules={[
+            { required: true, message: "Choose when it closes" },
+            {
+              // Both are "2026-12-07T09:30", so comparing the text compares the times.
+              validator: (_, value?: string) => {
+                const opensAt = form.getFieldValue("opensAt") as string | undefined;
+                return value && opensAt && value <= opensAt
+                  ? Promise.reject(new Error("Must be after the opening time"))
+                  : Promise.resolve();
+              },
+            },
+          ]}
+        >
+          <FormDateTime disabled={lockClosing} />
+        </Form.Item>
+      </div>
+      <p className="ox-form-note">
+        Students can start any time between these. Late starters get less time if the exam closes first.
+      </p>
+      <div className="ox-form-row" data-columns="3">
         <Form.Item
           name="durationMinutes"
           label="Time limit (minutes)"
-          rules={[{ required: true }]}
+          rules={[{ required: true, message: "Enter the minutes" }]}
         >
-          <InputNumber
-            min={1}
-            max={600}
-            className="!w-full"
-            disabled={lockStructure}
-          />
+          <FormNumberInput min={1} max={600} disabled={lockStructure} />
         </Form.Item>
         <Form.Item
           name="maxAttempts"
           label="Attempts allowed"
-          rules={[{ required: true }]}
+          rules={[{ required: true, message: "Enter a number" }]}
         >
-          <InputNumber
-            min={1}
-            max={10}
-            className="!w-full"
-            disabled={lockStructure}
-          />
+          <FormNumberInput min={1} max={10} disabled={lockStructure} />
         </Form.Item>
         <Form.Item name="resultsVisibility" label="Show results">
-          <Select
-            options={Object.entries(RESULTS_VISIBILITY_LABELS).map(
-              ([value, label]) => ({ value, label }),
-            )}
+          <FormSelect
+            options={Object.entries(RESULTS_VISIBILITY_LABELS).map(([value, label]) => ({
+              value,
+              label,
+            }))}
           />
         </Form.Item>
       </div>
-      <div className="flex flex-wrap gap-6">
-        <Form.Item
-          name="shuffleQuestions"
-          label="Shuffle question order"
-          valuePropName="checked"
-        >
-          <Switch disabled={lockStructure} />
+      <div className="ox-form-switches">
+        <Form.Item name="shuffleQuestions" valuePropName="checked" noStyle>
+          <FormSwitch disabled={lockStructure}>Shuffle question order</FormSwitch>
         </Form.Item>
-        <Form.Item
-          name="shuffleOptions"
-          label="Shuffle answer options"
-          valuePropName="checked"
-        >
-          <Switch disabled={lockStructure} />
+        <Form.Item name="shuffleOptions" valuePropName="checked" noStyle>
+          <FormSwitch disabled={lockStructure}>Shuffle answer options</FormSwitch>
         </Form.Item>
       </div>
-      <Form.Item name="instructions" label="Instructions for students">
-        <Input.TextArea rows={3} maxLength={5000} showCount />
+      <Form.Item name="instructions" label="Instructions for students (optional)">
+        <FormTextarea rows={4} maxLength={5000} placeholder="What to bring, what is allowed, how it is marked" />
       </Form.Item>
     </>
   );
