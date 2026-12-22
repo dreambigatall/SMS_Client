@@ -117,6 +117,21 @@ export function FormDate({ value, onChange, min, max, disabled, name, calendarLa
   );
 }
 
+export type FormDateTimeProps = Controlled<string> & ItemAria & { disabled?: boolean; name?: string };
+
+/** A date and time box, for <Form.Item>. The value is local time, "2026-12-07T09:30", or "" for none. */
+export function FormDateTime({ value, onChange, ...props }: FormDateTimeProps) {
+  return (
+    <Input
+      type="datetime-local"
+      className="ui-fill"
+      value={value ?? ""}
+      onValueChange={(next) => onChange?.(next)}
+      {...props}
+    />
+  );
+}
+
 export type FormTextareaProps = Controlled<string> &
   Omit<ComponentProps<typeof Textarea>, "value" | "defaultValue" | "onChange" | "onValueChange" | "children">;
 

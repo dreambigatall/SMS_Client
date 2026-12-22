@@ -1,64 +1,136 @@
 "use client";
 
-import { PageHeader, toast } from "@/components/ui";
+import {
+  Badge,
+  Button,
+  DataTable,
+  Form,
+  LoadError,
+  Modal,
+  PageHeader,
+  Panel,
+  SelectField,
+  toast,
+} from "@/components/ui";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { academicYearsQueryOptions } from "@/store/serverstate/server/academics/queries";
 import { useCreateOnlineExam } from "@/store/serverstate/server/online-exams/mutation";
 import { onlineExamsQueryOptions } from "@/store/serverstate/server/online-exams/queries";
-import {
-  EXAM_STATUS_COLORS,
-  type OnlineExamStatus,
-  type OnlineExamSummary,
+import type {
+  OnlineExamStatus,
+  OnlineExamSummary,
 } from "@/store/serverstate/server/online-exams/types";
 import { FormOutlined, PlusOutlined } from "@ant-design/icons";
 import { useQuery } from "@tanstack/react-query";
-import {
-  Button,
-  Card,
-  Empty,
-  Form,
-  Modal,
-  Select,
-  Space,
-  Table,
-  Tag,
-  Typography,
-} from "antd";
 import dayjs from "dayjs";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import {
+  count,
+  EXAM_STATUS_LABELS,
+  ExamStatusBadge,
+  formatWindow,
+  sectionName,
+} from "./exam-bits";
+import {
+  LOCAL_DATE_TIME,
   OnlineExamFormFields,
   type OnlineExamFormValues,
 } from "./online-exam-form-fields";
+import "./online-exams.css";
 
-export function formatWindow(opensAt: string, closesAt: string) {
-  const o = dayjs(opensAt);
-  const c = dayjs(closesAt);
-  return o.isSame(c, "day")
-    ? `${o.format("MMM D, HH:mm")} – ${c.format("HH:mm")}`
-    : `${o.format("MMM D, HH:mm")} – ${c.format("MMM D, HH:mm")}`;
+/** A select can't hold "no value" as a choice, so "all" stands for it. */
+const ALL = "all";
+const PAGE_SIZE = 20;
+
+const STATUS_OPTIONS = [
+  { value: ALL, label: "All statuses" },
+  ...(Object.keys(EXAM_STATUS_LABELS) as OnlineExamStatus[]).map((s) => ({
+    value: s,
+    label: EXAM_STATUS_LABELS[s],
+  })),
+];
+
+const examHref = (id: string) => `/dashboard/academics/online-exams/${id}`;
+
+function NewExamForm({
+  currentYearId,
+  onClose,
+}: {
+  currentYearId?: string;
+  onClose: () => void;
+}) {
+  const router = useRouter();
+  const [form] = Form.useForm<OnlineExamFormValues>();
+  const createExam = useCreateOnlineExam();
+  const [initialValues] = useState<Partial<OnlineExamFormValues>>(() => {
+    const tomorrow = dayjs().add(1, "day").minute(0).second(0);
+    return {
+      academicYearId: currentYearId,
+      durationMinutes: 30,
+      maxAttempts: 1,
+      resultsVisibility: "AFTER_CLOSE",
+      shuffleQuestions: false,
+      shuffleOptions: false,
+      opensAt: tomorrow.hour(9).format(LOCAL_DATE_TIME),
+      closesAt: tomorrow.hour(17).format(LOCAL_DATE_TIME),
+    };
+  });
+
+  return (
+    <Form<OnlineExamFormValues>
+      form={form}
+      layout="vertical"
+      requiredMark={false}
+      initialValues={initialValues}
+      onFinish={async (values) => {
+        try {
+          const exam = await createExam.mutateAsync({
+            title: values.title,
+            subjectId: values.subjectId,
+            academicYearId: values.academicYearId,
+            sectionIds: values.sectionIds,
+            opensAt: dayjs(values.opensAt).toISOString(),
+            closesAt: dayjs(values.closesAt).toISOString(),
+            durationMinutes: values.durationMinutes,
+            maxAttempts: values.maxAttempts,
+            resultsVisibility: values.resultsVisibility,
+            shuffleQuestions: values.shuffleQuestions,
+            shuffleOptions: values.shuffleOptions,
+            instructions: values.instructions || undefined,
+          });
+          toast.success("Draft created. Now add questions.");
+          onClose();
+          router.push(examHref(exam.id));
+        } catch (e) {
+          toast.error(getApiErrorMessage(e, "Could not create the exam."));
+        }
+      }}
+    >
+      <OnlineExamFormFields form={form} />
+      <div className="ui-modal-foot">
+        <Button type="button" variant="quiet" onClick={onClose}>
+          Cancel
+        </Button>
+        <Button type="submit" variant="primary" disabled={createExam.isPending}>
+          {createExam.isPending ? "Creating…" : "Create draft"}
+        </Button>
+      </div>
+    </Form>
+  );
 }
 
 export function OnlineExamsWorkspace() {
   const router = useRouter();
-  const [form] = Form.useForm<OnlineExamFormValues>();
   const [createOpen, setCreateOpen] = useState(false);
-  const [initialValues, setInitialValues] =
-    useState<Partial<OnlineExamFormValues>>();
   const [status, setStatus] = useState<OnlineExamStatus>();
   const [academicYearId, setAcademicYearId] = useState<string>();
 
   const yearsQuery = useQuery(academicYearsQueryOptions());
-  const examsQuery = useQuery(
-    onlineExamsQueryOptions({ status, academicYearId }),
-  );
-  const createExam = useCreateOnlineExam();
-
-  const currentYearId = useMemo(
-    () => yearsQuery.data?.find((y) => y.isCurrent)?.id,
-    [yearsQuery.data],
-  );
+  const examsQuery = useQuery(onlineExamsQueryOptions({ status, academicYearId }));
+  const currentYearId = yearsQuery.data?.find((y) => y.isCurrent)?.id;
+  const filtered = Boolean(status || academicYearId);
 
   return (
     <div>
@@ -67,167 +139,126 @@ export function OnlineExamsWorkspace() {
         title="Online exams"
         description="Build timed quizzes and tests that students take online. Answers save automatically, time is enforced by the server, and objective questions are marked for you."
         actions={
-          <Button
-            type="primary"
-            size="large"
-            icon={<PlusOutlined />}
-            onClick={() => {
-              setInitialValues({
-                academicYearId: currentYearId,
-                durationMinutes: 30,
-                maxAttempts: 1,
-                resultsVisibility: "AFTER_CLOSE",
-                shuffleQuestions: false,
-                shuffleOptions: false,
-                window: [
-                  dayjs().add(1, "day").hour(9).minute(0).second(0),
-                  dayjs().add(1, "day").hour(17).minute(0).second(0),
-                ],
-              });
-              setCreateOpen(true);
-            }}
-          >
-            New online exam
+          <Button variant="primary" onClick={() => setCreateOpen(true)}>
+            <PlusOutlined aria-hidden="true" /> New online exam
           </Button>
         }
       />
 
-      <Card
-        variant="outlined"
-        className="overflow-hidden border-brand/10 bg-white/90 shadow-md shadow-brand/5"
-        styles={{ body: { padding: 0 } }}
-        title={
-          <Space wrap>
-            <Select
-              allowClear
-              placeholder="All years"
-              style={{ minWidth: 160 }}
-              value={academicYearId}
-              onChange={setAcademicYearId}
-              options={(yearsQuery.data ?? []).map((y) => ({
-                value: y.id,
-                label: y.name,
-              }))}
-            />
-            <Select
-              allowClear
-              placeholder="All statuses"
-              style={{ minWidth: 150 }}
-              value={status}
-              onChange={setStatus}
-              options={(
-                ["DRAFT", "PUBLISHED", "CLOSED", "ARCHIVED"] as const
-              ).map((s) => ({ value: s, label: s.toLowerCase() }))}
-            />
-          </Space>
-        }
-      >
-        <Table<OnlineExamSummary>
+      <Panel className="ox-filters">
+        <div className="ui-toolbar">
+          <SelectField
+            label="Academic year"
+            options={[
+              { value: ALL, label: "All years" },
+              ...(yearsQuery.data ?? []).map((y) => ({ value: y.id, label: y.name })),
+            ]}
+            value={academicYearId ?? ALL}
+            onValueChange={(next) => setAcademicYearId(next && next !== ALL ? next : undefined)}
+          />
+          <SelectField
+            label="Status"
+            options={STATUS_OPTIONS}
+            value={status ?? ALL}
+            onValueChange={(next) =>
+              setStatus(next && next !== ALL ? (next as OnlineExamStatus) : undefined)
+            }
+          />
+        </div>
+      </Panel>
+
+      {examsQuery.isError ? (
+        <LoadError
+          message={getApiErrorMessage(examsQuery.error, "The exams could not be loaded.")}
+          onRetry={examsQuery.refetch}
+        />
+      ) : (
+        <DataTable<OnlineExamSummary>
+          framed
           rowKey="id"
           loading={examsQuery.isPending}
           dataSource={examsQuery.data ?? []}
-          size="middle"
-          scroll={{ x: "max-content" }}
+          scroll={{ x: 820 }}
+          pagination={{ pageSize: PAGE_SIZE, hideOnSinglePage: true, showSizeChanger: false }}
           onRow={(row) => ({
-            onClick: () => router.push(`/dashboard/academics/online-exams/${row.id}`),
-            style: { cursor: "pointer" },
+            onClick: () => router.push(examHref(row.id)),
+            className: "ox-row",
           })}
-          locale={{
-            emptyText: (
-              <Empty
-                image={Empty.PRESENTED_IMAGE_SIMPLE}
-                description="No online exams yet"
-              />
-            ),
-          }}
+          emptyText={
+            filtered
+              ? "No exams match these filters."
+              : "No online exams yet. Create one to start adding questions."
+          }
           columns={[
             {
               title: "Exam",
               key: "title",
               render: (_, row) => (
-                <div>
-                  <div className="font-medium text-neutral-900">{row.title}</div>
-                  <Typography.Text type="secondary" className="text-xs">
-                    {row.subject.name ?? "—"} ·{" "}
-                    {row.sections
-                      .map((s) =>
-                        [s.classLevel, s.stream, s.name]
-                          .filter(Boolean)
-                          .join(" "),
-                      )
-                      .join(", ")}
-                  </Typography.Text>
-                </div>
+                <>
+                  <Link
+                    href={examHref(row.id)}
+                    className="ui-row-link"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    {row.title}
+                  </Link>
+                  <span className="ui-cell-note">
+                    {[
+                      row.subject.name,
+                      row.sections.map((s) => sectionName(row, s.id)).join(", "),
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </span>
+                </>
               ),
             },
             {
               title: "Status",
-              dataIndex: "status",
-              render: (s: OnlineExamStatus, row) => (
-                <Space size={4}>
-                  <Tag color={EXAM_STATUS_COLORS[s]}>{s.toLowerCase()}</Tag>
-                  {row.sebRequired ? <Tag color="geekblue">SEB</Tag> : null}
-                </Space>
+              key: "status",
+              width: 190,
+              render: (_, row) => (
+                <span className="ox-badges">
+                  <ExamStatusBadge status={row.status} />
+                  {row.sebRequired ? <Badge tone="info">SEB</Badge> : null}
+                </span>
               ),
             },
             {
-              title: "Window",
+              title: "Available",
               key: "window",
-              render: (_, row) => formatWindow(row.opensAt, row.closesAt),
+              width: 250,
+              render: (_, row) => (
+                <>
+                  {formatWindow(row.opensAt, row.closesAt)}
+                  <span className="ui-cell-note">{row.durationMinutes} min to finish</span>
+                </>
+              ),
             },
             {
-              title: "Time limit",
-              dataIndex: "durationMinutes",
-              render: (m: number) => `${m} min`,
+              title: "Questions",
+              key: "questions",
+              width: 120,
+              render: (_, row) => (
+                <>
+                  {row.questionCount}
+                  <span className="ui-cell-note">{count(row.totalPoints, "point")}</span>
+                </>
+              ),
             },
-            { title: "Questions", dataIndex: "questionCount" },
-            { title: "Points", dataIndex: "totalPoints" },
-            { title: "Attempts", dataIndex: "attemptCount" },
+            { title: "Attempts", dataIndex: "attemptCount", width: 110 },
           ]}
         />
-      </Card>
+      )}
 
       <Modal
-        title="New online exam"
         open={createOpen}
-        onCancel={() => setCreateOpen(false)}
-        okText="Create draft"
-        onOk={() => form.submit()}
-        okButtonProps={{ loading: createExam.isPending }}
-        width={720}
-        destroyOnHidden
+        onOpenChange={setCreateOpen}
+        title="New online exam"
+        description="Set it up as a draft. Students see nothing until you publish it."
+        size="lg"
       >
-        <Form<OnlineExamFormValues>
-          form={form}
-          layout="vertical"
-          preserve={false}
-          initialValues={initialValues}
-          onFinish={async (values) => {
-            try {
-              const exam = await createExam.mutateAsync({
-                title: values.title,
-                subjectId: values.subjectId,
-                academicYearId: values.academicYearId,
-                sectionIds: values.sectionIds,
-                opensAt: values.window[0].toISOString(),
-                closesAt: values.window[1].toISOString(),
-                durationMinutes: values.durationMinutes,
-                maxAttempts: values.maxAttempts,
-                resultsVisibility: values.resultsVisibility,
-                shuffleQuestions: values.shuffleQuestions,
-                shuffleOptions: values.shuffleOptions,
-                instructions: values.instructions || undefined,
-              });
-              toast.success("Draft created. Now add questions.");
-              setCreateOpen(false);
-              router.push(`/dashboard/academics/online-exams/${exam.id}`);
-            } catch (e) {
-              toast.error(getApiErrorMessage(e, "Could not create the exam."));
-            }
-          }}
-        >
-          <OnlineExamFormFields form={form} />
-        </Form>
+        <NewExamForm currentYearId={currentYearId} onClose={() => setCreateOpen(false)} />
       </Modal>
     </div>
   );

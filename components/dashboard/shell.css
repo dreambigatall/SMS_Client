@@ -1,5 +1,25 @@
 /* The signed-in app frame: one bordered panel with a tinted sidebar and the work area. */
 
+/*
+  The frame keeps its own, tighter sizes: the sidebar and top bar are denser than the
+  pages inside them. Page sizes come from design/tokens.css. (The menus open outside
+  .app-aside, so they are listed too.)
+*/
+.app-skip-link,
+.app-aside,
+.app-topbar,
+.app-drawer,
+.app-tooltip,
+.app-menu,
+.app-checking {
+  --type-sm: 13px;
+  --control-md: 2.5rem;
+  --control-sm: calc(var(--control-md) / var(--scale));
+  --corner: 6px;
+  --corner-lg: 12px;
+  --corner-card: 14px;
+}
+
 .app-shell {
   min-height: 100dvh;
   padding: var(--frame-gap);

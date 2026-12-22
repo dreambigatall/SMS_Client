@@ -28,6 +28,9 @@ Ant Design for Table, Form (layout and rules), Descriptions, Steps, Empty, Skele
   variables; don't write raw hex colours in screens.
 - Token names avoid Tailwind's theme names: type sizes are `--type-xs` to `--type-4xl`, corners
   `--corner-*`, shadows `--elevation-*`, control heights `--control-sm|md|lg`.
+- Pages are roomy: 44px controls, table rows of about 56px, 16px panel corners, 24px between
+  panels. Use `size="small"` on `DataTable` only for dense grids (gradebook, attendance). The
+  sidebar and top bar keep their own tighter sizes, set at the top of `shell.css`.
 - Page pieces: `PageHeader` (the page's one h1, note, actions, optional back link),
   `MetricGrid` + `MetricCard` (numbers on soft fills), and `DataTable` (Ant Design's Table, themed
   by the `Table` tokens in `lib/theme.ts`, no pagination unless passed). Their CSS is in
@@ -37,6 +40,10 @@ Ant Design for Table, Form (layout and rules), Descriptions, Steps, Empty, Skele
   `MetricGrid`, `DataTable`, `QuickLinks`, `Pager`, `Segmented`, `DateRangeField`, `Avatar`;
   `Badge` instead of `Tag`, `Notice` instead of `Alert`. Take the kept antd parts (`Form`,
   `Descriptions`, `Empty`, `Skeleton`, `Result`, `Steps`) from `components/ui` too.
+- Entry pieces: `RadioList` (choices as cards), `TagInput` (short entries), `PointsInput` (marks with
+  decimals; the ui-sdk number input snaps to whole steps), `FormDateTime` (date and time in one box),
+  `MenuButton` (a button that opens choices), `Facts` (label and value rows), `LoadError` (failed
+  load with a retry). `Modal placement="side"` is the replacement for antd `Drawer`.
 - Dialogs: `Modal` (title, close button, optional `footer`), not antd `Modal`. Its content
   unmounts on close, so put a form inside in its own component with its own `Form.useForm()`;
   that component draws its buttons in a `ui-modal-foot`. Popconfirm becomes `confirm({ action })`,

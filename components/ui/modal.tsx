@@ -20,6 +20,8 @@ export type ModalProps = {
   footer?: ReactNode;
   /** sm 26rem, md 34rem (default), lg 48rem. */
   size?: "sm" | "md" | "lg";
+  /** "side" fills the right edge from top to bottom, for reading through something long. */
+  placement?: "center" | "side";
   children?: ReactNode;
 };
 
@@ -28,11 +30,11 @@ export type ModalProps = {
  * Its content leaves the page when it closes, so a form inside starts fresh each time:
  * put the form in its own component, with its own Form.useForm().
  */
-export function Modal({ open, onOpenChange, title, description, footer, size = "md", children }: ModalProps) {
+export function Modal({ open, onOpenChange, title, description, footer, size = "md", placement = "center", children }: ModalProps) {
   return (
     <Dialog open={open} onOpenChange={(next) => onOpenChange(next)}>
       <DialogBackdrop />
-      <DialogContent className="ui-modal" data-size={size}>
+      <DialogContent className="ui-modal" data-size={size} data-placement={placement}>
         <header className="ui-modal-head">
           <DialogTitle>{title}</DialogTitle>
           <DialogClose className="ui-modal-close" aria-label="Close" />

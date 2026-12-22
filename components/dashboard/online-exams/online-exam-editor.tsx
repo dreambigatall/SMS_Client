@@ -1,6 +1,22 @@
 "use client";
 
-import { PageHeader, toast } from "@/components/ui";
+import {
+  Badge,
+  Button,
+  confirm,
+  Facts,
+  Form,
+  Notice,
+  PageHeader,
+  Panel,
+  Result,
+  Skeleton,
+  Tabs,
+  TabsList,
+  TabsPanel,
+  TabsTab,
+  toast,
+} from "@/components/ui";
 import { getApiErrorMessage } from "@/lib/api-error";
 import {
   useDeleteOnlineExam,
@@ -9,46 +25,33 @@ import {
   useUpdateOnlineExamStatus,
 } from "@/store/serverstate/server/online-exams/mutation";
 import { onlineExamDetailQueryOptions } from "@/store/serverstate/server/online-exams/queries";
-import {
-  EXAM_STATUS_COLORS,
-  RESULTS_VISIBILITY_LABELS,
-  type OnlineExamDetail,
-  type OnlineExamQuestion,
-  type OnlineExamStatus,
-  type UpdateOnlineExamDto,
+import type {
+  OnlineExamDetail,
+  OnlineExamQuestion,
+  OnlineExamStatus,
+  UpdateOnlineExamDto,
 } from "@/store/serverstate/server/online-exams/types";
-import { ArrowLeftOutlined, FormOutlined, SaveOutlined } from "@ant-design/icons";
+import { useSaveExamToBank } from "@/store/serverstate/server/question-bank/api";
+import { DatabaseOutlined, SaveOutlined } from "@ant-design/icons";
 import { useQuery } from "@tanstack/react-query";
-import {
-  Alert,
-  Button,
-  Card,
-  Descriptions,
-  Form,
-  Popconfirm,
-  Result,
-  Skeleton,
-  Space,
-  Tabs,
-  Tag,
-  Tooltip,
-  Typography,
-} from "antd";
 import dayjs from "dayjs";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
+import { ImportFromBankModal } from "../question-bank/import-from-bank-modal";
+import { count, ExamStatusBadge, formatWindow } from "./exam-bits";
 import { ExamResultsPanel } from "./exam-results-panel";
+import { ExamRosterPanel } from "./exam-roster-panel";
 import {
+  LOCAL_DATE_TIME,
   OnlineExamFormFields,
   type OnlineExamFormValues,
 } from "./online-exam-form-fields";
-import { formatWindow } from "./online-exams-workspace";
+import "./online-exams.css";
 import { QuestionBuilder, questionProblems } from "./question-builder";
 import { SebSettingsPanel } from "./seb-settings-panel";
-import { ExamRosterPanel } from "./exam-roster-panel";
-import { ImportFromBankModal } from "../question-bank/import-from-bank-modal";
-import { useSaveExamToBank } from "@/store/serverstate/server/question-bank/api";
+
+const LIST_HREF = "/dashboard/academics/online-exams";
 
 function toFormValues(exam: OnlineExamDetail): OnlineExamFormValues {
   return {
@@ -56,7 +59,8 @@ function toFormValues(exam: OnlineExamDetail): OnlineExamFormValues {
     subjectId: exam.subject.id,
     academicYearId: exam.academicYear.id,
     sectionIds: exam.sections.map((s) => s.id),
-    window: [dayjs(exam.opensAt), dayjs(exam.closesAt)],
+    opensAt: dayjs(exam.opensAt).format(LOCAL_DATE_TIME),
+    closesAt: dayjs(exam.closesAt).format(LOCAL_DATE_TIME),
     durationMinutes: exam.durationMinutes,
     maxAttempts: exam.maxAttempts,
     resultsVisibility: exam.resultsVisibility,
@@ -66,370 +70,227 @@ function toFormValues(exam: OnlineExamDetail): OnlineExamFormValues {
   };
 }
 
-function StatusActions({ exam }: { exam: OnlineExamDetail }) {
+/** The box holds whole minutes: a time nobody changed goes back with the seconds it had. */
+function toIso(local: string, saved: string) {
+  return dayjs(saved).format(LOCAL_DATE_TIME) === local ? saved : dayjs(local).toISOString();
+}
+
+function StatusActions({ exam, unsaved }: { exam: OnlineExamDetail; unsaved: boolean }) {
   const router = useRouter();
   const updateStatus = useUpdateOnlineExamStatus();
   const deleteExam = useDeleteOnlineExam();
+  const busy = updateStatus.isPending;
 
-  const go = async (status: OnlineExamStatus, done: string) => {
+  const change = async (status: OnlineExamStatus, done: string) => {
     try {
       await updateStatus.mutateAsync({ examId: exam.id, status });
-      toast.success(done);
     } catch (e) {
-      toast.error(getApiErrorMessage(e, "Could not change the status."));
+      throw new Error(getApiErrorMessage(e, "Could not change the status."));
     }
+    toast.success(done);
   };
-  const loading = updateStatus.isPending;
+  /** For changes that need no question first: a problem shows as a toast. */
+  const changeNow = (status: OnlineExamStatus, done: string) =>
+    void change(status, done).catch((e: Error) => toast.error(e.message));
 
-  return (
-    <Space wrap>
-      {exam.status === "DRAFT" ? (
-        <>
-          <Popconfirm
-            title="Publish this exam?"
-            description="Students in the selected classes will see it. Questions can't be edited after publishing."
-            onConfirm={() => go("PUBLISHED", "Published.")}
-          >
-            <Button type="primary" loading={loading}>
-              Publish
-            </Button>
-          </Popconfirm>
-          {exam.attemptCount === 0 ? (
-            <Popconfirm
-              title="Delete this draft?"
-              onConfirm={async () => {
-                try {
-                  await deleteExam.mutateAsync(exam.id);
+  if (exam.status === "DRAFT") {
+    return (
+      <>
+        {exam.attemptCount === 0 ? (
+          <Button
+            variant="quiet"
+            className="ui-danger-text"
+            onClick={() =>
+              void confirm({
+                title: "Delete this draft?",
+                description: "Its questions and settings go with it. This can't be undone.",
+                confirmLabel: "Delete",
+                pendingLabel: "Deleting…",
+                danger: true,
+                action: async () => {
+                  try {
+                    await deleteExam.mutateAsync(exam.id);
+                  } catch (e) {
+                    throw new Error(getApiErrorMessage(e, "Could not delete."));
+                  }
                   toast.success("Deleted.");
-                  router.replace("/dashboard/academics/online-exams");
-                } catch (e) {
-                  toast.error(getApiErrorMessage(e, "Could not delete."));
-                }
-              }}
-            >
-              <Button danger loading={deleteExam.isPending}>
-                Delete
-              </Button>
-            </Popconfirm>
-          ) : null}
-        </>
-      ) : null}
-      {exam.status === "PUBLISHED" ? (
-        <>
-          {exam.attemptCount === 0 ? (
-            <Button loading={loading} onClick={() => go("DRAFT", "Back to draft.")}>
-              Unpublish
-            </Button>
-          ) : null}
-          <Popconfirm
-            title="Close the exam now?"
-            description="Anyone still writing is submitted automatically."
-            onConfirm={() => go("CLOSED", "Exam closed.")}
+                  router.replace(LIST_HREF);
+                },
+              })
+            }
           >
-            <Button danger loading={loading}>
-              Close now
-            </Button>
-          </Popconfirm>
-        </>
-      ) : null}
-      {exam.status === "CLOSED" ? (
-        <>
-          <Button loading={loading} onClick={() => go("PUBLISHED", "Reopened.")}>
-            Reopen
+            Delete
           </Button>
-          <Button loading={loading} onClick={() => go("ARCHIVED", "Archived.")}>
-            Archive
+        ) : null}
+        <Button
+          variant="primary"
+          disabled={busy}
+          onClick={() =>
+            void confirm({
+              title: "Publish this exam?",
+              description:
+                "Students in the selected classes will see it. Questions can't be edited after publishing.",
+              body: unsaved ? (
+                <Notice tone="warning">
+                  You have question changes that aren&apos;t saved. They won&apos;t be in the published exam.
+                </Notice>
+              ) : null,
+              confirmLabel: "Publish",
+              pendingLabel: "Publishing…",
+              action: () => change("PUBLISHED", "Published."),
+            })
+          }
+        >
+          Publish
+        </Button>
+      </>
+    );
+  }
+
+  if (exam.status === "PUBLISHED") {
+    return (
+      <>
+        {exam.attemptCount === 0 ? (
+          <Button disabled={busy} onClick={() => changeNow("DRAFT", "Back to draft.")}>
+            Unpublish
           </Button>
-        </>
-      ) : null}
-    </Space>
-  );
+        ) : null}
+        <Button
+          variant="danger"
+          disabled={busy}
+          onClick={() =>
+            void confirm({
+              title: "Close the exam now?",
+              description: "Anyone still writing is submitted automatically.",
+              confirmLabel: "Close exam",
+              pendingLabel: "Closing…",
+              danger: true,
+              action: () => change("CLOSED", "Exam closed."),
+            })
+          }
+        >
+          Close now
+        </Button>
+      </>
+    );
+  }
+
+  if (exam.status === "CLOSED") {
+    return (
+      <>
+        <Button disabled={busy} onClick={() => changeNow("ARCHIVED", "Archived.")}>
+          Archive
+        </Button>
+        <Button disabled={busy} onClick={() => changeNow("PUBLISHED", "Reopened.")}>
+          Reopen
+        </Button>
+      </>
+    );
+  }
+  return null;
 }
 
-export function OnlineExamEditor({ examId }: { examId: string }) {
-  const examQuery = useQuery(onlineExamDetailQueryOptions(examId));
-  const exam = examQuery.data;
-  const updateExam = useUpdateOnlineExam();
+function QuestionsTab({
+  exam,
+  draft,
+  onDraftChange,
+}: {
+  exam: OnlineExamDetail;
+  /** Unsaved edits; null means "show what the server has". */
+  draft: OnlineExamQuestion[] | null;
+  onDraftChange: (next: OnlineExamQuestion[] | null) => void;
+}) {
   const replaceQuestions = useReplaceOnlineExamQuestions();
   const saveToBank = useSaveExamToBank();
   const [importOpen, setImportOpen] = useState(false);
-  const [form] = Form.useForm<OnlineExamFormValues>();
-  // Unsaved edits; null means "show what the server has".
-  const [draftQuestions, setDraftQuestions] = useState<
-    OnlineExamQuestion[] | null
-  >(null);
-  const questions = useMemo(
-    () => draftQuestions ?? exam?.questions ?? [],
-    [draftQuestions, exam?.questions],
-  );
-  const questionsDirty = draftQuestions !== null;
-  const [tab, setTab] = useState("questions");
-
-  useEffect(() => {
-    if (exam) form.setFieldsValue(toFormValues(exam));
-  }, [exam, form]);
-
-  const isDraft = exam?.status === "DRAFT";
+  const questions = draft ?? exam.questions;
+  const dirty = draft !== null;
+  const isDraft = exam.status === "DRAFT";
   const problems = useMemo(
     () => questions.flatMap((q) => questionProblems(q)).length,
     [questions],
   );
   const totalPoints = questions.reduce((sum, q) => sum + (q.points || 0), 0);
 
-  if (examQuery.isError) {
-    return (
-      <Result
-        status="404"
-        title="Exam not found"
-        subTitle={getApiErrorMessage(examQuery.error, "You may not have access to it.")}
-        extra={
-          <Link href="/dashboard/academics/online-exams">
-            <Button>Back to online exams</Button>
-          </Link>
+  const save = async () => {
+    try {
+      await replaceQuestions.mutateAsync({ examId: exam.id, questions });
+      onDraftChange(null);
+      toast.success("Questions saved.");
+    } catch (e) {
+      toast.error(getApiErrorMessage(e, "Could not save questions."));
+    }
+  };
+
+  const copyToBank = () =>
+    void confirm({
+      title: "Save these questions to the question bank?",
+      description:
+        "Other teachers of this subject can then reuse them. Questions already in the bank are skipped.",
+      confirmLabel: "Save to bank",
+      pendingLabel: "Saving…",
+      action: async () => {
+        let result: Awaited<ReturnType<typeof saveToBank.mutateAsync>>;
+        try {
+          result = await saveToBank.mutateAsync({ examId: exam.id });
+        } catch (e) {
+          throw new Error(getApiErrorMessage(e, "Could not save to the bank."));
         }
-      />
-    );
-  }
-  if (!exam) return <Skeleton active />;
+        toast.success(
+          `Saved ${count(result.saved, "question")} to the bank${
+            result.duplicates ? `, ${result.duplicates} already there` : ""
+          }.`,
+        );
+      },
+    });
 
   return (
-    <div>
-      <Link
-        href="/dashboard/academics/online-exams"
-        className="mb-3 inline-flex items-center gap-1 text-sm text-brand"
-      >
-        <ArrowLeftOutlined /> All online exams
-      </Link>
-      <PageHeader
-        icon={<FormOutlined />}
-        title={exam.title}
-        description={
-          <span>
-            <Tag color={EXAM_STATUS_COLORS[exam.status]}>
-              {exam.status.toLowerCase()}
-            </Tag>
-            {exam.subject.name} · {formatWindow(exam.opensAt, exam.closesAt)} ·{" "}
-            {exam.durationMinutes} min · {exam.totalPoints} pts
-            {exam.sebRequired ? (
-              <Tag color="geekblue" className="!ml-2">
-                Safe Exam Browser
-              </Tag>
-            ) : null}
-          </span>
-        }
-        actions={<StatusActions exam={exam} />}
-      />
+    <div className="ox-stack ox-narrow">
+      {isDraft ? null : (
+        <Notice tone="info">
+          Questions are locked.{" "}
+          {exam.attemptCount
+            ? "Students have started this exam, so they can no longer change."
+            : "Unpublish the exam to edit them."}
+        </Notice>
+      )}
+      <div className="ox-toolbar">
+        <div className="ox-badges">
+          {isDraft ? (
+            <Button disabled={dirty} onClick={() => setImportOpen(true)}>
+              <DatabaseOutlined aria-hidden="true" /> Add from question bank
+            </Button>
+          ) : null}
+          <Button
+            variant="quiet"
+            disabled={!exam.questions.length || dirty || saveToBank.isPending}
+            onClick={copyToBank}
+          >
+            Save questions to bank
+          </Button>
+        </div>
+        {dirty ? <span className="ox-hint">Save your changes to use the question bank.</span> : null}
+      </div>
 
-      <Tabs
-        activeKey={tab}
-        onChange={setTab}
-        items={[
-          {
-            key: "questions",
-            label: `Questions (${questions.length})`,
-            children: (
-              <div className="max-w-4xl space-y-4">
-                {!isDraft ? (
-                  <Alert
-                    type="info"
-                    showIcon
-                    message="Questions are locked"
-                    description={
-                      exam.attemptCount
-                        ? "Students have started this exam, so the questions can no longer change."
-                        : "Unpublish the exam to edit its questions."
-                    }
-                  />
-                ) : null}
-                <Space wrap>
-                  {isDraft ? (
-                    <Tooltip
-                      title={
-                        questionsDirty
-                          ? "Save your changes first"
-                          : "Pick questions from this subject's bank"
-                      }
-                    >
-                      <Button
-                        disabled={questionsDirty}
-                        onClick={() => setImportOpen(true)}
-                      >
-                        Add from question bank
-                      </Button>
-                    </Tooltip>
-                  ) : null}
-                  <Popconfirm
-                    title="Save these questions to the question bank?"
-                    description="Other teachers of this subject can then reuse them. Questions already in the bank are skipped."
-                    disabled={!exam.questions.length || questionsDirty}
-                    onConfirm={async () => {
-                      try {
-                        const res = await saveToBank.mutateAsync({
-                          examId: exam.id,
-                        });
-                        toast.success(
-                          `Saved ${res.saved} question(s) to the bank${
-                            res.duplicates
-                              ? `, ${res.duplicates} already there`
-                              : ""
-                          }.`,
-                        );
-                      } catch (e) {
-                        toast.error(
-                          getApiErrorMessage(e, "Could not save to the bank."),
-                        );
-                      }
-                    }}
-                  >
-                    <Button
-                      loading={saveToBank.isPending}
-                      disabled={!exam.questions.length || questionsDirty}
-                    >
-                      Save questions to bank
-                    </Button>
-                  </Popconfirm>
-                </Space>
-                <QuestionBuilder
-                  questions={questions}
-                  readOnly={!isDraft}
-                  onChange={setDraftQuestions}
-                />
-                {isDraft ? (
-                  <Card size="small" className="sticky bottom-4 shadow-lg">
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                      <Typography.Text>
-                        {questions.length} question(s) · {totalPoints} points
-                        {problems ? (
-                          <Typography.Text type="warning">
-                            {" "}
-                            · {problems} issue(s) to fix
-                          </Typography.Text>
-                        ) : null}
-                      </Typography.Text>
-                      <Button
-                        type="primary"
-                        icon={<SaveOutlined />}
-                        disabled={!questionsDirty || problems > 0}
-                        loading={replaceQuestions.isPending}
-                        onClick={async () => {
-                          try {
-                            await replaceQuestions.mutateAsync({
-                              examId: exam.id,
-                              questions,
-                            });
-                            setDraftQuestions(null);
-                            toast.success("Questions saved.");
-                          } catch (e) {
-                            toast.error(
-                              getApiErrorMessage(e, "Could not save questions."),
-                            );
-                          }
-                        }}
-                      >
-                        Save questions
-                      </Button>
-                    </div>
-                  </Card>
-                ) : null}
-              </div>
-            ),
-          },
-          {
-            key: "settings",
-            label: "Settings",
-            children: (
-              <Card className="max-w-3xl">
-                {exam.status !== "DRAFT" ? (
-                  <Alert
-                    className="mb-4"
-                    type="info"
-                    showIcon
-                    message={
-                      exam.status === "PUBLISHED"
-                        ? "While published you can change the title, instructions, closing time and when results are shown."
-                        : "You can still change the title, instructions and when results are shown."
-                    }
-                  />
-                ) : null}
-                <Form<OnlineExamFormValues>
-                  form={form}
-                  layout="vertical"
-                  onFinish={async (values) => {
-                    const body: UpdateOnlineExamDto =
-                      exam.status === "DRAFT"
-                        ? {
-                            title: values.title,
-                            subjectId: values.subjectId,
-                            sectionIds: values.sectionIds,
-                            opensAt: values.window[0].toISOString(),
-                            closesAt: values.window[1].toISOString(),
-                            durationMinutes: values.durationMinutes,
-                            maxAttempts: values.maxAttempts,
-                            resultsVisibility: values.resultsVisibility,
-                            shuffleQuestions: values.shuffleQuestions,
-                            shuffleOptions: values.shuffleOptions,
-                            instructions: values.instructions ?? "",
-                          }
-                        : {
-                            title: values.title,
-                            instructions: values.instructions ?? "",
-                            resultsVisibility: values.resultsVisibility,
-                            ...(exam.status === "PUBLISHED"
-                              ? { closesAt: values.window[1].toISOString() }
-                              : {}),
-                          };
-                    try {
-                      await updateExam.mutateAsync({ examId: exam.id, body });
-                      toast.success("Settings saved.");
-                    } catch (e) {
-                      toast.error(getApiErrorMessage(e, "Could not save settings."));
-                    }
-                  }}
-                >
-                  <OnlineExamFormFields
-                    form={form}
-                    lockStructure={exam.status !== "DRAFT"}
-                    lockSchedule={exam.status !== "DRAFT"}
-                  />
-                  <Button
-                    type="primary"
-                    htmlType="submit"
-                    loading={updateExam.isPending}
-                  >
-                    Save settings
-                  </Button>
-                </Form>
-                <Descriptions size="small" className="mt-6" column={1}>
-                  <Descriptions.Item label="Results">
-                    {RESULTS_VISIBILITY_LABELS[exam.resultsVisibility]}
-                  </Descriptions.Item>
-                  <Descriptions.Item label="Created by">
-                    {[exam.createdBy.firstName, exam.createdBy.lastName]
-                      .filter(Boolean)
-                      .join(" ") || "—"}
-                  </Descriptions.Item>
-                </Descriptions>
-              </Card>
-            ),
-          },
-          {
-            key: "students",
-            label: "Students & extra time",
-            children: <ExamRosterPanel exam={exam} />,
-          },
-          {
-            key: "seb",
-            label: exam.sebRequired ? "Safe Exam Browser ✓" : "Safe Exam Browser",
-            children: <SebSettingsPanel examId={exam.id} status={exam.status} />,
-          },
-          {
-            key: "results",
-            label: `Results (${exam.attemptCount})`,
-            disabled: exam.status === "DRAFT" && exam.attemptCount === 0,
-            children: <ExamResultsPanel examId={exam.id} />,
-          },
-        ]}
-      />
+      <QuestionBuilder questions={questions} readOnly={!isDraft} onChange={onDraftChange} />
+
+      {isDraft ? (
+        <div className="ox-savebar">
+          <p>
+            {count(questions.length, "question")} · {count(totalPoints, "point")}
+            {problems ? <span className="ox-warn"> · {count(problems, "thing")} to fix</span> : null}
+          </p>
+          <Button
+            variant="primary"
+            disabled={!dirty || problems > 0 || replaceQuestions.isPending}
+            onClick={save}
+          >
+            <SaveOutlined aria-hidden="true" />{" "}
+            {replaceQuestions.isPending ? "Saving…" : "Save questions"}
+          </Button>
+        </div>
+      ) : null}
+
       {importOpen ? (
         <ImportFromBankModal
           open
@@ -439,6 +300,180 @@ export function OnlineExamEditor({ examId }: { examId: string }) {
           onClose={() => setImportOpen(false)}
         />
       ) : null}
+    </div>
+  );
+}
+
+function SettingsTab({ exam }: { exam: OnlineExamDetail }) {
+  const [form] = Form.useForm<OnlineExamFormValues>();
+  const updateExam = useUpdateOnlineExam();
+
+  useEffect(() => {
+    form.setFieldsValue(toFormValues(exam));
+  }, [exam, form]);
+
+  const save = async (values: OnlineExamFormValues) => {
+    const always = {
+      title: values.title,
+      instructions: values.instructions ?? "",
+      resultsVisibility: values.resultsVisibility,
+    };
+    const body: UpdateOnlineExamDto =
+      exam.status === "DRAFT"
+        ? {
+            ...always,
+            subjectId: values.subjectId,
+            sectionIds: values.sectionIds,
+            opensAt: toIso(values.opensAt, exam.opensAt),
+            closesAt: toIso(values.closesAt, exam.closesAt),
+            durationMinutes: values.durationMinutes,
+            maxAttempts: values.maxAttempts,
+            shuffleQuestions: values.shuffleQuestions,
+            shuffleOptions: values.shuffleOptions,
+          }
+        : {
+            ...always,
+            ...(exam.status === "PUBLISHED"
+              ? { closesAt: toIso(values.closesAt, exam.closesAt) }
+              : {}),
+          };
+    try {
+      await updateExam.mutateAsync({ examId: exam.id, body });
+      toast.success("Settings saved.");
+    } catch (e) {
+      toast.error(getApiErrorMessage(e, "Could not save settings."));
+    }
+  };
+
+  return (
+    <div className="ox-stack ox-narrow">
+      {exam.status === "DRAFT" ? null : (
+        <Notice tone="info">
+          {exam.status === "PUBLISHED"
+            ? "While published you can change the title, instructions, closing time and when results are shown."
+            : "You can still change the title, instructions and when results are shown."}
+        </Notice>
+      )}
+      <Panel title="Exam settings">
+        <Form<OnlineExamFormValues>
+          form={form}
+          layout="vertical"
+          requiredMark={false}
+          initialValues={toFormValues(exam)}
+          onFinish={save}
+        >
+          <OnlineExamFormFields
+            form={form}
+            lockStructure={exam.status !== "DRAFT"}
+            lockOpening={exam.status !== "DRAFT"}
+            lockClosing={exam.status !== "DRAFT" && exam.status !== "PUBLISHED"}
+          />
+          <Button type="submit" variant="primary" disabled={updateExam.isPending}>
+            {updateExam.isPending ? "Saving…" : "Save settings"}
+          </Button>
+        </Form>
+      </Panel>
+      <Panel title="About this exam">
+        <Facts
+          items={[
+            {
+              label: "Created by",
+              value:
+                [exam.createdBy.firstName, exam.createdBy.lastName].filter(Boolean).join(" ") || "—",
+            },
+            {
+              label: "Published",
+              value: exam.publishedAt ? dayjs(exam.publishedAt).format("MMM D, YYYY HH:mm") : "Not yet",
+            },
+          ]}
+        />
+      </Panel>
+    </div>
+  );
+}
+
+type ExamTab = "questions" | "settings" | "students" | "seb" | "results";
+
+export function OnlineExamEditor({ examId }: { examId: string }) {
+  const examQuery = useQuery(onlineExamDetailQueryOptions(examId));
+  const exam = examQuery.data;
+  const [draftQuestions, setDraftQuestions] = useState<OnlineExamQuestion[] | null>(null);
+  const [tab, setTab] = useState<ExamTab>("questions");
+  // Settings and SEB hold typing that isn't saved yet: once opened they stay on the page, hidden.
+  const [opened, setOpened] = useState<ExamTab[]>(["questions"]);
+
+  if (examQuery.isError) {
+    return (
+      <Result
+        status="404"
+        title="Exam not found"
+        subTitle={getApiErrorMessage(examQuery.error, "You may not have access to it.")}
+        extra={<Button render={<Link href={LIST_HREF} />}>Back to online exams</Button>}
+      />
+    );
+  }
+  if (!exam) return <Skeleton active />;
+
+  const questionCount = (draftQuestions ?? exam.questions).length;
+
+  return (
+    <div>
+      <PageHeader
+        backHref={LIST_HREF}
+        backLabel="Back to online exams"
+        title={exam.title}
+        description={
+          <span className="ox-badges">
+            <ExamStatusBadge status={exam.status} />
+            {exam.sebRequired ? <Badge tone="info">Safe Exam Browser</Badge> : null}
+            <span>
+              {[
+                exam.subject.name,
+                formatWindow(exam.opensAt, exam.closesAt),
+                `${exam.durationMinutes} min`,
+                count(exam.totalPoints, "point"),
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </span>
+          </span>
+        }
+        actions={<StatusActions exam={exam} unsaved={draftQuestions !== null} />}
+      />
+
+      <Tabs<ExamTab>
+        value={tab}
+        onValueChange={(next) => {
+          if (!next) return;
+          setTab(next);
+          setOpened((was) => (was.includes(next) ? was : [...was, next]));
+        }}
+      >
+        <TabsList aria-label="Exam">
+          <TabsTab value="questions">Questions ({questionCount})</TabsTab>
+          <TabsTab value="settings">Settings</TabsTab>
+          <TabsTab value="students">Students &amp; extra time</TabsTab>
+          <TabsTab value="seb">Safe Exam Browser{exam.sebRequired ? " (on)" : ""}</TabsTab>
+          <TabsTab value="results" disabled={exam.status === "DRAFT" && exam.attemptCount === 0}>
+            Results ({exam.attemptCount})
+          </TabsTab>
+        </TabsList>
+        <TabsPanel value="questions">
+          <QuestionsTab exam={exam} draft={draftQuestions} onDraftChange={setDraftQuestions} />
+        </TabsPanel>
+        <TabsPanel value="settings" keepMounted>
+          {opened.includes("settings") ? <SettingsTab exam={exam} /> : null}
+        </TabsPanel>
+        <TabsPanel value="students">
+          <ExamRosterPanel exam={exam} />
+        </TabsPanel>
+        <TabsPanel value="seb" keepMounted>
+          {opened.includes("seb") ? <SebSettingsPanel examId={exam.id} status={exam.status} /> : null}
+        </TabsPanel>
+        <TabsPanel value="results">
+          <ExamResultsPanel examId={exam.id} />
+        </TabsPanel>
+      </Tabs>
     </div>
   );
 }
