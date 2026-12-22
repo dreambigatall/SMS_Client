@@ -15,7 +15,11 @@ import {
   QUESTION_TYPE_LABELS,
   type OnlineQuestionType,
 } from "@/store/serverstate/server/online-exams/types";
-import { DatabaseOutlined, PlusOutlined } from "@ant-design/icons";
+import {
+  DatabaseOutlined,
+  FileExcelOutlined,
+  PlusOutlined,
+} from "@ant-design/icons";
 import { useQuery } from "@tanstack/react-query";
 import {
   Button,
@@ -33,6 +37,7 @@ import {
 } from "antd";
 import { useState } from "react";
 import { BankQuestionModal } from "./bank-question-modal";
+import { ImportExcelModal } from "./import-excel-modal";
 import { useAuthorSubjects } from "./use-author-subjects";
 
 const DIFFICULTY_COLORS: Record<QuestionDifficulty, string> = {
@@ -93,6 +98,7 @@ export function QuestionBankWorkspace() {
   const [query, setQuery] = useState<BankQuery>({ page: 1, limit: 20 });
   const [editing, setEditing] = useState<BankQuestion | null>(null);
   const [creating, setCreating] = useState(false);
+  const [importing, setImporting] = useState(false);
   const listQuery = useQuery(questionBankQueryOptions(query));
   const tagsQuery = useQuery(questionBankTagsQueryOptions(query.subjectId));
   const deleteItem = useDeleteBankQuestion();
@@ -107,14 +113,23 @@ export function QuestionBankWorkspace() {
         title="Question bank"
         description="Reusable questions shared by the teachers of each subject. Add them to any draft online exam, or save an exam's questions here."
         actions={
-          <Button
-            type="primary"
-            size="large"
-            icon={<PlusOutlined />}
-            onClick={() => setCreating(true)}
-          >
-            New question
-          </Button>
+          <Space wrap>
+            <Button
+              size="large"
+              icon={<FileExcelOutlined />}
+              onClick={() => setImporting(true)}
+            >
+              Import from Excel
+            </Button>
+            <Button
+              type="primary"
+              size="large"
+              icon={<PlusOutlined />}
+              onClick={() => setCreating(true)}
+            >
+              New question
+            </Button>
+          </Space>
         }
       />
 
@@ -232,6 +247,12 @@ export function QuestionBankWorkspace() {
           </div>
         ) : null}
       </Card>
+
+      <ImportExcelModal
+        open={importing}
+        defaultSubjectId={query.subjectId}
+        onClose={() => setImporting(false)}
+      />
 
       {creating || editing ? (
         <BankQuestionModal
